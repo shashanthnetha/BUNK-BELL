@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "boards": [
+    {
+      "id": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902",
+      "name": "BUNK//BELL — Campus Shift"
+    }
+  ],
+  "documents": [
+    {
+      "id": "campus-shift",
+      "title": "Campus Shift design"
+    }
+  ],
+  "mainDocumentId": "campus-shift"
+}

@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "assets": {
+    "e224dd61-20ad-4b5d-940b-cc9162ffa8ee": {
+      "prompt": "Design concept for a real third person 3D campus stealth comedy gameplay screenshot, BUNK//BELL. Hyderabad Indian engineering campus, visibly real cream academic block four floors with recessed open corridor galleries ramp and tall narrow blue glass tower within mustard yellow rectangular surround, central shaded columned porte cochere and rounded hedges on red kerbs. Sunny warm pale blue daylight, understated stylized 3D documentary looks. Fictional South Indian college student with dark aubergine backpack and pale teal shirt seen from behind in foreground. restrained cream and navy paper-textured HUD cards: left top clock 09:10 CLASS and next bell, top right Bunk 000 and coin 20, bottom left small dark campus map, bottom center short interaction prompt in ink navy, center clear. Crisp editorial Indian campus festival print lettering. No neon and no full-screen title, production UI reference, widescreen game composition.",
+      "name": "HUD concept reference",
+      "path": "reference/concept/hud-reference.png",
+      "description": "Composition reference for clock, score and map. Concept lettering has no evidentiary value."
+    },
+    "ref-main-facade": {
+      "name": "Main façade — gameplay capture",
+      "path": "docs/screenshots/main-facade.png",
+      "description": "Opening camera comparison for the blue glazing and recessed wings."
+    },
+    "ref-gate": {
+      "name": "Entrance gate — gameplay capture",
+      "path": "docs/screenshots/entry-gate.png",
+      "description": "View toward the estimated entrance and landscaped road."
+    },
+    "ref-lunch": {
+      "name": "Canteen at lunch — gameplay capture",
+      "path": "docs/screenshots/lunch-shift.png",
+      "description": "Clockwork Campus crowd flow in the fictional canteen."
+    },
+    "ref-courts": {
+      "name": "Sports court — gameplay capture",
+      "path": "docs/screenshots/sports-court.png",
+      "description": "Volleyball zone with the academic façade in view."
+    },
+    "ref-touch": {
+      "name": "Touch layout — gameplay capture",
+      "path": "docs/screenshots/touch-layout.png",
+      "description": "Narrow viewport verification from Playwright."
+    },
+    "pulse-prop": {
+      "name": "Campus Pulse pedestal — production GLB",
+      "path": "public/assets/pulse-pedestal.glb",
+      "description": "Original runtime mesh used for both Pulse Nodes.",
+      "model3d": {
+        "triangles": 320,
+        "textured": false,
+        "rigged": false,
+        "animations": []
+      }
+    }
+  }
+}

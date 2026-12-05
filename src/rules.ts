@@ -1,0 +1,191 @@
+import config from "./data/schedule.json" with { type:"json" };
+import { items, tuning, type Item } from "./data/tuning.ts";
+import { distance, open, point, pulses, quests, recovery, spawn, zone, type Point } from "./site.ts";
+
+export type Pace = "standard" | "express";
+export type Phase = "Class" | "Lunch" | "Done";
+type Pulse = { stock:number; next:number };
+export interface Run {
+  version:1; seed:number; pace:Pace; elapsed:number; minute:number;
+  player:Point; heading:number; score:number; windowScore:number; coins:number; cred:number;
+  heat:number; catches:number; graceUntil:number; visited:string[];
+  quest:number[]; nodes:Pulse[]; inventory:Item[]; effect:{id:Item; expires:number}|null;
+  lastAnchor:Point; lastActive:number; lastDistraction:number; distance:number; windows:number; bestHeat:number;
+}
+export const runKey="bunk-bell.run.v1";
+export const phase = (minute:number):Phase => minute>=config.dayEnd ? "Done" : minute>=config.lunchStart && minute<config.lunchEnd ? "Lunch" : "Class";
+export const slot = (minute:number) => config.classSlots.find(period => minute>=period.start && minute<period.end);
+export const nextBell = (minute:number) => slot(minute)?.end ?? config.lunchEnd;
+export const clock = (minute:number) => `${Math.floor(minute/60).toString().padStart(2,"0")}:${Math.floor(minute%60).toString().padStart(2,"0")}`;
+export const scored = (run:Run) => Math.floor(run.score);
+export const effectOn = (run:Run,id:Item) => run.effect?.id===id && run.effect.expires>run.elapsed;
+export const multiplier = (run:Run) => (1+run.heat/150)*Math.max(0.25,1-Math.max(0,run.elapsed-run.lastActive-tuning.idleAfter)/16);
+
+export function createRun(seed:number,pace:Pace="standard"):Run {
+  return {
+    version:1,seed,pace,elapsed:0,minute:config.dayStart,player:{...spawn},heading:0,score:0,windowScore:0,
+    coins:20,cred:0,heat:0,catches:0,graceUntil:10,visited:[zone(spawn)],quest:quests.map(()=>0),
+    nodes:pulses.map(()=>({stock:1,next:tuning.pulse.interval})),inventory:[],effect:null,lastAnchor:{...spawn},
+    lastActive:0,lastDistraction:-30,distance:0,windows:0,bestHeat:0
+  };
+}
+
+type ClockEvent="CLASS_WINDOW_START"|"CLASS_WINDOW_END"|"LUNCH_START"|"LUNCH_END"|"DAY_END"|"BELL";
+const eventsByMinute=new Map<number,ClockEvent[]>();
+function scheduleEvent(minute:number,event:ClockEvent) {
+  const events=eventsByMinute.get(minute)??[];
+  events.push(event);
+  eventsByMinute.set(minute,events);
+}
+config.classSlots.forEach(period=>scheduleEvent(period.end,"CLASS_WINDOW_END"));
+scheduleEvent(config.lunchStart,"LUNCH_START");
+scheduleEvent(config.lunchEnd,"LUNCH_END");
+config.classSlots.forEach(period=>scheduleEvent(period.start,"CLASS_WINDOW_START"));
+scheduleEvent(config.dayEnd,"DAY_END");
+const boundaries=[...eventsByMinute.entries()].sort(([a],[b])=>a-b);
+
+export function advanceTime(run:Run,minutes:number) {
+  const before=run.minute;
+  run.minute=Math.min(config.dayEnd,before+minutes);
+  const events:ClockEvent[]=[];
+  for(const [minute,boundary] of boundaries) {
+    if(minute<=before || minute>run.minute)continue;
+    if(boundary.includes("CLASS_WINDOW_END")){
+      run.windows++;
+      run.windowScore=0;
+    }
+    events.push(...boundary,"BELL");
+  }
+  return events;
+}
+
+export function tickRun(run:Run,dt:number,player:Point,moved:number) {
+  if (phase(run.minute)==="Done") return [];
+  run.elapsed+=dt;
+  run.distance+=moved;
+  run.player=player;
+  const bell=advanceTime(run,dt*(config.dayEnd-config.dayStart)/(run.pace==="standard" ? config.realDaySeconds : config.expressDaySeconds));
+  const area=zone(player);
+  if (!run.visited.includes(area)) run.visited.push(area);
+  if (distance(run.lastAnchor,player)>3) {
+    run.lastActive=run.elapsed;
+    run.lastAnchor={...player};
+  }
+  if (phase(run.minute)==="Class" && area!=="Classroom") {
+    const gain=dt*tuning.baseScore*multiplier(run);
+    run.score+=gain;
+    run.windowScore+=gain;
+  }
+  run.heat=Math.max(0,run.heat-dt*(phase(run.minute)==="Lunch" ? 0.32 : 0.065));
+  if (run.effect && run.effect.expires<=run.elapsed) run.effect=null;
+  for (let i=0;i<run.nodes.length;i++) {
+    const node=run.nodes[i];
+    while (run.elapsed>=node.next) {
+      const hot=Math.floor(node.next/120)%run.nodes.length;
+      node.stock=Math.min(tuning.pulse.capacity,node.stock+1);
+      node.next+=tuning.pulse.interval*(hot===i ? 1 : 1.35);
+    }
+  }
+  return bell;
+}
+
+export function questPosition(run:Run,index:number) {
+  const definition=quests[index];
+  return [definition.start,definition.pickup,definition.end][run.quest[index]];
+}
+
+export function workQuest(run:Run,index:number) {
+  const current=run.quest[index];
+  const quest=quests[index];
+  const location=quest && questPosition(run,index);
+  if (!location || distance(run.player,location)>2.5) return "";
+  run.quest[index]++;
+  run.lastActive=run.elapsed;
+  if (current===0) return quest.instruction;
+  if (current===1) return `Picked up the ${quest.prop}. Context earned: ${quest.role}.`;
+  run.coins+=quest.reward;
+  run.cred+=10;
+  return `${quest.title} complete · +${quest.reward} coins · +10 Cred`;
+}
+
+export function roleAt(run:Run) {
+  const roles=quests.filter((_,index)=>run.quest[index]===2);
+  return roles.find(q=>(q.valid as readonly string[]).includes(zone(run.player)));
+}
+
+export function exposure(run:Run,crowd:number,sprinting:boolean) {
+  if (zone(run.player)==="Classroom" && !sprinting) return 0;
+  const social = phase(run.minute)==="Lunch" ? (crowd>=2 ? 0.48 : 0.68) : 1;
+  const role = roleAt(run) ? 0.57 : run.quest.includes(2) ? 1.12 : 1;
+  return social*role*(1+run.heat/180)*(sprinting ? 1.3 : 1);
+}
+
+export function collect(run:Run,index:number) {
+  const node=run.nodes[index];
+  if (!node || node.stock===0 || distance(run.player,pulses[index])>2.5) return 0;
+  const reward=node.stock*9+(run.visited.length>=3 || run.quest.includes(2) ? 8 : 0);
+  node.stock=0;
+  node.next=run.elapsed+tuning.pulse.dormancy;
+  run.visited=[zone(run.player)];
+  run.coins+=reward;
+  run.lastActive=run.elapsed;
+  return reward;
+}
+
+export function buy(run:Run,id:Item) {
+  const item=items.find(candidate=>candidate.id===id);
+  if (!item || run.coins<item.cost || run.inventory.length>=4) return false;
+  run.coins-=item.cost;
+  run.inventory.push(item.id);
+  return true;
+}
+export function useItem(run:Run) {
+  if (run.effect || !run.inventory.length) return null;
+  const id=run.inventory.shift()!;
+  const item=items.find(candidate=>candidate.id===id)!;
+  run.effect={id,expires:run.elapsed+item.seconds};
+  return item;
+}
+
+export function confront(run:Run) {
+  if (run.elapsed<run.graceUntil || phase(run.minute)==="Done") return 0;
+  const lost=run.windowScore*tuning.lostWindowFraction;
+  run.score-=lost;
+  run.windowScore-=lost;
+  run.heat=Math.min(100,run.heat+tuning.confrontationHeat);
+  run.bestHeat=Math.max(run.bestHeat,run.heat);
+  run.catches++;
+  run.graceUntil=run.elapsed+13;
+  run.player={...recovery};
+  run.lastAnchor={...recovery};
+  run.lastActive=run.elapsed;
+  advanceTime(run,4);
+  return Math.floor(lost);
+}
+
+const finite = (n:unknown) => typeof n==="number" && Number.isFinite(n);
+const vector = (v:Point) => v && finite(v.x) && finite(v.z) && open(v);
+const itemId = (id:unknown) => items.some(item=>item.id===id);
+export function loadRun(raw:string|null):Run|null {
+  try {
+    if (!raw) return null;
+    const r=JSON.parse(raw) as Run;
+    if (!r || r.version!==1 || !["standard","express"].includes(r.pace)) return null;
+    if (![r.seed,r.elapsed,r.minute,r.heading,r.score,r.windowScore,r.coins,r.cred,r.heat,r.catches,
+      r.graceUntil,r.lastActive,r.lastDistraction,r.distance,r.windows,r.bestHeat].every(finite)) return null;
+    if (r.minute<config.dayStart || r.minute>config.dayEnd || r.coins<0 || r.heat<0 || r.heat>100 || !vector(r.player) || !vector(r.lastAnchor)) return null;
+    if (!Array.isArray(r.quest) || r.quest.length!==quests.length || r.quest.some(q=>![0,1,2,3].includes(q))) return null;
+    if (!Array.isArray(r.nodes) || r.nodes.length!==pulses.length || r.nodes.some(n=>!n || !finite(n.stock) || !finite(n.next) || n.stock<0 || n.stock>3 || n.next<r.elapsed)) return null;
+    if (!Array.isArray(r.visited) || !r.visited.every(z=>typeof z==="string") || !Array.isArray(r.inventory) || r.inventory.length>4 || !r.inventory.every(itemId)) return null;
+    if (r.effect && (!itemId(r.effect.id) || !finite(r.effect.expires))) return null;
+    return {...r,player:point(r.player.x,r.player.z)};
+  } catch { return null; }
+}
+
+export function randomFrom(seed:number) {
+  let value=seed>>>0;
+  return () => {
+    value=(Math.imul(value,1664525)+1013904223)>>>0;
+    return value/4294967296;
+  };
+}

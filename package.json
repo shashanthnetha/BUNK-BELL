@@ -1,0 +1,25 @@
+{
+  "name": "bunk-bell-campus-shift",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/unit/*.test.ts tests/simulation/*.test.ts",
+    "test:e2e": "playwright test",
+    "assets:generate": "node scripts/generate-campus-assets.mjs",
+    "validate:release": "node scripts/validate-release.mjs",
+    "profile": "node scripts/profile-campus.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.38.1",
+    "@babylonjs/loaders": "9.38.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vite": "8.4.1"
+  }
+}

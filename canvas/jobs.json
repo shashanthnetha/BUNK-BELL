@@ -1,0 +1,56 @@
+[
+  {
+    "recoveryId": "07d25149-a73b-4873-82ce-8cbf09d5cd33",
+    "inputRevision": "2b355e6bcd6e31df264684efdc51823ecad197f4f1e03ec8f00107af940ff0b2",
+    "id": "73dbb307-afa2-427f-894e-958353763f8c",
+    "toolId": "generate-image",
+    "createdAt": "2026-12-05T15:26:41.399Z",
+    "status": "succeeded",
+    "title": "Design concept for a real third person 3D campus stealth comedy gameplay screenshot, BUNK//BELL. Hyderabad Indian engineering campus, visibly real cream academic block four floors with recessed open c",
+    "context": {
+      "projectId": "461ef457-08dd-40a7-b4e8-4d839fb41c9b",
+      "boardId": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902",
+      "nodeId": "hud-reference"
+    },
+    "upstream": {},
+    "model": {
+      "provider": "codex-cli",
+      "providerName": "Codex CLI",
+      "id": "codex-image",
+      "name": "Codex Image",
+      "protocol": "codex-cli",
+      "sizes": [],
+      "generationOptions": [],
+      "supportsResolution": false,
+      "supportsAspectRatio": false,
+      "supportsReferenceImage": true,
+      "maxOutputs": 1
+    },
+    "run": {
+      "id": "29e71ee4-ed2a-4c54-8905-7233e98af02f",
+      "toolId": "generate-image",
+      "model": {
+        "provider": "codex-cli",
+        "providerName": "Codex CLI",
+        "id": "codex-image",
+        "name": "Codex Image",
+        "protocol": "codex-cli",
+        "sizes": [],
+        "generationOptions": [],
+        "supportsResolution": false,
+        "supportsAspectRatio": false,
+        "supportsReferenceImage": true,
+        "maxOutputs": 1
+      },
+      "createdAt": "2026-12-05T15:27:35.653Z",
+      "files": [
+        {
+          "name": "output.png",
+          "mediaType": "image/png",
+          "title": "Design-concept-for-a-real-third-person-3.png",
+          "assetId": "e224dd61-20ad-4b5d-940b-cc9162ffa8ee"
+        }
+      ]
+    }
+  }
+]

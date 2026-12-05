@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "nodes": {
+    "game-design": {
+      "x": 96,
+      "y": 96
+    },
+    "hud-reference": {
+      "x": -60,
+      "y": 560
+    }
+  },
+  "viewport": {
+    "x": 89,
+    "y": -411.5,
+    "zoom": 1
+  },
+  "view": "canvas"
+}

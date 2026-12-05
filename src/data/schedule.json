@@ -1,0 +1,12 @@
+{
+  "dayStart": 550, "lunchStart": 780, "lunchEnd": 840, "dayEnd": 960,
+  "realDaySeconds": 1800, "expressDaySeconds": 480,
+  "classSlots": [
+    {"id":"morning-a","start":550,"end":610},
+    {"id":"morning-b","start":610,"end":670},
+    {"id":"morning-c","start":670,"end":730},
+    {"id":"morning-d","start":730,"end":780},
+    {"id":"afternoon-a","start":840,"end":900},
+    {"id":"afternoon-b","start":900,"end":960}
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "nodes": [
+    {
+      "id": "game-design",
+      "type": "document",
+      "data": {
+        "documentId": "campus-shift"
+      },
+      "title": "Campus Shift design"
+    },
+    {
+      "id": "hud-reference",
+      "type": "image",
+      "data": {
+        "prompt": "Design concept for a real third person 3D campus stealth comedy gameplay screenshot, BUNK//BELL. Hyderabad Indian engineering campus, visibly real cream academic block four floors with recessed open corridor galleries ramp and tall narrow blue glass tower within mustard yellow rectangular surround, central shaded columned porte cochere and rounded hedges on red kerbs. Sunny warm pale blue daylight, understated stylized 3D documentary looks. Fictional South Indian college student with dark aubergine backpack and pale teal shirt seen from behind in foreground. restrained cream and navy paper-textured HUD cards: left top clock 09:10 CLASS and next bell, top right Bunk 000 and coin 20, bottom left small dark campus map, bottom center short interaction prompt in ink navy, center clear. Crisp editorial Indian campus festival print lettering. No neon and no full-screen title, production UI reference, widescreen game composition.",
+        "model": {
+          "provider": "codex-cli",
+          "id": "codex-image"
+        },
+        "resolution": "1K",
+        "aspectRatio": "16:9",
+        "images": [],
+        "assetId": "e224dd61-20ad-4b5d-940b-cc9162ffa8ee"
+      },
+      "title": "HUD reference — campus field notebook",
+      "description": "Generated UI composition reference. The lettering and architecture in this concept are illustrative. Compare campus details with the evidence ledger."
+    },
+    {
+      "id": "ref-main-facade",
+      "type": "asset",
+      "title": "Main façade — gameplay capture",
+      "description": "Opening camera comparison for the blue glazing and recessed wings.",
+      "data": {
+        "assetId": "ref-main-facade",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "ref-gate",
+      "type": "asset",
+      "title": "Entrance gate — gameplay capture",
+      "description": "View toward the estimated entrance and landscaped road.",
+      "data": {
+        "assetId": "ref-gate",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "ref-lunch",
+      "type": "asset",
+      "title": "Canteen at lunch — gameplay capture",
+      "description": "Clockwork Campus crowd flow in the fictional canteen.",
+      "data": {
+        "assetId": "ref-lunch",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "ref-courts",
+      "type": "asset",
+      "title": "Sports court — gameplay capture",
+      "description": "Volleyball zone with the academic façade in view.",
+      "data": {
+        "assetId": "ref-courts",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "ref-touch",
+      "type": "asset",
+      "title": "Touch layout — gameplay capture",
+      "description": "Narrow viewport verification from Playwright.",
+      "data": {
+        "assetId": "ref-touch",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "pulse-prop",
+      "type": "asset",
+      "title": "Campus Pulse pedestal — production GLB",
+      "description": "Original runtime mesh used for both Pulse Nodes.",
+      "data": {
+        "assetId": "pulse-prop",
+        "mediaType": "model"
+      }
+    }
+  ],
+  "edges": [],
+  "id": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902"
+}
