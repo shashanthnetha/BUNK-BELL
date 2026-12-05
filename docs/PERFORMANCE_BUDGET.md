@@ -14,3 +14,14 @@ Apple M3 MacBook Air, 16 GB, macOS 27.2.1. Installed Chrome, Medium at 1920×108
 The lunch profile uses deterministic clock stepping to enter lunch, then takes its sample during the live render loop. A separate OhMyGame 1080p WebGPU session initialized and delivered an observed 60 FPS during the opening movement smoke check. Startup shader compilation produced a long frame in preview, so steady-state samples should not be generalized to first load. Low-end integrated GPUs and other browsers are unverified.
 
 Scoped engine imports reduced the primary bundle from about 7.6 MB to 1.46 MB minified. Static batching, vertex-colored actor parts and a merged distant pose reduced the opening WebGPU submissions observed during development from 477 to about 184. The debug overlay is available with `?perf` in development.
+
+## Phase 2 follow-up
+
+Apple M3 MacBook Air, Chrome WebGL2, 1920×1080 viewport, Medium preset. Each row samples 180 animation-frame intervals in the live renderer after warm-up. The seeded clock advanced to lunch using the development bridge. Draw and face counts are Babylon's active renderer counters at the end of each interval.
+
+| Scene | FPS | 95th percentile | Maximum | Draw submissions | Active triangles | Students in canteen |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Opening class | 60.0 | 16.7 ms | 16.8 ms | 260 | 748,298 | 0 |
+| Lunch | 60.0 | 16.8 ms | 16.8 ms | 258 | 738,960 | 9 |
+
+The frame-rate target passed in both scenarios. Submissions exceeded the Medium budget by 8–10 and active triangles exceeded it by 38,960–48,298. These are opening courtyard samples with the 3D scene and running simulation active. They do not measure peak load along every route, high/low settings, or cold shader setup. Low disables dynamic shadows and renders at a reduced internal resolution. High uses the denser display scaling and higher-quality shadow filtering. The debug overlay in development is available with `?perf`.

@@ -25,3 +25,7 @@ Updates need camera orientation, source and rights, date, landmark IDs, and one 
 - The [campus tour thumbnail](https://i.ytimg.com/vi/FMB7j8WtWak/hqdefault.jpg) shows the academic frontage behind the volleyball court and appears to repeat the court-side composition in the report. It adds visual corroboration but no independent dimensions. In-video frames and the Google Maps short-link view remained unavailable.
 
 No reference photo or thumbnail is included in the published build. The closest available geospatial check was the campus's public OSM vector feature. The runtime slice's positions are estimates or fictional gameplay coordinates as recorded above.
+
+## Phase 2
+
+See [reference index](REFERENCE_INDEX.md), [campus layout](CAMPUS_LAYOUT.md) and [visual targets](VISUAL_TARGETS.md). OSM way 378628217 runs about 85 m on a NNW–SSE axis. Individual neighboring anonymous ways show long separate masses west of the named frontage, which supports replacing the empty rear of Phase 1 with a compressed, independently laid-out court and academic wings. The new site placement still requires an authorized building schedule and measured survey.

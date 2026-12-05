@@ -66,7 +66,7 @@ test("opens a live campus, completes a job, earns Pulse, buys and uses a boost, 
   await page.getByRole("button",{name:"Back to campus"}).click();
   await page.keyboard.press("q");
   expect((await get(page)).run.effect?.id).toBe("chai");
-  await capture(page,"canteen");
+  await capture(page,"chai-kiosk");
   await page.keyboard.press("c");
   const beforeDelivery=(await get(page)).run.catches;
   const campusRoute=[["x",-16.3],["z",18],["x",-1.8],["z",26.2],["x",12.7]] as const;
@@ -184,4 +184,32 @@ test("frames the entrance and sports court through normal camera and movement co
   await walkAxis(page,"z",-4.8);
   await expect(page.locator("#area")).toHaveText("SPORTS");
   await capture(page,"sports-court");
+});
+
+test("changes shoulder, blends into locomotion, and maps the new inner court",async({page})=>{
+  await openShift(page);
+  await tick(page,400);
+  const first=await page.evaluate(()=>window.__OHMYGAME_PLAYTEST__.snapshot() as Snapshot & {camera:{x:number;shoulder:number}});
+  await page.keyboard.press("v");
+  await tick(page,200);
+  const second=await page.evaluate(()=>window.__OHMYGAME_PLAYTEST__.snapshot() as Snapshot & {camera:{x:number;shoulder:number}});
+  expect(second.camera.shoulder).toBe(-first.camera.shoulder);
+  expect(second.camera.x).toBeLessThan(first.camera.x);
+  await page.keyboard.down("w");
+  await tick(page,450);
+  const moving=await page.evaluate(()=>window.__OHMYGAME_PLAYTEST__.snapshot() as Snapshot & {animation:string});
+  expect(moving.animation).toBe("jog");
+  expect(moving.run.player.z).toBeGreaterThan(first.run.player.z+1);
+  await page.keyboard.up("w");
+  await tick(page,260);
+  expect(await page.evaluate(()=>(window.__OHMYGAME_PLAYTEST__.snapshot() as Snapshot & {animation:string}).animation)).toBe("idle");
+  await page.keyboard.press("m");
+  await expect(page.locator("#map-box")).toBeHidden();
+  await page.keyboard.press("m");
+  await expect(page.locator("#map-box")).toBeVisible();
+
+  await page.goto("/?playtest&manual&renderer=webgl&shot=courtyard");
+  await expect(page.locator("#area")).toHaveText("INNER COURT");
+  await page.goto("/?playtest&manual&renderer=webgl&shot=library");
+  await expect(page.locator("#area")).toHaveText("LIBRARY");
 });

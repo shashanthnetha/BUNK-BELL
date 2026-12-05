@@ -1,10 +1,16 @@
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration.js";
+import { CascadedShadowGenerator } from "@babylonjs/core/Lights/Shadows/cascadedShadowGenerator.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
+import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
@@ -13,54 +19,74 @@ import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder.
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder.js";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
-import { CreatePolyhedron } from "@babylonjs/core/Meshes/Builders/polyhedronBuilder.js";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import { distraction, floor, pulses, quests, shop, solids, stairs, type Point } from "./site.ts";
+import { PBRMetallicRoughnessMaterial } from "@babylonjs/core/Materials/PBR/pbrMetallicRoughnessMaterial.js";
+import { rearPlan } from "./data/plan.ts";
+import { academicBack, rearEntrances, rearWalls, distraction, floor, pulses, quests, shop, solids, stairs, type Point } from "./site.ts";
 import { randomFrom } from "./rules.ts";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 const col = Color3.FromHexString;
 
 export async function makeCampus(scene: Scene) {
-  scene.clearColor=new Color4(0.66,0.81,0.91,1);
+  const daylight=new HDRCubeTexture(`${import.meta.env.BASE_URL}assets/campus-daylight.hdr`,scene,128,false,true,false,true);
+  daylight.rotationY=.36;
+  scene.environmentTexture=daylight;
+  scene.environmentIntensity=.29;
+  scene.clearColor=new Color4(0.62,0.76,0.84,1);
+  scene.imageProcessingConfiguration.toneMappingEnabled=true;
+  scene.imageProcessingConfiguration.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;
+  scene.imageProcessingConfiguration.exposure=.93;
+  scene.imageProcessingConfiguration.contrast=1.075;
   scene.fogMode=Scene.FOGMODE_LINEAR;
-  scene.fogStart=44;
-  scene.fogEnd=120;
+  scene.fogStart=52;
+  scene.fogEnd=146;
   scene.fogColor=col("#b6cbd3");
   const ambient=new HemisphericLight("sky bounce",new Vector3(-0.25,1,0.3),scene);
   ambient.diffuse=col("#e5f2ff");
   ambient.groundColor=col("#907957");
-  ambient.intensity=0.8;
+  ambient.intensity=.73;
   const sun=new DirectionalLight("midmorning sun",new Vector3(0.58,-1,0.41),scene);
   sun.position.set(-24,38,-22);
-  sun.intensity=1.65;
-  sun.diffuse=col("#fff0d3");
+  sun.intensity=2.38;
+  sun.diffuse=col("#fff3e1");
   sun.autoCalcShadowZBounds=true;
-  const shadows=new ShadowGenerator(1024,sun);
+  const shadows=CascadedShadowGenerator.IsSupported
+    ? new CascadedShadowGenerator(1024,sun)
+    : new ShadowGenerator(1024,sun);
+  if(shadows instanceof CascadedShadowGenerator){
+    shadows.numCascades=2;
+    shadows.shadowMaxZ=54;
+    shadows.lambda=.65;
+    shadows.stabilizeCascades=true;
+  }
   shadows.usePercentageCloserFiltering=true;
   shadows.filteringQuality=ShadowGenerator.QUALITY_LOW;
   shadows.bias=0.0026;
-  shadows.normalBias=0.054;
-  shadows.darkness=0.33;
+  shadows.normalBias=0.033;
+  shadows.darkness=0.18;
 
-  const materials = new Map<string,StandardMaterial>();
+  type Surface = StandardMaterial | PBRMetallicRoughnessMaterial;
+  const materials = new Map<string,PBRMetallicRoughnessMaterial>();
   const groups = new Map<string,Mesh[]>();
   const random=randomFrom(403);
   function mat(color:string,specular=0.065) {
     const key=color+specular;
     if (!materials.has(key)) {
-      const m=new StandardMaterial(key,scene);
-      m.diffuseColor=col(color);
-      m.specularColor=new Color3(specular,specular,specular);
-      m.ambientColor=new Color3(0.7,0.7,0.64);
+      const m=new PBRMetallicRoughnessMaterial(key,scene);
+      const tint=col(color);
+      m.baseColor=tint.toLinearSpace();
+      m.emissiveColor=tint.toLinearSpace().scale(.08);
+      m.roughness=specular>.35?.24:specular>.19?.47:.83;
+      m.metallic=specular>.35?.21:specular>.19?.32:.025;
       materials.set(key,m);
     }
     return materials.get(key)!;
   }
-  function add(mesh:Mesh,material:StandardMaterial,layer="main",batch=true) {
+  function add(mesh:Mesh,material:Surface,layer="main",batch=true) {
     mesh.material=material;
     mesh.isPickable=false;
     mesh.receiveShadows=true;
@@ -71,23 +97,60 @@ export async function makeCampus(scene: Scene) {
     }
     return mesh;
   }
-  const cream=mat("#cbbb91"), trim=mat("#e6dbb7"), yellow=mat("#c69935"), concrete=mat("#a69680");
+  const cream=mat("#e5d9ba"), trim=mat("#eee6cf"), yellow=mat("#cea755"), concrete=mat("#b3a69a");
   const interior=mat("#a5a395"), recess=mat("#3e4b4b"), metal=mat("#68777b"), red=mat("#8c3b2d"), earth=mat("#ab774a");
   const glass=[mat("#217ba7",0.46),mat("#2681ad",0.45),mat("#237ca7",0.42),mat("#4087a7",0.46)];
-  const green=["#52672a","#637a37","#435d2c","#72843a","#516632","#334c28"].map(c=>mat(c));
-  function block(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:StandardMaterial,layer="main",turn=0) {
+  const green=["#566c39","#677c41","#476036","#778b4c","#556941","#394e30"].map(c=>mat(c));
+  const stoneNormal=new Texture(`${import.meta.env.BASE_URL}assets/materials/concrete-normal.webp`,scene);
+  stoneNormal.gammaSpace=false;stoneNormal.level=.23;stoneNormal.anisotropicFilteringLevel=4;
+  const stoneResponse=new Texture(`${import.meta.env.BASE_URL}assets/materials/concrete-arm.webp`,scene);
+  stoneResponse.gammaSpace=false;
+  const masonrySurfaces=new Set<Surface>([cream,trim,yellow,concrete]);
+  for(const surface of [cream,trim,yellow,concrete]){
+    surface.normalTexture=stoneNormal;
+    surface.metallicRoughnessTexture=stoneResponse;
+    surface.occlusionTexture=stoneResponse;
+    surface.occlusionStrength=.31;
+  }
+  const leafGrain=new DynamicTexture("authored foliage grain",{width:256,height:256},scene,true);
+  const leafCanvas=leafGrain.getContext() as unknown as CanvasRenderingContext2D;
+  const leafRandom=randomFrom(7381);
+  leafCanvas.fillStyle="#d5d9ca";
+  leafCanvas.fillRect(0,0,256,256);
+  for(let index=0;index<3400;index++){
+    const u=leafRandom()*256,v=leafRandom()*256,shade=Math.floor(155+leafRandom()*85);
+    leafCanvas.fillStyle=`rgba(${shade},${shade+1},${Math.max(0,shade-19)},.43)`;
+    leafCanvas.beginPath();
+    leafCanvas.ellipse(u,v,1.2+leafRandom()*3.3,.55+leafRandom()*1.33,leafRandom()*Math.PI,0,2*Math.PI);
+    leafCanvas.fill();
+  }
+  leafGrain.update(false);
+  for(const surface of green)surface.baseTexture=leafGrain;
+  function block(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Surface,layer="main",turn=0) {
     const mesh=CreateBox(name,{width:w,height:h,depth:d},scene);
     mesh.position.set(x,y,z);
     mesh.rotation.y=turn;
+    if(masonrySurfaces.has(m)) {
+      const pos=mesh.getVerticesData(VertexBuffer.PositionKind)!;
+      const normal=mesh.getVerticesData(VertexBuffer.NormalKind)!;
+      const uv=[];
+      for(let i=0;i<pos.length;i+=3){
+        const [nx,ny]=[Math.abs(normal[i]),Math.abs(normal[i+1])];
+        const horizontal=nx>.5?pos[i+2]+z:pos[i]+x;
+        const vertical=ny>.5?pos[i+2]+z:pos[i+1]+y;
+        uv.push(horizontal/2.4,vertical/2.4);
+      }
+      mesh.setVerticesData(VertexBuffer.UVKind,uv);
+    }
     return add(mesh,m,layer);
   }
-  function cylinder(name:string,x:number,y:number,z:number,d1:number,d2:number,h:number,m:StandardMaterial,layer="main",sides=10) {
+  function cylinder(name:string,x:number,y:number,z:number,d1:number,d2:number,h:number,m:Surface,layer="main",sides=10) {
     const mesh=CreateCylinder(name,{diameterTop:d1,diameterBottom:d2,height:h,tessellation:sides},scene);
     mesh.position.set(x,y,z);
     return add(mesh,m,layer);
   }
-  function oval(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:StandardMaterial,layer="main") {
-    const mesh=CreateSphere(name,{diameter:1,segments:6},scene);
+  function oval(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Surface,layer="main") {
+    const mesh=CreateSphere(name,{diameter:1,segments:4},scene);
     mesh.scaling.set(w,h,d);
     mesh.position.set(x,y,z);
     return add(mesh,m,layer);
@@ -99,7 +162,7 @@ export async function makeCampus(scene: Scene) {
     context.fillRect(0,0,512,512);
     if (paving) {
       for(let row=0;row<16;row++) for(let c=-1;c<16;c++) {
-        const shade=Math.floor(140+random()*28);
+        const shade=Math.floor(136+random()*14);
         context.fillStyle=`rgb(${shade+17},${shade+3},${shade-10})`;
         context.fillRect(c*32+(row%2)*16,row*32,30,30);
       }
@@ -114,25 +177,44 @@ export async function makeCampus(scene: Scene) {
   function ground(name:string,x:number,y:number,z:number,width:number,height:number,paving:boolean) {
     const mesh=CreateGround(name,{width,height},scene);
     mesh.position.set(x,y,z);
-    const material=new StandardMaterial(name,scene);
+    const material=new PBRMetallicRoughnessMaterial(name,scene);
+    material.roughness=.91; material.metallic=0;
+    material.baseColor.set(.83,.84,.84);
+    material.emissiveColor.set(.05,.044,.036);
     const surface=texture(name,paving);
     surface.wrapU=Texture.WRAP_ADDRESSMODE;
     surface.wrapV=Texture.WRAP_ADDRESSMODE;
     surface.anisotropicFilteringLevel=8;
     surface.uScale=width/(paving?8:11);
     surface.vScale=height/(paving?8:11);
-    material.diffuseTexture=surface;
-    material.specularColor=Color3.Black();
+    material.baseTexture=surface;
+    if(paving) {
+      const normal=new DynamicTexture(name+" surface normal",{width:128,height:128},scene,true);
+      const ctx=normal.getContext() as unknown as CanvasRenderingContext2D;
+      const pixels=ctx.createImageData(128,128);
+      for(let z=0;z<128;z++)for(let x=0;x<128;x++){
+        const index=(z*128+x)*4;
+        const across=(x+(Math.floor(z/8)%2)*4)%8;
+        pixels.data[index]=across===0?106:across===7?150:128+(random()-.5)*11;
+        pixels.data[index+1]=z%8===0?105:z%8===7?151:128+(random()-.5)*11;
+        pixels.data[index+2]=253;pixels.data[index+3]=255;
+      }
+      ctx.putImageData(pixels,0,0);normal.update(false);
+      normal.wrapU=normal.wrapV=Texture.WRAP_ADDRESSMODE;
+      normal.uScale=surface.uScale; normal.vScale=surface.vScale;
+      normal.level=.43;
+      material.normalTexture=normal;
+    }
     add(mesh,material,"ground",false);
     mesh.receiveShadows=true;
     return mesh;
   }
   ground("campus turf",0,-0.045,6,210,180,false);
-  ground("academic approach",0,-0.015,1,25,45,true);
+  ground("academic approach",0,-0.015,1,20,45,true);
   ground("canteen terrace",-23,-0.013,4,15,17,true);
   ground("court promenade",21,-0.012,12,17,6,true);
   ground("gallery cross path",0,-0.005,16.4,61,4,true);
-  ground("sports court",22,-0.012,1.7,14,19,false).material=mat("#7f532c");
+  ground("sports court",22,-0.012,1.7,14,19,false).material=mat("#b67b53");
   block("academic plinth",0,0.32,27.9,55.7,0.66,11.4,concrete);
   ground("gallery polished stone",0,.667,27.9,55.5,11.4,true);
   const stepDepth=stairs.d/stairs.count;
@@ -208,6 +290,7 @@ export async function makeCampus(scene: Scene) {
     material.specularColor=Color3.Black();
     return add(mesh,material,"sign",false);
   }
+  sign("campus roof lettering","CMR COLLEGE OF ENGINEERING & TECHNOLOGY",-15.05,15.22,23.12,16.3,.53,"#d7c9a3","#584034");
   sign("tower lettering","C . M . R . C . E . T",0,15.56,22.60,4.0,0.59,"#b58c35","#342e22");
   sign("main name","CMR COLLEGE OF ENGINEERING & TECHNOLOGY",0,4.34,18.908,8.04,0.36,"#87392d","#fff2cd");
   sign("library sign","READING ROOM",13.3,3.0,27.88,2.38,0.32,"#17424b","#f5e8b7");
@@ -232,23 +315,54 @@ export async function makeCampus(scene: Scene) {
   hedge(-7.5,4.9,7.8,3.4);
   hedge(7.5,4.9,7.8,3.4);
   hedge(0,12.5,9.3,5.0);
+  function palmCanopy(x:number,z:number,size:number) {
+    const positions:number[]=[],indices:number[]=[],uvs:number[]=[];
+    const leafMaterial=green[2];
+    leafMaterial.backFaceCulling=false;
+    for(let frond=0;frond<9;frond++){
+      const angle=frond*2*Math.PI/9+random()*.28;
+      const dx=Math.sin(angle),dz=Math.cos(angle);
+      const reach=size*(.37+random()*.16);
+      for(let leaflet=0;leaflet<13;leaflet++){
+        const t=(leaflet+1)/14;
+        const r=reach*t;
+        const y=size*(.91+.24*Math.sin(t*Math.PI)-.18*t*t);
+        const tipY=y-size*(.035+Math.sin(Math.PI*t)*.044);
+        const spread=size*(.052+Math.sin(t*Math.PI)*.083)*(1-t*.6);
+        const u=x+dx*r,v=z+dz*r;
+        for(const side of [-1,1]){
+          const count=positions.length/3;
+          positions.push(u,y,v,u+dx*reach*.075,y+.018,v+dz*reach*.075,
+            u+dz*spread*side+dx*reach*.20,tipY,v-dx*spread*side+dz*reach*.20);
+          indices.push(count,count+1,count+2);uvs.push(0,0,1,0,.5,1);
+        }
+      }
+    }
+    const normals:number[]=[];
+    VertexData.ComputeNormals(positions,indices,normals);
+    const data=new VertexData();data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;
+    const mesh=new Mesh("date palm blade clusters",scene);
+    data.applyToMesh(mesh);
+    add(mesh,leafMaterial,"plant");
+  }
   function tree(x:number,z:number,s:number,palm=false) {
     const trunk=cylinder("trunk",x,s*0.45,z,s*.065,s*.12,s*0.9,wood,"plant",9);
     trunk.rotation.z=-0.05;
     if (palm) {
       for(let i=1;i<10;i++) cylinder("palm growth ring",x+i*s*.002,i*s*0.087,z,s*.11-i*.004,s*.11-i*.004,s*.013,concrete,"plant",9);
-      for(let i=0;i<9;i++){
-        const a=i*Math.PI*2/9+random()*.12;
-        for(let k=0;k<5;k++){
-          const spread=s*(0.12+k*.063);
-          const m=oval("palm leaflets",x+Math.sin(a)*spread,s*(.97+.07*Math.sin(k)-k*.044),z+Math.cos(a)*spread,s*.075,s*.032,s*.22,green[(i+k)%5],"plant");
-          m.rotation.y=a; m.rotation.x=.15+k*.13;
-        }
-      }
+      palmCanopy(x,z,s);
     } else {
-      for(let i=0;i<9;i++) {
-        const a=i*2.4,r=s*(.1+random()*.19);
-        oval("shade crown",x+Math.cos(a)*r,s*(.68+random()*.28),z+Math.sin(a)*r,s*.49,s*.38,s*.47,green[i%6],"plant");
+      for(let i=0;i<12;i++) {
+        const a=i*2.4,r=s*(.12+random()*.24);
+        const cx=x+Math.cos(a)*r, cz=z+Math.sin(a)*r;
+        const cy=s*(.66+random()*.26);
+        if(i<5){
+          const branch=cylinder("shade fork",(cx+x)*.5,cy*.5+s*.25,(cz+z)*.5,s*.015,s*.055,Math.hypot(r,cy-s*.5),wood,"plant",7);
+          branch.rotationQuaternion=Quaternion.Identity();
+          Quaternion.FromUnitVectorsToRef(Vector3.Up(),new Vector3(cx-x,cy-s*.5,cz-z).normalize(),branch.rotationQuaternion);
+        }
+        const spread=.27+random()*.23;
+        oval("shade foliage",cx,cy,cz,s*spread,s*(.21+random()*.13),s*spread,green[(i+2)%6],"plant");
       }
     }
   }
@@ -272,18 +386,22 @@ export async function makeCampus(scene: Scene) {
   for(const x of [-30.5,-19.2]) block("canteen post",x,1.98,3.5,.23,3.96,.23,recess,"canteen");
   block("counter front",-23.5,.5,9.8,7.3,1,.8,mat("#396e6b"),"canteen");
   block("counter top",-23.5,1.06,9.8,7.45,.15,1.05,trim,"canteen");
-  sign("chai kiosk","CAMPUS CANTEEN   /   CHAI & SNACKS",-25,3.97,3.31,9.1,.34,"#b58c35","#2d2923");
-  sign("canteen price board","CHAI   •   SAMOSA   •   LIME",-24,2.51,11.08,5.1,.56,"#26483f","#fff1b9");
+  sign("chai kiosk","COURTYARD CHAI   /   SNACKS",-25,3.97,3.31,9.1,.34,"#b58c35","#2d2923");
+  sign("kiosk price board","CHAI   •   SAMOSA   •   LIME",-24,2.51,11.08,5.1,.56,"#26483f","#fff1b9");
   const steel=mat("#829395",.27);
   const counterDark=mat("#365653");
   const seating=mat("#363c3a");
+  function stool(x:number,z:number,seat:Surface,layer:string) {
+    cylinder("canteen stool seat",x,.43,z,.37,.35,.074,seat,layer,10);
+    cylinder("steel stool pedestal",x,.207,z,.074,.099,.414,metal,layer,7);
+    cylinder("stool floor plate",x,.025,z,.225,.235,.043,recess,layer,8);
+  }
   for(const [x,z] of [[-24.5,3.3],[-20.9,.5]]) {
     block("laminated canteen table",x,.79,z,2.52,.12,1.0,seating,"canteen");
     block("brushed table rim",x,.755,z,2.56,.042,1.04,steel,"canteen");
     for(const dx of [-1,1]) for(const dz of [-.42,.42]) block("table leg",x+dx,.39,z+dz,.12,.78,.12,metal,"canteen");
     for(const dz of [-.83,.83]) {
-      for(let i=-2;i<=2;i++)cylinder("canteen stool",x+i*.48,.44,z+dz,.35,.35,.074,seating,"canteen",10);
-      for(const dx of [-1,1]) block("seat leg",x+dx,.21,z+dz,.1,.42,.1,metal,"canteen");
+      for(let i=-2;i<=2;i++)stool(x+i*.48,z+dz,seating,"canteen");
     }
   }
   const foodColors=[mat("#c2a571"),mat("#9d6b34"),mat("#916655")];
@@ -400,6 +518,148 @@ export async function makeCampus(scene: Scene) {
     cylinder("lamp housing",x,2.51,z,.27,.36,.25,trim,"props");
     cylinder("lamp cap",x,2.66,z,.41,.35,.13,recess,"props");
   }
+  // Build the additional campus depth around a court and two independently drawn public rooms.
+  ground("rear promenade",rearPlan.walk.x,.002,rearPlan.walk.z,rearPlan.walk.w,rearPlan.walk.d,true);
+  ground("library approach",8,.003,50,18,10,true);
+  ground("garden cross lane",-7,.001,50,33,2.6,true);
+  ground("garden promenade",-19,.003,48,2.7,21,true);
+  ground("library terrazzo",8,.006,59,16.8,8.8,true);
+  ground("cafeteria terrazzo",22,.008,48,13.8,11.8,true);
+  for(const x of rearEntrances){
+    const ramp=block("rear entry ramp",x,.31,35.44,3.5,.11,3.38,concrete,"rear");
+    ramp.rotation.x=.193;
+    for(const side of [-1,1]){
+      const edge=block("ramp curb",x+side*1.72,.39,35.46,.13,.16,3.39,trim,"rear");
+      edge.rotation.x=.193;
+      block("door jamb",x+side*1.53,2.25,33.59,.18,3.2,.49,trim,"rear");
+    }
+    block("transom",x,3.65,33.65,3.65,.27,.61,trim,"rear");
+    block("rear canopy",x,3.82,34.8,4.1,.22,2.9,trim,"rear");
+  }
+  for (const b of [academicBack[0],academicBack[2]]) {
+    block("rear corridor end",b.x,2.36,b.z,b.w,3.44,b.d,interior,"rear");
+  }
+  const {westGallery,rearWing,library,dining}=rearPlan;
+  function academicWing(x:number,z:number,w:number,d:number,levels:number) {
+    const height=levels*3.26;
+    block("wing structure",x,height*.5,z,w-.46,height,d-.46,cream,"rear");
+    for(let floorIndex=0;floorIndex<levels;floorIndex++){
+      const base=floorIndex*3.26;
+      block("continuous slab",x,base+.14,z,w+.12,.26,d+.12,trim,"rear");
+      for(const [length,side] of [[w,0],[d,1]] as const){
+        const bays=Math.max(1,Math.floor(length/2.7));
+        for(const sign of [-1,1])for(let i=0;i<bays;i++){
+          const along=(i+.5)*length/bays-length/2;
+          const face=(side===0?d:w)/2;
+          const xx=x+(side===0?along:sign*face);
+          const zz=z+(side===0?sign*face:along);
+          const span=length/bays;
+          block("recessed gallery band",xx,base+1.86,zz,side===0?span*.75:.16,1.51,side===0?.16:span*.75,recess,"rear");
+          block("sunshade",xx,base+2.7,zz,side===0?span*.92:.43,.105,side===0?.43:span*.92,trim,"rear");
+          block("window rail",xx,base+1.38,zz,side===0?span*.75:.21,.066,side===0?.21:span*.75,metal,"rear");
+        }
+      }
+    }
+    block("wing roof lip",x,height+.16,z,w+.28,.28,d+.28,yellow,"rear");
+    for (let a=x-w/2+.85;a<x+w/2-.65;a+=1.42) for(let b=z-d/2+1;b<z+d/2-.75;b+=1.95) {
+      const panel=block("roof photovoltaic panel",a,height+.39,b,1.2,.044,1.6,glass[0],"rear");
+      panel.rotation.x=.11;
+    }
+  }
+  academicWing(westGallery.x,westGallery.z,westGallery.w,westGallery.d,3);
+  academicWing(rearWing.x,rearWing.z,rearWing.w,rearWing.d,3);
+  // Upper courses connect the existing façade to the rear transit hall.
+  for(let level=1;level<4;level++) {
+    const y=.66+level*3.48;
+    block("main rear wall",0,y+1.72,33.46,55.25,3.44,.44,cream,"rear");
+    block("rear stringcourse",0,y+.19,33.72,55.55,.27,.64,trim,"rear");
+    for(let x=-25;x<=25;x+=2.82) {
+      block("rear aluminum sash",x,y+1.77,33.72,1.97,1.40,.145,recess,"rear");
+      block("rear sash rail",x,y+1.86,33.806,1.98,.046,.047,metal,"rear");
+    }
+  }
+  for(const b of rearWalls.slice(2,10)){
+    const surface=b.high>3?cream:b.high<1.1?mat("#455b53"):interior;
+    block("rear floor boundary",b.x,b.high/2,b.z,b.w,b.high,b.d,surface,"rear");
+  }
+  block("library canopy",library.x,3.89,58.65,17.3,.3,10,trim,"rear");
+  block("library parapet",library.x,4.28,59,17.35,.64,9.25,cream,"rear");
+  block("library roof",library.x,4.64,59,17.55,.12,9.47,trim,"rear");
+  for(const x of [2.4,12.7]){
+    block("library glazing",x,2.15,54.438,4.63,1.93,.08,glass[0],"rear");
+    for(let dx=-1.92;dx<2;dx+=.74)block("library mullion",x+dx,2.15,54.373,.062,1.93,.085,trim,"rear");
+    block("library glazing sill",x,1.15,54.394,4.75,.115,.18,trim,"rear");
+  }
+  sign("library entrance marker","CENTRAL LIBRARY",8,3.18,54.37,6.6,.56,"#294842","#eee6cd");
+  sign("library collection marker","READING ROOM  /  RETURNS",8,2.78,63.035,4.5,.38,"#405445","#f0e6c9");
+  for(const spot of [1.5,4.75,11.2,14.5]){
+    block("library return shelf",spot,.93,62.88,2.67,1.86,.46,wood,"rear");
+    for(let level=0;level<4;level++)for(let i=0;i<13;i++){
+      const width=.11+random()*.05;
+      block("book spine",spot+(i-6)*.17,.20+level*.43,62.61,width,.27+(i%4)*.031,.16,[leaf,red,trim,glass[2]][(i+level)%4],"rear");
+    }
+  }
+  for(const x of [2.7,12.6])desk(x,58.8);
+  const canopy=block("cafeteria steel roof",dining.x,4.36,48,14.65,.17,12.75,metal,"rear");
+  canopy.rotation.x=-.041;
+  for(const x of [15.15,28.55])for(const z of [42.1,49.45]){
+    block("cafeteria steel column",x,2.09,z,.205,4.18,.205,recess,"rear");
+    block("cafeteria column footing",x,.14,z,.42,.28,.42,concrete,"rear");
+  }
+  for(let x=15.3;x<29;x+=.78)block("canteen roof seam",x,4.49,48,.056,.045,12.43,concrete,"rear");
+  block("steel front beam",dining.x,3.79,42.2,14.52,.29,.21,recess,"rear");
+  block("counter overhang",22,1.12,51.67,8.96,.105,.99,trim,"rear");
+  sign("cafeteria entrance marker","CAMPUS CAFETERIA",22,3.79,42.05,7.1,.45,"#293d3a","#eddec0");
+  sign("cafeteria chai menu","CHAI  •  SAMOSA  •  LIME",22,2.42,53.49,5.2,.45,"#376258","#f3e7c6");
+  for(const [x,z] of [[17.9,46],[23.6,46],[17.9,48.7]]){
+    block("cafeteria dining table",x,.79,z,2.92,.10,.80,metal,"rear");
+    for(const xx of [-1.15,1.15])block("cafeteria table leg",x+xx,.38,z,.11,.75,.66,recess,"rear");
+    for(let i=0;i<6;i++)stool(x+(i%3-1)*.91,z+(i>2?.68:-.68),seating,"rear");
+  }
+  hedge(-11,46,6.2,2.7);hedge(1,48,4.75,2.18);hedge(5,43,5.1,1.75);
+  for(const [x,z] of [[-13,42],[-17,52],[-2,53],[13,43],[-28,37],[-29,59],[19,60],[28,59]])tree(x,z,5.4+random()*2);
+  for(const [x,z] of [[-12,49],[3,52],[13,47],[-4,40]]){
+    block("garden bench seat",x,.46,z,1.74,.09,.44,wood,"rear");
+    block("garden bench back",x,.80,z+.21,1.74,.33,.075,wood,"rear");
+    for(const offset of [-.7,.7])block("garden bench frame",x+offset,.22,z,.102,.44,.40,metal,"rear");
+  }
+  for(const [x,z] of [[-21,37.3],[22,37.3],[8,53],[-17,52]]){
+    block("court wayfinder post",x,1.06,z,.08,2.12,.08,metal,"rear");
+    sign("inner court direction","LIBRARY  /  CAFETERIA",x,1.86,z-.058,2.4,.31,"#334843","#ece1c5");
+  }
+
+  for(const [x,z] of [[-16,44],[-12,52],[4,51],[10,45]]){
+    const foliage=cylinder("raised planting crock",x,.26,z,.65,.48,.52,red,"rear",12);
+    foliage.rotation.y=.18;
+    oval("potted groundcover",x,.59,z,.69,.51,.70,green[1],"plant");
+    for(let i=0;i<8;i++){
+      const theta=i*Math.PI*.25;
+      const stem=oval("potted grass blade",x+Math.cos(theta)*.16,.75,z+Math.sin(theta)*.16,.038,.49,.032,green[i%4],"plant");
+      stem.rotation.z=Math.sin(theta)*.41;
+      stem.rotation.x=Math.cos(theta)*.41;
+    }
+  }
+  const shadeLight=new PointLight("library daylight bounce",new Vector3(8,2.92,58.7),scene);
+  shadeLight.diffuse=col("#e0e9ee");shadeLight.intensity=7.6;shadeLight.range=10.5;
+  const cafeLight=new PointLight("cafeteria diffuse fill",new Vector3(22,3.37,47.6),scene);
+  cafeLight.diffuse=col("#fff2df");cafeLight.intensity=5.4;cafeLight.range=10;
+  const tubeMaterial=mat("#e6e4cd");
+  tubeMaterial.emissiveColor=col("#cbc8ab").toLinearSpace().scale(.53);
+  for(const [x,y,z] of [[3.2,3.67,58.2],[10.8,3.67,58.2],[18.8,4.07,48],[24.5,4.07,48]]){
+    block("housing for tube light",x,y+.04,z,1.22,.091,.14,metal,"rear");
+    block("frosted tube light",x,y-.015,z,1.17,.032,.068,tubeMaterial,"rear");
+  }
+  for(const [x,z] of [[3.6,59.5],[12.4,60.0]]){
+    block("reading table top",x,.77,z,2.59,.09,.92,wood,"rear");
+    for(const side of [-1,1])block("reading table foot",x+side*1.0,.37,z,.11,.73,.72,recess,"rear");
+  }
+  for(const z of [-34.5,-37]){
+    ground("outside road",0,-.021,z,44,2.6,true).material=mat("#727571");
+  }
+  for(const x of [-25,-20,-14,-8,8,14,20,25]) {
+    block("scenic grounds boundary",x,.69,-39,6.5,1.38,.4,cream,"gate");
+    if(x%2===0)tree(x,-40,5.1+random()*1.5);
+  }
   const pulseMaterial=mat("#d3a137");
   pulseMaterial.emissiveColor=col("#482b0a");
   const pedestal=await ImportMeshAsync(`${import.meta.env.BASE_URL}assets/pulse-pedestal.glb`,scene);
@@ -424,19 +684,19 @@ export async function makeCampus(scene: Scene) {
     const m=mat(q.color);
     m.emissiveColor=col(q.color).scale(.45);
     const mesh=i===1 && q.id==="cricket"
-      ? CreateSphere(q.prop,{diameter:.32,segments:8},scene)
-      : i===1 ? CreateBox(q.prop,{width:.32,height:.12,depth:.23},scene)
-      : CreatePolyhedron(q.title,{type:1,size:.21},scene);
-    mesh.position.set(p.x,floor(p)+(i===1?.42:1.04),p.z);
+      ? CreateSphere(q.prop,{diameter:.14,segments:8},scene)
+      : i===1 ? CreateBox(q.prop,{width:.27,height:.055,depth:.18},scene)
+      : CreateTorus(q.title,{diameter:.91,thickness:.024,tessellation:32},scene);
+    mesh.position.set(p.x,floor(p)+(i===1?.10:.025),p.z);
     return add(mesh,m,"signal",false);
   }));
   for(const [key,meshes] of groups) {
     const merged=Mesh.MergeMeshes(meshes,true,true,undefined,false,false);
     if (!merged) continue;
     merged.name=key;
-    merged.receiveShadows=!key.startsWith("plant")&&!key.startsWith("main");
+    merged.receiveShadows=!key.startsWith("plant")&&!key.startsWith("main")&&!key.startsWith("rear");
     merged.isPickable=false;
-    if (key.startsWith("main") || key.startsWith("plant") || key.startsWith("canteen") || key.startsWith("gate")) shadows.addShadowCaster(merged);
+    if (key.startsWith("main") || key.startsWith("plant") || key.startsWith("canteen") || key.startsWith("gate") || (key.startsWith("rear") && (key.includes("#e5d9ba") || key.includes("#68777b")))) shadows.addShadowCaster(merged);
     merged.freezeWorldMatrix();
   }
 
@@ -450,9 +710,9 @@ export async function makeCampus(scene: Scene) {
     });
     markers.forEach((list,q)=>list.forEach((m,i)=>{
       m.setEnabled(progress[q]===i);
-      m.rotation.y=elapsed*.7;
+      if(i===1)m.rotation.y=elapsed*.7;
       const p=[quests[q].start,quests[q].pickup,quests[q].end][i] as Point;
-      m.position.y=floor(p)+(i===1?.42:1.04)+Math.sin(elapsed*2+q)*.09;
+      m.position.y=floor(p)+(i===1?.13+Math.sin(elapsed*2+q)*.04:.026);
     }));
   }
   return {shadows,animate,pedestalCount:pedestals.filter(Boolean).length};

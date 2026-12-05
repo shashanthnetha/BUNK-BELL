@@ -23,3 +23,9 @@ Playable courtyard, blue-glass main façade, academic corridor and classroom, li
 DC thresholds 20 notice, 45 verify, 70 approach, 100 confront. Primary/peripheral FOV 85°/140°. Sight ranges 20 m outdoors and 13 m indoors. Walking/running/sprinting sound radii 2.5/8/13 m. Sight respects walls. Hearing and sight record a position at the stimulus instant, then search there. A valid role or nearby lunch crowd lowers exposure. Being alone and sprinting at high Heat increases exposure.
 
 Pulse starts with stock, generates every 45 seconds to capacity 3, empties into a 90-second cooldown and favors returning through multiple zones. Interacting with a quest giver begins a job. Picking up the object grants a local role, and delivery awards coins and Cred once. Idle score tapers after 24 seconds in one area. Current prototype uses full-day pacing for the default run and a shorter optional challenge for replay and browser tests.
+
+## Phase 2 traversal and scope
+
+The playable forecourt is now joined to a rear garden court, cafeteria and library by two short ramps off the ground-floor academic hall. The court offers an alternate route, with deeper cover at the planters and a faster center crossing. Lunch activity splits between the forecourt chai stand and rear cafeteria. The usual jobs, Pulse Nodes, shift durations, boosts, save format and recoverable confrontation rules carry forward.
+
+Movement and camera follow the orbit direction. The default desktop view uses click-to-capture with drag available. FOV and shoulder side are adjustable. Jumping remains outside the move set so garden edges, walls and vision cover retain their intended function. The implementation keeps deterministic blocker collision and grid navigation for this ground-level slice. Havok and Recast should be reconsidered if vertically stacked walkable floors or moving platforms become acceptance requirements.

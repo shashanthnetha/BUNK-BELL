@@ -88,3 +88,39 @@ body.contrast #hud .next-bell,body.contrast #hud .heat,body.contrast #hud .objec
 #perf{position:absolute;right:1rem;top:5.15rem;padding:.45rem .58rem;color:#f7eac5;background:#17272deb;font:700 .63rem ui-monospace,monospace;letter-spacing:.02em}
 @media(max-width:620px){.objective{bottom:calc(.92rem + min(27vw,30vh)*.92 + 1.28rem)}}
 @media(max-width:620px) and (pointer:coarse){.objective{bottom:calc(6.1rem + min(27vw,30vh)*.92 + 2.1rem)}}
+
+/* Campus wayfinding and shift cards. */
+:root{--paper:#e7ddc4;--ink:#162525;--gold:#e4b875;--board:#172726;--hairline:#e6d5ad55;font-family:system-ui,Arial,sans-serif}
+.top-left,.top-right{filter:none;top:.92rem}
+.clock-paper,.score-paper{background:#182724e8;color:#f8efda;border:1px solid var(--hairline);border-radius:.33rem;padding:.36rem .53rem;box-shadow:0 .15rem .5rem #111a1533;gap:.39rem}
+#time{font-family:system-ui,Arial,sans-serif;font-size:1.45rem;font-weight:680;letter-spacing:-.10em}
+#phase{color:var(--gold);font-size:.53rem;letter-spacing:.095em;margin-left:.18rem}
+.next-bell,.heat{font-size:.55rem;font-weight:750;letter-spacing:.075em;background:#182724e3;padding:.19rem .45rem;margin:.19rem 0 0;border-radius:.20rem}
+.score-paper span{font-size:.48rem;letter-spacing:.12em;padding:.06rem .3rem}
+.score-paper span+span{border-color:var(--hairline)}
+.score-paper strong{font-family:system-ui,sans-serif;font-size:1.10rem;line-height:1.08;font-variant-numeric:tabular-nums;font-weight:650}
+#map-box{width:min(10.8rem,25vw,28vh);background:#22322dec;border:1px solid #ead9b47c;border-radius:.42rem;box-shadow:0 .25rem .66rem #1e251633}
+.map-title{background:#1c2d27;color:#e9daa9;font-size:.52rem;letter-spacing:.09em;padding:.29rem .40rem}
+.objective{bottom:calc(.99rem + min(10.8rem,25vw,28vh)*.746 + 1.2rem);padding:.36rem .51rem;max-width:11.5rem;border:1px solid var(--hairline);border-radius:.27rem;background:#1a2a25ea}
+.objective p{font-size:.67rem;margin:.12rem 0 0}.objective p:empty{display:none}
+.objective small{font-size:.51rem;letter-spacing:.13em}
+#awareness{width:min(10rem,25vw);padding:.32rem .45rem;border-radius:.33rem;background:#182724eb}
+#toast{padding:.48rem .63rem;top:4.1rem;border:1px solid var(--hairline);border-left:.15rem solid var(--gold);font-size:.77rem}
+#prompt,.mini-button{background:#172924f1;color:#f9ecd1;border:1px solid #e7d4ae91;border-radius:.36rem;font-size:.73rem;padding:.45rem .65rem}
+#overlay{background:linear-gradient(90deg,#101d1ddd 0%,#18272465 50%,#1725290d)}
+#sheet{width:min(25rem,100%);background:#172624f4;border:1px solid #d9c5a060;border-top:.21rem solid var(--gold);border-radius:.34rem;padding:clamp(.9rem,2.65vw,1.78rem)}
+#overlay[data-panel="start"] #sheet{background:#132323f3;border-top:0;border-left:.16rem solid var(--gold);border-radius:.10rem .4rem .4rem .10rem}
+h1{font-size:clamp(2.25rem,5.5vw,3.67rem);font-style:italic;letter-spacing:-.088em}
+h2{font-size:clamp(1.76rem,3vw,2.37rem);letter-spacing:-.055em}
+#sheet .eyebrow{letter-spacing:.157em;margin-bottom:.78rem}
+#sheet .intro{max-width:21rem;font-size:.81rem}
+#sheet button{border-radius:.28rem;background:#263730;color:#f9eed8;border-color:#cabc9a5a}
+#sheet button.primary,#sheet button.primary:hover{background:#dfb272;color:#172522;border-color:#efc789}
+.shift-summary{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:1.2rem 0}
+.shift-summary div{border-top:1px solid var(--hairline);padding:.38rem 0}
+.shift-summary dt{font-size:.65rem;color:var(--muted)}
+.shift-summary dd{margin:0;font-size:1.23rem;font-weight:650}
+@media(max-width:620px){.top-left,.top-right{top:.6rem}.score-paper span{font-size:.42rem;padding:0 .18rem}.score-paper strong{font-size:.89rem}.clock-paper,.score-paper{gap:.21rem}#time{font-size:1.19rem}#awareness{top:3.55rem;width:6.7rem}#toast{top:5.3rem}#sheet{padding:1rem}.mini-button span{display:none}}
+@media(pointer:coarse){#map-box{bottom:6.1rem;max-width:7.2rem}.objective{bottom:calc(6.09rem + min(7.2rem,25vw)*.746 + 2.08rem);max-width:8.8rem}.interaction{bottom:4.3rem}.bottom-right{bottom:4.14rem}}
+
+.map-title,.map-title span{white-space:nowrap}

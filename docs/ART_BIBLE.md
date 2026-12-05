@@ -7,3 +7,9 @@ Architecture is parametric in local metres. Keep visible modules, freestanding p
 ## Implemented visual pass
 
 The academic kit uses recessed galleries, spandrels, pilasters, open rails, mustard bookends, a canopy and separate blue panes. The path uses original tiled surfaces, low red kerbs and shaped foliage. The fictional canteen uses steel table rims, stools, purlins, rotating fans and countertop props. The court uses painted boundaries and an open net. The Pulse pedestal is an original GLB with an animated ring rendered separately. The same figure topology supports eight wardrobe palettes, hair and bag variations and a simplified distant pose. Lighting and materials are optimized for clear navigation at laptop resolution. The façade and gate are visual estimates. Broader sectors and high-fidelity sculpting remain later work.
+
+## Phase 2
+
+Two original skinned GLBs share a 15-joint export convention, one mesh submission per avatar and eight wardrobe palettes. Baked idle, walk, jog, sprint, crouch, turn and reach clips crossfade. Visible outcomes include more coherent knee and elbow bends, shaped clothing and backpacks. These are stylized authored figures, with a small set of facial shapes and hair silhouettes.
+
+The world now uses filmic tone mapping, a CC0 HDR environment and normal/roughness/occlusion maps for masonry. Cascaded sun shadows and soft foot contact support scale. Sculpted palm blades replace the former leaf sausages. The academy and public grounds connect to an inner court with visible directional signage, library fittings and a canteen canopy. Rear placement and interior dressing remain estimates or fictional. See the [screenshot index](screenshots/phase-2/README.md).

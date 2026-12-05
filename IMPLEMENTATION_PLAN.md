@@ -8,3 +8,10 @@
 6. Reconstruction. Compare blue-glass frontage and court composition, then refine reference estimates.
 7. Presentation. Iterate animation, sound, controls, captions and onboarding from observed browser play.
 8. Optimization and release. Profile, audit provenance, run real-browser and visual checks and build.
+
+## After Phase 2
+
+1. Verify the modeled relationships and widths against approved measured campus elevations and a campus walk-through.
+2. Refine rear wall bay rhythm, window returns, exterior foliage and classroom/library furniture. Expand character clothing and posture variation.
+3. Run a student playtest to check orientation, objective readability and whether stealth offers multiple interesting routes before adding more campus sectors.
+4. Reprofile the full cafeteria route, cold shader initialization and low-end browser presets before public release.

@@ -8,9 +8,11 @@
     "build": "tsc --noEmit && vite build",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/unit/*.test.ts tests/simulation/*.test.ts",
     "test:e2e": "playwright test",
-    "assets:generate": "node scripts/generate-campus-assets.mjs",
+    "assets:generate": "node scripts/generate-campus-assets.mjs && node scripts/generate-students.mjs",
     "validate:release": "node scripts/validate-release.mjs",
-    "profile": "node scripts/profile-campus.mjs"
+    "profile": "node scripts/profile-campus.mjs",
+    "capture:campus": "node scripts/capture-campus.mjs",
+    "draw:plan": "node --experimental-strip-types scripts/draw-campus-plan.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "9.38.1",

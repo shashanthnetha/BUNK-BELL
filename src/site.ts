@@ -1,17 +1,32 @@
+import { rearPlan } from "./data/plan.ts";
 export type Point = { x: number; z: number };
 export type Point3 = Point & { y: number };
 export type Bounds = { x: number; z: number; w: number; d: number; low: number; high: number };
 export const point = (x: number, z: number): Point => ({ x, z });
 export const spawn = point(0, -14);
 export const recovery = point(-5.25, 30.27);
-export const limit = { west: -32, east: 32, south: -28, north: 34 };
+export const limit = { west: -32, east: 32, south: -28, north: 65 };
 export const stairs = { x: 0, z: 20.6, w: 7, d: 3.2, height: 0.66, count: 4 };
 export const box = (x: number, z: number, w: number, d: number, high = 4.12, low = 0): Bounds => ({ x, z, w, d, low, high });
 
+export const rearEntrances = [-21,22] as const;
+export const academicBack = [box(-25.7,33.6,4.1,.55),box(.5,33.6,39,.55),box(25.8,33.6,4,.55)];
+const {westGallery,rearWing,library,dining}=rearPlan;
+export const rearWalls = [
+  box(westGallery.x,westGallery.z,westGallery.w,westGallery.d,11.2),
+  box(rearWing.x,rearWing.z,rearWing.w,rearWing.d,10.2),
+  box(library.x,63.3,17,.44,3.8),
+  box(-.25,59,.5,9,3.8),box(16.25,59,.5,9,3.8),
+  box(2.4,54.7,5.2,.45,3.8),box(13.25,54.7,6,.45,3.8),
+  box(dining.x,53.75,14,.44,3.9),box(28.8,48,.44,12,3.9),
+  box(22,51.75,8.6,.77,1.06),
+  box(17.9,46,2.9,.8,.77),box(23.6,46,3,.8,.77),box(17.9,48.7,2.9,.8,.77),
+  box(-11,46,6,2.5,1.1),box(1,48,4.6,2,1.05),box(5,43,5,1.6,.96)
+];
 export const solids: Bounds[] = [
   box(-18, 24, 19, 0.55), box(18, 24, 19, 0.55),
   box(-27.7, 29, 0.5, 10.6), box(27.7, 29, 0.5, 10.6),
-  box(0, 33.6, 55.5, 0.55), box(-8.4, 28.1, 4.2, 0.42),
+  academicBack[1], box(-8.4, 28.1, 4.2, 0.42),
   box(10.6, 28.1, 6, 0.42), box(18, 28.1, 4, 0.42),
   box(-13, 30.6, 0.42, 5.3), box(-4, 30.6, 0.42, 5.3), box(7.5, 30.6, 0.42, 5.3),
   box(20.3, 30.6, 0.42, 5.3), box(-3.65, 19.55, 0.42, 0.42, 3.8), box(3.65, 19.55, 0.42, 0.42, 3.8),
@@ -23,9 +38,10 @@ export const solids: Bounds[] = [
   box(-30.8, 0, 0.5, 45, 1.3), box(30.9, 16, 0.5, 61, 1.3),
   box(-18, -24.3, 25.4, 0.45, 1.3), box(18, -24.3, 25.4, 0.45, 1.3),
   box(0,-27.65,63,.25,1.3),
-  ...[-15, -11, -7, 0, 7, 11, 15].map(x => box(x, 25.1, 0.39, 0.39, 3.7))
+  ...[-15, -11, -7, 0, 7, 11, 15].map(x => box(x, 25.1, 0.39, 0.39, 3.7)),
+  academicBack[0],academicBack[2],...rearWalls
 ];
-const cameraCeilings = [box(0, 27.8, 55, 11.5, 3.9, 3.48), box(0, 21.35, 8.3, 4.7, 3.94, 3.6), box(-25, 7.4, 12, 8, 4.36, 4.03)];
+const cameraCeilings = [box(0, 27.8, 55, 11.5, 3.9, 3.48), box(0, 21.35, 8.3, 4.7, 3.94, 3.6), box(-25, 7.4, 12, 8, 4.36, 4.03),box(8,59,17,9,4.12,3.76),box(22,48,14,12,4.45,4.15)];
 export const cameraSolids = [...solids, ...cameraCeilings];
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -33,6 +49,9 @@ export function floor(p: Point) {
   const start = stairs.z - stairs.d / 2;
   if (Math.abs(p.x) < stairs.w / 2 && p.z >= start && p.z < start + stairs.d) {
     return stairs.height * (1 + Math.floor((p.z - start) / (stairs.d / stairs.count))) / stairs.count;
+  }
+  if (p.z>=33.8 && p.z<37.1 && rearEntrances.some(x=>Math.abs(p.x-x)<1.75)) {
+    return stairs.height*(1-(p.z-33.8)/3.3);
   }
   return p.z >= 22.2 && p.z < 33.9 && Math.abs(p.x) < 27.8 ? stairs.height : 0;
 }
@@ -77,6 +96,9 @@ export function segmentHit(a: Point3, b: Point3, bounds: readonly Bounds[], padd
 export const atEye = (p: Point, height = 1.58): Point3 => ({ ...p, y: floor(p) + height });
 
 export function zone(p: Point) {
+  if (p.z>=54.4&&p.x>-.5&&p.x<16.7) return "Library";
+  if (p.z>41.7&&p.z<54&&p.x>15&&p.x<29.5) return "Canteen";
+  if (p.z>=35.6) return "Inner Court";
   if (p.z >= 28.5 && p.x >= 8) return "Library";
   if (p.z >= 28.5 && p.x <= -4) return "Classroom";
   if (p.z >= 22.2) return "Academic";
@@ -92,6 +114,7 @@ export const quests = [
 ] as const;
 export const pulses = [point(11,-6), point(-16,15)];
 export const shop = point(-23,8.3);
+export const diningShop = point(22,50.45);
 export const distraction = point(12,16);
 
 export const routes = [

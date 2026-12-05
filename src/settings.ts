@@ -1,12 +1,12 @@
-export const bindings = {forward:"KeyW",backward:"KeyS",left:"KeyA",right:"KeyD",sprint:"ShiftLeft",walk:"AltLeft",crouch:"KeyC",interact:"KeyE",item:"KeyQ",map:"KeyM",quests:"Tab",distract:"KeyF"};
+export const bindings = {forward:"KeyW",backward:"KeyS",left:"KeyA",right:"KeyD",sprint:"ShiftLeft",walk:"AltLeft",crouch:"KeyC",interact:"KeyE",item:"KeyQ",map:"KeyM",quests:"Tab",distract:"KeyF",shoulder:"KeyV"};
 export type Action=keyof typeof bindings;
-export const labels:Record<Action,string>={forward:"Forward",backward:"Backward",left:"Left",right:"Right",sprint:"Sprint",walk:"Walk",crouch:"Crouch",interact:"Interact",item:"Use item",map:"Campus map",quests:"Jobs",distract:"Distraction"};
+export const labels:Record<Action,string>={forward:"Forward",backward:"Backward",left:"Left",right:"Right",sprint:"Sprint",walk:"Walk",crouch:"Crouch",interact:"Interact",item:"Use item",map:"Campus map",quests:"Jobs",distract:"Distraction",shoulder:"Switch shoulder"};
 export type Settings={
   keys:Record<Action,string>; sensitivity:number; padSensitivity:number; invertX:boolean; invertY:boolean;
-  crouchToggle:boolean; captions:boolean; scale:number; reducedMotion:boolean; contrast:boolean; master:number; effects:number; ambience:number; lookLock:boolean; outfit:number; quality:string;
+  crouchToggle:boolean; captions:boolean; scale:number; reducedMotion:boolean; contrast:boolean; master:number; effects:number; ambience:number; lookLock:boolean; fov:number; outfit:number; quality:string;
 };
 export const settingsKey="bunk-bell.settings.v1";
-export const defaults:Settings={keys:bindings,sensitivity:1,padSensitivity:1,invertX:false,invertY:false,crouchToggle:true,captions:true,scale:1,reducedMotion:false,contrast:false,master:.65,effects:.75,ambience:.48,lookLock:false,outfit:0,quality:"medium"};
+export const defaults:Settings={keys:bindings,sensitivity:1,padSensitivity:1,invertX:false,invertY:false,crouchToggle:true,captions:true,scale:1,reducedMotion:false,contrast:false,master:.65,effects:.75,ambience:.48,lookLock:true,fov:64,outfit:0,quality:"medium"};
 export function settings():Settings {
   try {
     const saved=JSON.parse(localStorage.getItem(settingsKey)??"{}");
@@ -16,6 +16,7 @@ export function settings():Settings {
       if(typeof saved[key]===typeof defaults[key]) Object.assign(result,{[key]:saved[key]});
     }
     for(const action of Object.keys(bindings) as Action[]) if(typeof saved.keys?.[action]==="string") result.keys[action]=saved.keys[action];
+    result.outfit=Number.isInteger(result.outfit)?Math.max(0,Math.min(7,result.outfit)):0;
     return result;
   } catch { return {...defaults,keys:{...bindings}}; }
 }

@@ -42,6 +42,88 @@
         "rigged": false,
         "animations": []
       }
+    },
+    "p2-facade": {
+      "name": "Phase 2 · Academic façade",
+      "description": "Opening viewpoint for comparison with the Phase 1 capture.",
+      "path": "docs/screenshots/phase-2/facade.png"
+    },
+    "p2-courtyard": {
+      "name": "Phase 2 · Inner court",
+      "description": "Walkable rear garden with academic wings and planters.",
+      "path": "docs/screenshots/phase-2/courtyard.png"
+    },
+    "p2-library": {
+      "name": "Phase 2 · Reading room",
+      "description": "Fictional library interior and its new visual fittings.",
+      "path": "docs/screenshots/phase-2/library.png"
+    },
+    "p2-canteen": {
+      "name": "Phase 2 · Lunch crowd",
+      "description": "Schedule-driven students inside the rear cafeteria.",
+      "path": "docs/screenshots/phase-2/lunch-crowd.png"
+    },
+    "p2-character": {
+      "name": "Phase 2 · Character close-up",
+      "description": "In-engine view of the skinned student and wardrobe.",
+      "path": "docs/screenshots/phase-2/character.png"
+    },
+    "p2-overview": {
+      "name": "Phase 2 · Orthographic campus",
+      "description": "Development camera showing the reconstructed campus layout.",
+      "path": "docs/screenshots/phase-2/overview.png"
+    },
+    "p2-title": {
+      "name": "Phase 2 · Main menu",
+      "description": "Title screen captured from the live game.",
+      "path": "docs/screenshots/phase-2/main-menu.png"
+    },
+    "p2-touch": {
+      "name": "Phase 2 · Touch HUD",
+      "description": "Narrow touch viewport captured during browser checks.",
+      "path": "docs/screenshots/phase-2/touch-layout.png"
+    },
+    "p2-student-short": {
+      "name": "Phase 2 · Student rig (short hair)",
+      "description": "Original production GLB with skinning and authored motion clips.",
+      "path": "public/assets/student-short.glb",
+      "model3d": {
+        "triangles": 9272,
+        "rigged": true,
+        "textured": false,
+        "animations": [
+          "idle",
+          "walk",
+          "jog",
+          "sprint",
+          "crouch",
+          "crouch-idle",
+          "turn",
+          "interact",
+          "chat"
+        ]
+      }
+    },
+    "p2-student-tied": {
+      "name": "Phase 2 · Student rig (tied hair)",
+      "description": "Original production GLB with skinning and authored motion clips.",
+      "path": "public/assets/student-tied.glb",
+      "model3d": {
+        "triangles": 9336,
+        "rigged": true,
+        "textured": false,
+        "animations": [
+          "idle",
+          "walk",
+          "jog",
+          "sprint",
+          "crouch",
+          "crouch-idle",
+          "turn",
+          "interact",
+          "chat"
+        ]
+      }
     }
   }
 }

@@ -1,5 +1,7 @@
 # Known issues and remaining acceptance gates
 
+## Phase 1 baseline (historical)
+
 | Stage | Remaining work |
 | --- | --- |
 | Campus evidence | Obtain authorized dimensions, matched viewpoint photos and placement/orientation checks. The façade and entrance are visual estimates. The canteen, court, interiors and adjacent routes use fictional gameplay placement. CMRCET student recognition is untested. |
@@ -12,3 +14,12 @@
 | Build | Vite reports a large primary JavaScript chunk of about 1.46 MB minified and 365 KB gzipped. Babylon imports are scoped and WebGPU is lazy-loaded. More aggressive splitting can wait for a measured loading bottleneck. |
 
 See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for milestone order and [PLAYTEST_LOG.md](docs/PLAYTEST_LOG.md) for actual observed results.
+
+## Phase 2 open gates
+
+- The connected plan is a compressed, original interpretation. The OSM data confirms the frontage axis and other massing, but surveyed dimensions and interior connections remain open. The previous visual estimates in this file refer to Phase 1.
+- Characters now use weighted skinning and animation clips. Limited facial topology, repeated student silhouettes and simple hands remain visible in close shots. Ambient conversations use body gestures and synthesized ambience.
+- The ground-floor controller keeps deterministic blockers and a floor-height function. Upper floors and rooftops are scenery. Jumping, Havok and Recast are deferred with the current traversal scope.
+- The skill floor for discovery, long-run difficulty, repeat play and campus recognition still need independent CMRCET student sessions. Data from the animated crowd and profile capture covers the seeded QA route only. Physical touch and controller testing remain open.
+- Music, recorded canteen ambience and human listening QA remain open. The current ambience, footsteps and bells are synthesized.
+- The Phase 2 build reports a 1.74 MB minified primary JavaScript chunk (460 KB gzipped). Cold startup, additional hardware presets and peak load along the full route still need profiling.

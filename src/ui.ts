@@ -1,6 +1,7 @@
 import { items, type Item } from "./data/tuning.ts";
 import { clock, effectOn, multiplier, nextBell, phase, questPosition, scored, type Run } from "./rules.ts";
-import { distance, distraction, pulses, quests, shop, solids, zone, type Point } from "./site.ts";
+import { campusMap } from "./data/plan.ts";
+import { diningShop, limit, distance, distraction, pulses, quests, shop, zone, type Point } from "./site.ts";
 import { keyName, labels, type Action, type Settings } from "./settings.ts";
 
 export type Panel="start"|"pause"|"settings"|"jobs"|"shop"|"done"|null;
@@ -14,6 +15,7 @@ export function nearby(run:Run):Target|null {
   }
   pulses.forEach((p,index)=>targets.push({name:run.nodes[index].stock ? `Collect Pulse · ${run.nodes[index].stock} stored` : "Pulse is recharging",type:"pulse",index,distance:distance(run.player,p)}));
   targets.push({name:"Browse chai kiosk",type:"shop",index:0,distance:distance(run.player,shop)});
+  targets.push({name:"Browse cafeteria counter",type:"shop",index:0,distance:distance(run.player,diningShop)});
   targets.push({name:"Tap loose tin · distraction",type:"distraction",index:0,distance:distance(run.player,distraction)});
   return targets.filter(t=>t.distance<=2.5).sort((a,b)=>a.distance-b.distance)[0]??null;
 }
@@ -27,7 +29,7 @@ export function mountUI(root:HTMLElement) {
       <div id="awareness" hidden><div><strong id="aware-text">NOTICED</strong><b id="aware-number">0</b></div><progress id="aware-meter" max="100"></progress></div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
       <aside class="objective"><small id="area">COURTYARD</small><p id="objective"></p></aside>
-      <div id="map-box"><div class="map-title">CAMPUS MAP <span>N ↑</span></div><canvas id="map" width="220" height="201" aria-label="Campus map"></canvas></div>
+      <div id="map-box"><div class="map-title">CAMPUS MAP <span>N ↑</span></div><canvas id="map" width="224" height="167" aria-label="Campus map"></canvas></div>
       <div class="interaction"><button id="prompt" type="button" hidden></button><div id="caption" aria-live="polite" hidden></div></div>
       <output id="perf" hidden></output>
       <div class="bottom-right"><div id="item" hidden></div><button id="pause" class="mini-button" type="button" aria-label="Pause">Ⅱ <span>PAUSE</span></button></div>
@@ -51,28 +53,39 @@ export function mountUI(root:HTMLElement) {
     const value=select("caption"); value.textContent=message; value.hidden=false; captionUntil=performance.now()+3500;
   }
   function mapDraw(run:Run,npcs:{p:Point;active:boolean}[]) {
-    const W=220,H=201;
-    const x=(v:number)=>10+(v+32)/64*(W-20);
-    const y=(v:number)=>9+(34-v)/62*(H-20);
-    const rect=(a:number,b:number,w:number,d:number,color:string)=>{
-      mapContext.fillStyle=color;mapContext.fillRect(x(a-w/2),y(b+d/2),w/64*(W-20),d/62*(H-20));
-    };
+    const W=map.width,H=map.height;
+    const metres=Math.min((W-16)/(limit.north-limit.south),(H-15)/(limit.east-limit.west));
+    const x=(z:number)=>W*.5-((z-(limit.north+limit.south)*.5)*metres);
+    const y=(v:number)=>H*.5-v*metres;
+    const layers={roof:"#a29b84",green:"#496052",social:"#66817a",sport:"#96684e",path:"#7d7b66"};
     const dot=(p:Point,color:string,r=3)=>{
-      mapContext.fillStyle=color;mapContext.beginPath();mapContext.arc(x(p.x),y(p.z),r,0,Math.PI*2);mapContext.fill();
+      mapContext.fillStyle=color;mapContext.beginPath();mapContext.arc(x(p.z),y(p.x),r,0,Math.PI*2);mapContext.fill();
     };
-    mapContext.clearRect(0,0,W,H);
-    rect(0,4,62,58,"#2e453c");rect(0,27.9,55.5,11.5,"#bcb399");
-    rect(0,3,25,44,"#54665c");rect(-24,5.5,14,15,"#557c72");rect(22,2,14,18,"#926043");
-    for(const b of solids) if(b.w>1 || b.d>1) rect(b.x,b.z,b.w,b.d,b.high<1.5?"#243a32":"#d0bd9a");
-    mapContext.font="bold 8px system-ui"; mapContext.fillStyle="#f5e6bf"; mapContext.textAlign="center";
-    for(const [label,px,pz] of [["ACADEMIC",0,29],["CHAI",-24,0],["COURT",22,-1]] as const) mapContext.fillText(label,x(px),y(pz));
+    mapContext.fillStyle="#273a36";
+    mapContext.fillRect(0,0,W,H);
+    mapContext.strokeStyle="#82908126";
+    for(let n=-32;n<=64;n+=8) {
+      mapContext.beginPath();
+      mapContext.moveTo(x(n),6);mapContext.lineTo(x(n),H-6);mapContext.stroke();
+    }
+    for(const layer of campusMap){
+      const xx=x(layer.z)-layer.d*metres/2,yy=y(layer.x)-layer.w*metres/2;
+      mapContext.fillStyle=layers[layer.kind];
+      mapContext.fillRect(xx,yy,layer.d*metres,layer.w*metres);
+      mapContext.strokeStyle="#0c2426";mapContext.lineWidth=.7;
+      mapContext.strokeRect(xx,yy,layer.d*metres,layer.w*metres);
+    }
+    mapContext.font="750 8px system-ui";
+    mapContext.fillStyle="#fff0cb";
+    mapContext.textAlign="center";
+    for(const layer of campusMap)if(layer.name)mapContext.fillText(layer.name,x(layer.z),y(layer.x)-2);
     pulses.forEach((p,i)=>{if(run.nodes[i].stock)dot(p,"#fdcc61",3.2);});
     quests.forEach((q,i)=>{
       const p=questPosition(run,i); if(!p)return;
-      mapContext.fillStyle=q.color;mapContext.fillRect(x(p.x)-2.4,y(p.z)-2.4,4.8,4.8);
+      mapContext.fillStyle=q.color;mapContext.fillRect(x(p.z)-2.4,y(p.x)-2.4,4.8,4.8);
     });
     if (effectOn(run,"proxy")) npcs.forEach(n=>{if(n.active&&distance(n.p,run.player)<25)dot(n.p,"#fa9568",3.7);});
-    mapContext.save(); mapContext.translate(x(run.player.x),y(run.player.z));mapContext.rotate(run.heading);
+    mapContext.save(); mapContext.translate(x(run.player.z),y(run.player.x));mapContext.rotate(run.heading-Math.PI/2);
     mapContext.beginPath();mapContext.moveTo(0,-7);mapContext.lineTo(-5,5);mapContext.lineTo(0,3);mapContext.lineTo(5,5);mapContext.closePath();
     mapContext.fillStyle="#fff3c7";mapContext.strokeStyle="#19202b";mapContext.lineWidth=1.3;mapContext.fill();mapContext.stroke();mapContext.restore();
   }
@@ -92,7 +105,7 @@ export function mountUI(root:HTMLElement) {
     select<HTMLProgressElement>("aware-meter").value=danger;
     const active=run.quest.findIndex(p=>p===1||p===2);
     select("objective").textContent=active>=0 ? `${quests[active].title} · ${run.quest[active]===1?"Find":"Deliver"} ${quests[active].prop}`
-      : run.elapsed<20 ? "Walk to the gold marker to meet the event crew." : current==="Lunch" && nearCrowd>=2 ? "Lunch crowd · lower exposure" : run.quest.every(q=>q===3) ? "All jobs done. Keep moving until the last bell." : "Follow a job marker or collect a Campus Pulse.";
+      : run.elapsed<22 ? "Meet the event crew near the approach." : current==="Lunch" && nearCrowd>=2 ? "Blending with the lunch crowd" : run.quest.every(q=>q===3) ? "All jobs complete" : "";
     const target=nearby(run);
     select("prompt").hidden=!target;
     select("prompt").textContent=target?`[${keyName(settings.keys.interact)}]  ${target.name}`:"";
@@ -107,6 +120,7 @@ export function mountUI(root:HTMLElement) {
   }
   function setPanel(next:Panel,content="") {
     panel=next;
+    overlay.dataset.panel=next??"";
     overlay.hidden=next===null;
     if (next) {
       sheet.innerHTML=content;
@@ -121,7 +135,7 @@ export function startScreen(run:Run|null) {
     <h1>BUNK<span>//</span>BELL</h1><h2>Campus Shift</h2>
     <p class="intro">Make the most of a day out of class. Follow the bell, take odd jobs and keep one eye on the fictional Discipline Committee.</p>
     <div class="menu-actions">${run&&phase(run.minute)!=="Done"?'<button data-menu="resume-saved" class="primary">Continue shift <span>↗</span></button>':""}<button data-menu="start" ${run?'':'class="primary"'}>Start shift <small>30 min</small></button><button data-menu="express">Express shift <small>8 min</small></button><button data-menu="settings">Settings</button></div>
-    <p class="controls">WASD Move · drag to look · Shift Sprint · C Crouch · E Interact</p>`;
+    <p class="controls">WASD Move · Click or drag to look · Shift Sprint · C Crouch · E Interact</p>`;
 }
 export function pauseScreen(run:Run) {
   return `<p class="eyebrow">${clock(run.minute)} · ${phase(run.minute).toUpperCase()}</p><h2>Shift paused</h2>
@@ -137,14 +151,14 @@ export function jobsScreen(run:Run) {
 }
 export function doneScreen(run:Run) {
   return `<p class="eyebrow">16:00 · LAST BELL</p><h2>Shift complete</h2><div class="results"><strong>${scored(run)}</strong><span>Bunk Score</span></div>
-  <p>${run.quest.filter(q=>q===3).length}/3 jobs · ${run.windows} scoring windows · ${run.catches} confrontations · ${run.cred} Campus Cred</p>
+  <dl class="shift-summary"><div><dt>Jobs</dt><dd>${run.quest.filter(q=>q===3).length}/3</dd></div><div><dt>Scoring windows</dt><dd>${run.windows}</dd></div><div><dt>Confrontations</dt><dd>${run.catches}</dd></div><div><dt>Campus Cred</dt><dd>${run.cred}</dd></div></dl>
   <div class="menu-actions"><button data-menu="again" class="primary">Play another shift</button><button data-menu="save-exit">Return to title</button></div>`;
 }
 export function settingsScreen(s:Settings,waiting:Action|null,remapping=false) {
   function check(key:keyof Settings,name:string) {return `<label class="setting"><span>${name}</span><input type="checkbox" data-setting="${key}" ${s[key]?"checked":""}></label>`;}
   function range(key:keyof Settings,name:string,min:number,max:number) {return `<label class="setting"><span>${name}</span><input type="range" aria-label="${name}" data-setting="${key}" min="${min}" max="${max}" step=".05" value="${s[key]}"></label>`;}
   return `<p class="eyebrow">CAMPUS SHIFT</p><h2>Settings</h2><div class="settings">
-  ${range("sensitivity","Mouse sensitivity",.3,2.8)}${range("padSensitivity","Gamepad look sensitivity",.3,2.8)}
+  ${range("sensitivity","Mouse sensitivity",.3,2.8)}${range("fov","Field of view",51,78)}${range("padSensitivity","Gamepad look sensitivity",.3,2.8)}
   ${check("lookLock","Click to lock mouse")}${check("invertX","Invert horizontal view")}${check("invertY","Invert vertical view")}${check("crouchToggle","Toggle crouch")}
   ${check("captions","Sound captions")}${check("reducedMotion","Reduce camera motion")}${check("contrast","High contrast HUD")}${range("scale","UI text scale",.85,1.35)}
   ${range("master","Master volume",0,1)}${range("effects","Effects volume",0,1)}${range("ambience","Ambience volume",0,1)}

@@ -33,61 +33,170 @@
     {
       "id": "ref-main-facade",
       "type": "asset",
-      "title": "Main façade — gameplay capture",
-      "description": "Opening camera comparison for the blue glazing and recessed wings.",
       "data": {
         "assetId": "ref-main-facade",
         "mediaType": "image"
-      }
+      },
+      "title": "Main façade — gameplay capture",
+      "description": "Opening camera comparison for the blue glazing and recessed wings."
     },
     {
       "id": "ref-gate",
       "type": "asset",
-      "title": "Entrance gate — gameplay capture",
-      "description": "View toward the estimated entrance and landscaped road.",
       "data": {
         "assetId": "ref-gate",
         "mediaType": "image"
-      }
+      },
+      "title": "Entrance gate — gameplay capture",
+      "description": "View toward the estimated entrance and landscaped road."
     },
     {
       "id": "ref-lunch",
       "type": "asset",
-      "title": "Canteen at lunch — gameplay capture",
-      "description": "Clockwork Campus crowd flow in the fictional canteen.",
       "data": {
         "assetId": "ref-lunch",
         "mediaType": "image"
-      }
+      },
+      "title": "Canteen at lunch — gameplay capture",
+      "description": "Clockwork Campus crowd flow in the fictional canteen."
     },
     {
       "id": "ref-courts",
       "type": "asset",
-      "title": "Sports court — gameplay capture",
-      "description": "Volleyball zone with the academic façade in view.",
       "data": {
         "assetId": "ref-courts",
         "mediaType": "image"
-      }
+      },
+      "title": "Sports court — gameplay capture",
+      "description": "Volleyball zone with the academic façade in view."
     },
     {
       "id": "ref-touch",
       "type": "asset",
-      "title": "Touch layout — gameplay capture",
-      "description": "Narrow viewport verification from Playwright.",
       "data": {
         "assetId": "ref-touch",
         "mediaType": "image"
-      }
+      },
+      "title": "Touch layout — gameplay capture",
+      "description": "Narrow viewport verification from Playwright."
     },
     {
       "id": "pulse-prop",
       "type": "asset",
-      "title": "Campus Pulse pedestal — production GLB",
-      "description": "Original runtime mesh used for both Pulse Nodes.",
       "data": {
         "assetId": "pulse-prop",
         "mediaType": "model"
+      },
+      "title": "Campus Pulse pedestal — production GLB",
+      "description": "Original runtime mesh used for both Pulse Nodes."
+    },
+    {
+      "id": "p2-facade",
+      "type": "asset",
+      "title": "Phase 2 · Academic façade",
+      "description": "Opening viewpoint for comparison with the Phase 1 capture.",
+      "data": {
+        "assetId": "p2-facade",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "p2-courtyard",
+      "type": "asset",
+      "title": "Phase 2 · Inner court",
+      "description": "Walkable rear garden with academic wings and planters.",
+      "data": {
+        "assetId": "p2-courtyard",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "p2-library",
+      "type": "asset",
+      "title": "Phase 2 · Reading room",
+      "description": "Fictional library interior and its new visual fittings.",
+      "data": {
+        "assetId": "p2-library",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "p2-canteen",
+      "type": "asset",
+      "title": "Phase 2 · Lunch crowd",
+      "description": "Schedule-driven students inside the rear cafeteria.",
+      "data": {
+        "assetId": "p2-canteen",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "p2-character",
+      "type": "asset",
+      "title": "Phase 2 · Character close-up",
+      "description": "In-engine view of the skinned student and wardrobe.",
+      "data": {
+        "assetId": "p2-character",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "p2-overview",
+      "type": "asset",
+      "title": "Phase 2 · Orthographic campus",
+      "description": "Development camera showing the reconstructed campus layout.",
+      "data": {
+        "assetId": "p2-overview",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "p2-title",
+      "type": "asset",
+      "title": "Phase 2 · Main menu",
+      "description": "Title screen captured from the live game.",
+      "data": {
+        "assetId": "p2-title",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "p2-touch",
+      "type": "asset",
+      "title": "Phase 2 · Touch HUD",
+      "description": "Narrow touch viewport captured during browser checks.",
+      "data": {
+        "assetId": "p2-touch",
+        "mediaType": "image"
+      }
+    },
+    {
+      "id": "p2-student-short",
+      "type": "asset",
+      "title": "Phase 2 · Student rig (short hair)",
+      "description": "Original production GLB with skinning and authored motion clips.",
+      "data": {
+        "assetId": "p2-student-short",
+        "mediaType": "model"
+      }
+    },
+    {
+      "id": "p2-student-tied",
+      "type": "asset",
+      "title": "Phase 2 · Student rig (tied hair)",
+      "description": "Original production GLB with skinning and authored motion clips.",
+      "data": {
+        "assetId": "p2-student-tied",
+        "mediaType": "model"
+      }
+    },
+    {
+      "id": "p2-map-source",
+      "type": "file",
+      "title": "Phase 2 · Campus footprint diagram",
+      "description": "Original plan from runtime footprints and OSM orientation.",
+      "data": {
+        "path": "docs/campus-plan.svg"
       }
     }
   ],

@@ -1,16 +1,21 @@
 import { Engine } from "@babylonjs/core/Engines/engine.js";
+import { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Scene } from "@babylonjs/core/scene.js";
+import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
 import { makeCampus } from "./campus.ts";
-import { person, population } from "./actors.ts";
+import { population } from "./actors.ts";
+import { person, prepareStudents } from "./student.ts";
 import { soundscape } from "./audio.ts";
 import { defaults, keyName, settings, settingsKey, type Action, type Settings } from "./settings.ts";
-import { atEye, cameraSolids, distance, distraction, floor, move, segmentHit, spawn, zone } from "./site.ts";
+import { distance, distraction, floor, spawn, zone } from "./site.ts";
 import { buy, clock, collect, confront, createRun, effectOn, loadRun, nextBell, phase, runKey, tickRun, useItem, workQuest, type Pace, type Run } from "./rules.ts";
+import { views } from "./data/views.ts";
 import { tuning, type Item } from "./data/tuning.ts";
 import { doneScreen, itemName, jobsScreen, mountUI, nearby, pauseScreen, settingsScreen, shopScreen, startScreen, type Panel } from "./ui.ts";
+import { angleDifference, cameraRig, cameraSafe, drive, mix } from "./controller.ts";
 import type { Stimulus } from "./stealth.ts";
 import "./style.css";
 
@@ -21,6 +26,7 @@ const audio=soundscape();
 const search=new URLSearchParams(location.search);
 const testMode=import.meta.env.DEV && search.has("playtest");
 const manualTest=testMode&&search.has("manual");
+const artView=import.meta.env.DEV?views[search.get("shot")??search.get("view")??""]:undefined;
 const storageKey=testMode?runKey+".test":runKey;
 function readSave() { try{return loadRun(localStorage.getItem(storageKey));}catch{return null;} }
 let saved=readSave();
@@ -50,7 +56,7 @@ async function boot() {
   const camera=new FreeCamera("campus shoulder camera",new Vector3(.8,3.5,-20),scene);
   camera.fov=1.09; camera.minZ=.065; camera.maxZ=125; camera.inputs.clear();
   scene.activeCamera=camera;
-  const campus=await makeCampus(scene);
+  const [campus]=await Promise.all([makeCampus(scene),prepareStudents(scene)]);
   let runner=person(scene,"student",options.outfit);
   for(const m of runner.root.getChildMeshes()) if(m.name!=="contact shadow")campus.shadows.addShadowCaster(m);
   let people=population(scene,6627);
@@ -61,7 +67,9 @@ async function boot() {
   let yaw=0;
   let pitch=.055;
   let crouched=false;
-  let velocity=0;
+  let velocity={x:0,z:0};
+  let shoulder=1, shoulderOffset=.65, orbitYaw=0, orbitPitch=.055, cameraGround=0;
+  let hasPointerLock=false;
   let sound:Stimulus|null=null;
   let soundId=0;
   let nextFoot=0;
@@ -79,6 +87,7 @@ async function boot() {
   let padCrouch=false;
   const cameraPosition=new Vector3(0,0,0);
   let readyCamera=false;
+  let readyPreview=false;
   let perfFrames=0;
   let perfSeconds=0;
   let fps=0;
@@ -88,7 +97,7 @@ async function boot() {
   campus.shadows.getShadowMap()!.refreshRate=1;
 
   function save(automatic=false) {
-    if(!activeRun) return;
+    if(!activeRun||artView) return;
     try { localStorage.setItem(storageKey,JSON.stringify(run)); saved=readSave(); }
     catch { if(!automatic)ui.tell("Device storage is unavailable. Keep this tab open to continue."); }
   }
@@ -98,16 +107,19 @@ async function boot() {
     document.body.classList.toggle("contrast",options.contrast);
     const ratio=window.devicePixelRatio||1;
     engine.setHardwareScalingLevel(options.quality==="low"?1.5:options.quality==="high"?Math.max(.65,1/ratio):1);
-    campus.shadows.getShadowMap()!.refreshRate=options.quality==="low"?0:1;
+    scene.shadowsEnabled=options.quality!=="low"&&!artView?.overhead;
+    campus.shadows.filteringQuality=options.quality==="high"?ShadowGenerator.QUALITY_MEDIUM:ShadowGenerator.QUALITY_LOW;
     audio.volume(options.master,options.effects);
+    camera.fov=Math.max(51,Math.min(78,options.fov))*Math.PI/180;
     engine.resize();
   }
   function persistSettings() {
     try{localStorage.setItem(settingsKey,JSON.stringify(options));}catch{/* In-memory settings still apply. */}
   }
   function panel(next:Panel) {
-    held.clear(); touch.clear(); velocity=0;
-    if (next && document.pointerLockElement===canvas) document.exitPointerLock();
+    held.clear(); touch.clear(); velocity={x:0,z:0};
+    if (next && document.pointerLockElement===canvas) { hasPointerLock=false; document.exitPointerLock(); }
+    if(next)audio.pause();
     if(next==="start") ui.setPanel(next,startScreen(saved));
     else if(next==="pause") ui.setPanel(next,pauseScreen(run));
     else if(next==="settings") ui.setPanel(next,settingsScreen(options,binding,ui.select("sheet").querySelector("details")?.open??false));
@@ -121,7 +133,7 @@ async function boot() {
     people=population(scene,next.seed);
     run=next;
     activeRun=true;
-    yaw=run.heading; pitch=.055; crouched=false; sound=null; velocity=0; readyCamera=false;
+    yaw=run.heading; pitch=.055; crouched=false; sound=null; velocity={x:0,z:0}; readyCamera=false;
     stepAccumulator=0; lastAutoSave=run.elapsed; nextFoot=run.elapsed; danger=0;
     ui.showHUD(); ui.select("perf").hidden=!profile; panel(null); audio.unlock();
     ui.caption("[ First bell · classes are in session ]");
@@ -155,6 +167,7 @@ async function boot() {
     if(ui.panel) return;
     const target=nearby(run);
     if(!target) return;
+    runner.interact();
     if(target.type==="shop"){panel("shop");return;}
     if(target.type==="distraction"){toss();return;}
     if(target.type==="job"){
@@ -171,6 +184,7 @@ async function boot() {
     if(command==="interact")interact();
     else if(command==="crouch"&&options.crouchToggle)crouched=!crouched;
     else if(command==="map")ui.toggleMap();
+    else if(command==="shoulder")shoulder=-shoulder;
     else if(command==="quests")panel("jobs");
     else if(command==="distract")toss();
     else if(command==="item"){
@@ -226,7 +240,7 @@ async function boot() {
   }
   function look(dx:number,dy:number,multiplier=1) {
     yaw+=dx*.004*options.sensitivity*multiplier*(options.invertX?-1:1);
-    pitch=Math.max(-.55,Math.min(.88,pitch+dy*.0036*options.sensitivity*multiplier*(options.invertY?-1:1)));
+    pitch=Math.max(-.45,Math.min(.77,pitch+dy*.0036*options.sensitivity*multiplier*(options.invertY?-1:1)));
   }
   function pad(dt:number) {
     const p=Array.from(navigator.getGamepads?.()??[]).find(Boolean);
@@ -246,46 +260,62 @@ async function boot() {
     return {x:axis(0),z:-axis(1),sprint:button(10)};
   }
   function placeCamera(dt:number) {
+    if(artView) {
+      camera.position.set(...artView.camera);
+      if(artView.overhead){
+        camera.mode=Camera.ORTHOGRAPHIC_CAMERA;
+        const span=51;
+        const xSpan=span*engine.getAspectRatio(camera);
+        camera.orthoTop=span;camera.orthoBottom=-span;
+        camera.orthoLeft=-xSpan;camera.orthoRight=xSpan;
+        camera.rotation.set(Math.PI/2,0,0);
+        return;
+      }
+      camera.setTarget(new Vector3(...artView.target));
+      return;
+    }
     const p=run.player;
     const height=floor(p);
-    const lookingForward={x:Math.sin(yaw),z:Math.cos(yaw)};
-    const anchor=atEye(p,crouched?1.13:1.57);
-    const distanceBack=3.65;
-    const desired = {
-      x:anchor.x-lookingForward.x*Math.cos(pitch)*distanceBack+Math.cos(yaw)*.69,
-      z:anchor.z-lookingForward.z*Math.cos(pitch)*distanceBack-Math.sin(yaw)*.69,
-      y:Math.max(height+.52,anchor.y+Math.sin(pitch)*distanceBack+.28)
-    };
-    const hit=segmentHit(anchor,desired,cameraSolids,.11);
-    const fraction=hit<1?Math.max(.11,hit-.052):1;
-    const goal=new Vector3(
-      anchor.x+(desired.x-anchor.x)*fraction,
-      anchor.y+(desired.y-anchor.y)*fraction,
-      anchor.z+(desired.z-anchor.z)*fraction
-    );
-    if(!readyCamera || hit<1 || options.reducedMotion) cameraPosition.copyFrom(goal);
-    else Vector3.LerpToRef(cameraPosition,goal,1-Math.exp(-dt*13),cameraPosition);
+    const width=canvas.clientWidth;
+    const desiredSide=shoulder*(width<600?.37:.64);
+    if(!readyCamera) {
+      orbitYaw=yaw;orbitPitch=pitch;cameraGround=height;shoulderOffset=desiredSide;
+    }
+    const rate=options.reducedMotion?30:19;
+    orbitYaw+=angleDifference(orbitYaw,yaw)*(1-Math.exp(-rate*dt));
+    orbitPitch=mix(orbitPitch,pitch,rate,dt);
+    cameraGround=mix(cameraGround,height,options.reducedMotion?28:13,dt);
+    shoulderOffset=mix(shoulderOffset,desiredSide,9,dt);
+    const {anchor,goal,target}=cameraRig(p,cameraGround,orbitYaw,orbitPitch,shoulderOffset,crouched);
+    const clear=cameraSafe(anchor,goal);
+    const restricted=distance(goal,clear)>.04;
+    if(!readyCamera||restricted)cameraPosition.set(clear.x,clear.y,clear.z);
+    else {
+      cameraPosition.set(mix(cameraPosition.x,clear.x,14,dt),mix(cameraPosition.y,clear.y,15,dt),mix(cameraPosition.z,clear.z,14,dt));
+      const safe=cameraSafe(anchor,cameraPosition);
+      cameraPosition.set(safe.x,safe.y,safe.z);
+    }
     readyCamera=true;
     camera.position.copyFrom(cameraPosition);
-    camera.setTarget(new Vector3(p.x+lookingForward.x*(1.9)+Math.cos(yaw)*.40,height+(crouched?1.2:1.75)-Math.sin(pitch)*1.9,p.z+lookingForward.z*1.9-Math.sin(yaw)*.40));
+    camera.setTarget(new Vector3(target.x,target.y,target.z));
   }
   function step(dt:number) {
     const padInput=pad(dt);
     if(!activeRun || ui.panel || phase(run.minute)==="Done")return;
     const side=Number(pressed("right")||held.has("ArrowRight"))-Number(pressed("left")||held.has("ArrowLeft"))+padInput.x;
     const forward=Number(pressed("forward")||held.has("ArrowUp"))-Number(pressed("backward")||held.has("ArrowDown"))+padInput.z;
-    const input=Math.min(1,Math.hypot(side,forward));
     crouched=options.crouchToggle?crouched:pressed("crouch")||padCrouch;
     const sprinting=(pressed("sprint")||padInput.sprint)&&!crouched;
     const walking=pressed("walk");
     const maxSpeed=crouched?tuning.crouch:sprinting?tuning.sprint:walking?tuning.walk:tuning.run;
-    const targetSpeed=maxSpeed*input*(effectOn(run,"chai")?1.15:1);
-    velocity+=(targetSpeed-velocity)*Math.min(1,dt*13);
-    const dir=Math.atan2(side,forward)+yaw;
+    const max=maxSpeed*(effectOn(run,"chai")?1.15:1);
     const previous=run.player;
-    const p=input>.03?move(previous,Math.sin(dir)*velocity*dt,Math.cos(dir)*velocity*dt):previous;
-    const moved=distance(previous,p);
-    const movingSpeed=moved/dt;
+    const motion=drive(previous,velocity,{x:side,z:forward},yaw,max,dt);
+    velocity=motion.velocity;
+    const p=motion.position;
+    const movingSpeed=motion.speed;
+    const moved=movingSpeed*dt;
+    const dir=movingSpeed>.14?Math.atan2(velocity.x,velocity.z):runner.root.rotation.y;
     let bell=tickRun(run,dt,p,moved).includes("BELL");
     run.heading=yaw;
     if(movingSpeed>.25 && run.elapsed>=nextFoot){
@@ -306,12 +336,12 @@ async function boot() {
       audio.cue("caught");
       ui.tell(`${result.caught}: “Excellent attendance. Wrong venue.” −${loss} score · +35 Heat.`,7);
       ui.caption("[ Returned to Seminar 01 · your shift continues ]");
-      yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; readyCamera=false; sound=null; danger=0; velocity=0;
+      yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; readyCamera=false; sound=null; danger=0; velocity={x:0,z:0};
       if(phase(run.minute)==="Done") panel("done");
       save();
     }
-    runner.pose(dt,run.player,input>.01?dir:runner.root.rotation.y,movingSpeed,crouched,run.quest.includes(2)?.4:0);
-    audio.tick(run.elapsed,movingSpeed,options.ambience,phase(run.minute)==="Lunch");
+    runner.pose(dt,run.player,dir,movingSpeed,crouched,run.quest.includes(2)?.4:0);
+    audio.tick(run.elapsed,movingSpeed,options.ambience,phase(run.minute)==="Lunch",zone(run.player));
     if(bell)ring();
     if(run.elapsed-lastAutoSave>=5){lastAutoSave=run.elapsed;save(true);}
   }
@@ -327,7 +357,7 @@ async function boot() {
   canvas.addEventListener("pointerdown",event=>{
     if(ui.panel||event.button!==0)return;
     audio.unlock();
-    if(options.lookLock && event.pointerType==="mouse" && canvas.requestPointerLock){
+    if(options.lookLock && !manualTest && event.pointerType==="mouse" && canvas.requestPointerLock){
       try {const lock=canvas.requestPointerLock(); if(lock)void lock.catch(()=>{});}catch{/* Drag remains available. */}
     }
     drag=event.pointerId;
@@ -341,6 +371,11 @@ async function boot() {
       look(event.clientX-lastDrag.x,event.clientY-lastDrag.y);
       lastDrag={x:event.clientX,y:event.clientY};
     }
+  });
+  document.addEventListener("pointerlockchange",()=>{
+    const locked=document.pointerLockElement===canvas;
+    if(hasPointerLock&&!locked&&!ui.panel)panel("pause");
+    hasPointerLock=locked;
   });
   canvas.addEventListener("lostpointercapture",()=>{drag=null;});
   canvas.addEventListener("auxclick",event=>{if(event.button===1){event.preventDefault();action("distract");}});
@@ -385,11 +420,25 @@ async function boot() {
   camera.setTarget(new Vector3(2,5.3,23));
   runner.pose(1,spawn,0,0);
   campus.animate(0,run.quest,run.nodes.map(n=>n.stock));
-  panel("start");
+  if(artView) {
+    const staged=createRun(13571,"express");
+    staged.player={...artView.actor};
+    staged.heading=artView.heading??0;
+    staged.graceUntil=20;
+    start(staged);
+    runner.pose(1,run.player,run.heading,0);
+    if(artView.overhead){
+      ui.select("hud").hidden=true;
+      scene.fogEnabled=false;
+      scene.shadowsEnabled=false;
+    }
+    placeCamera(1);
+  }
   const snapshot=()=>({
-    ready:true, panel:ui.panel, area:ui.select("area").textContent, backend:engine instanceof Engine?"WebGL":"WebGPU",
+    camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z,shoulder},
+    ready:readyPreview, animation:runner.motion, panel:ui.panel, area:ui.select("area").textContent, backend:engine instanceof Engine?"WebGL":"WebGPU",
     run:structuredClone(run), danger:Math.round(danger), crowdNear:nearbyCrowd, fps:Math.round(fps), worstFrameMs:Math.round(worstMs),
-    crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount,
+    crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount, skinnedStudents:people.crowd.length+1,
     meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
     agents:people.guards.filter(n=>n.active).map(n=>({name:n.name,state:n.memory.state,p:n.p,seen:n.memory.lastSeen}))
   });
@@ -422,6 +471,10 @@ async function boot() {
         lastHUD=performance.now();}
     }
     scene.render();
+    if(!readyPreview&&scene.isReady()){
+      readyPreview=true;
+      if(!artView)panel("start");
+    }
   });
 }
 void boot().catch(error=>{

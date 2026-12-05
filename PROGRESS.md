@@ -12,3 +12,12 @@ Foundation through the core loop are playable and browser-tested. The reconstruc
 - Next: use a full uninterrupted player session to assess route choice and difficulty. Refine campus measurements and character motion before extending the campus footprint.
 
 The workspace now has a local Git checkpoint for the playable slice. The report attachment and original app-local reference entries remain in the workspace.
+
+## Phase 2 — connected campus and presentation overhaul
+
+- Built a walkable inner court, two rear passages, rear academic wings, a library and a cafeteria. The plan and minimap share coordinates. OpenStreetMap establishes the approximate frontage axis. The rebuilt campus is a compressed visual estimate with fictional room and route design.
+- Replaced segmented figures with two original skinned GLBs, nine keyed clips and eight runtime color palettes. Added area-sensitive ambience, material-map detail, cascaded shadows and a smaller HUD.
+- Reworked camera-relative movement and braking, collision-aware camera recovery, shoulder switching, field-of-view adjustment and pointer capture behavior. The playable floor remains ground-level with ramps and stairs.
+- Added [campus plan](docs/campus-plan.svg), [reference findings](docs/REFERENCE_INDEX.md), [screenshot comparisons](docs/screenshots/phase-2/README.md) and [quality review](docs/PHASE_2_REVIEW.md). Phase 1 remains recoverable from the local branch `phase1-recovery` at `df82022`.
+
+Final verification passed 15 unit and simulation tests, five browser tests, production build and release asset validation. In a separate preview smoke test the player traveled forward 2.64 m and switched shoulder without reported console errors. The M3 delivered 60.0 FPS in class and lunch in the sampled Medium 1080p WebGL2 scenes. The renderer was above the draw and active triangle budgets by a small margin. Continue with student recognition and enjoyment testing, measured reference intake and another pass on rear façade rhythm, wardrobe silhouettes and distant dressing.

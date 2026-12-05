@@ -66,3 +66,14 @@ test("quest stages, shop, Pulse and concurrent patrol routes remain connected",(
     });
   }
 });
+
+test("both new rear thresholds cross into the courtyard and support a second route",()=>{
+  for(const x of [-21,22]){
+    let p=point(x,32.2);
+    for(let step=0;step<76;step++)p=move(p,0,.07);
+    assert.ok(p.z>=37.4,`blocked rear doorway x=${x}`);
+    assert.equal(floor(p),0);
+  }
+  assert.ok(findPath(spawn,point(8,57)).length>0,"library is reachable");
+  assert.ok(findPath(spawn,point(22,50.45)).length>0,"cafeteria is reachable");
+});
