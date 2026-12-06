@@ -134,6 +134,9 @@
       "name": "Preview audit · After daylight fix",
       "path": "docs/screenshots/preview-audit/after-webgpu-facade.jpg",
       "description": "Same WebGPU camera and framing after the fix, with daylight and cast shadows."
-    }
+    },
+    "map-pass-before": {"name":"Before map readability pass","path":"docs/screenshots/map-audit/before.png"},
+    "map-pass-after": {"name":"After map readability pass","path":"docs/screenshots/map-audit/main-facade.png"},
+    "map-pass-atlas": {"name":"Full-size campus map","path":"docs/screenshots/map-audit/campus-map.png"}
   }
 }

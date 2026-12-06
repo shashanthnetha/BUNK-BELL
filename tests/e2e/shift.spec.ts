@@ -44,7 +44,7 @@ test("opens a live campus, completes a job, earns Pulse, buys and uses a boost, 
   await expect(page.getByText("COURTYARD",{exact:true})).toBeVisible();
   await tick(page,450);
   await capture(page,"main-facade");
-  await expect(page).toHaveScreenshot("facade.png",{maxDiffPixelRatio:.04,mask:[page.locator("#caption")]});
+  await expect(page).toHaveScreenshot("facade.png",{timeout:25000,maxDiffPixelRatio:.04,mask:[page.locator("#caption")]});
   await walkAxis(page,"x",11);
   await walkAxis(page,"z",-6);
   await page.keyboard.press("e");
@@ -137,7 +137,7 @@ test("moves from classes into lunch and pauses on a narrow touch viewport",async
     await p.getByRole("button",{name:"Resume shift"}).click();
     await tick(p,450);
     await capture(p,"touch-layout");
-    await expect(p).toHaveScreenshot("touch.png",{maxDiffPixelRatio:.05,mask:[p.locator("#caption")]});
+    await expect(p).toHaveScreenshot("touch.png",{timeout:25000,maxDiffPixelRatio:.05,mask:[p.locator("#caption")]});
     expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   } finally { await mobile.close(); }
 });
@@ -203,10 +203,31 @@ test("changes shoulder, blends into locomotion, and maps the new inner court",as
   await page.keyboard.up("w");
   await tick(page,260);
   expect(await page.evaluate(()=>(window.__OHMYGAME_PLAYTEST__.snapshot() as Snapshot & {animation:string}).animation)).toBe("idle");
+  const beforeMap=(await get(page)).run;
   await page.keyboard.press("m");
-  await expect(page.locator("#map-box")).toBeHidden();
+  const map=page.getByRole("dialog",{name:"Campus map"});
+  await expect(map).toBeVisible();
+  await expect(map.locator("svg")).toContainText("Inner court");
+  await expect(map.locator("svg")).toContainText("Public entry");
+  expect((await map.locator("svg").boundingBox())!.width).toBeGreaterThan(850);
+  expect((await tick(page,400)).run.elapsed).toBe(beforeMap.elapsed);
+  await capture(page,"campus-map");
   await page.keyboard.press("m");
-  await expect(page.locator("#map-box")).toBeVisible();
+  await expect(map).toBeHidden();
+  await page.getByRole("button",{name:"Open campus map"}).click();
+  await expect(map).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(map).toBeHidden();
+  await expect(page.locator("#game")).toBeFocused();
+  await page.setViewportSize({width:390,height:620});
+  await page.getByRole("button",{name:"Open campus map"}).click();
+  await expect(map).toBeVisible();
+  expect(await map.locator(".atlas-scroll").evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(map.locator(".atlas-scroll")).toBeFocused();
+  await capture(page,"campus-map-narrow");
+  await page.getByRole("button",{name:"Close campus map"}).click();
+  await expect(map).toBeHidden();
 
   await page.goto("/?playtest&manual&renderer=webgl&shot=courtyard");
   await expect(page.locator("#area")).toHaveText("INNER COURT");

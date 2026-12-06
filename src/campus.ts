@@ -24,7 +24,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { PBRMetallicRoughnessMaterial } from "@babylonjs/core/Materials/PBR/pbrMetallicRoughnessMaterial.js";
-import { rearPlan } from "./data/plan.ts";
+import { approachBeds, rearPlan } from "./data/plan.ts";
 import { academicBack, rearEntrances, rearWalls, distraction, floor, pulses, quests, shop, solids, stairs, type Point } from "./site.ts";
 import { randomFrom } from "./rules.ts";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
@@ -320,6 +320,7 @@ export async function makeCampus(scene: Scene) {
   hedge(-7.5,4.9,7.8,3.4);
   hedge(7.5,4.9,7.8,3.4);
   hedge(0,12.5,9.3,5.0);
+  for(const bed of approachBeds) hedge(bed.x,bed.z,bed.w,bed.d);
   function palmCanopy(x:number,z:number,size:number) {
     const positions:number[]=[],indices:number[]=[],uvs:number[]=[];
     const leafMaterial=green[2];

@@ -207,7 +207,10 @@
       "type": "asset",
       "data": { "assetId": "audit-after-facade", "mediaType": "image" },
       "title": "Preview audit · After daylight fix"
-    }
+    },
+    {"id":"map-pass-before","type":"asset","title":"Campus map pass · Before","data":{"assetId":"map-pass-before","mediaType":"image"}},
+    {"id":"map-pass-after","type":"asset","title":"Campus map pass · Landscaped approach","data":{"assetId":"map-pass-after","mediaType":"image"}},
+    {"id":"map-pass-atlas","type":"asset","title":"Campus map pass · Full-size map","data":{"assetId":"map-pass-atlas","mediaType":"image"}}
   ],
   "edges": [],
   "id": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902"

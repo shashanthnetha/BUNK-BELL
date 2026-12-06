@@ -8,6 +8,8 @@ export const rearPlan = {
   dining: {x:22,z:48,w:14,d:12},
   walk: {x:0,z:39,w:54,d:4.2},
 } as const;
+// Shared by the 3D landscape, collision and both field maps.
+export const approachBeds = [-1,1].map(side=>({x:side*8.4,z:-2.2,w:1.8,d:4.5}));
 export const campusMap = [
   {x:0,z:2,w:19,d:42,name:"",kind:"path"},
   {x:0,z:28,w:55,d:11.3,name:"ACADEMIC",kind:"roof"},

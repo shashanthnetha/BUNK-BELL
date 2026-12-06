@@ -28,3 +28,9 @@ Final verification passed 15 unit and simulation tests, five browser tests, prod
 - Changed input/rendering, the profiling script, regression tests, and the evidence board. See the [ranked findings](docs/PREVIEW_AUDIT.md) and matched WebGPU façade captures [before](docs/screenshots/preview-audit/before-webgpu-facade.jpg) and [after](docs/screenshots/preview-audit/after-webgpu-facade.jpg).
 - Verified 15 unit/simulation tests, seven browser tests, build, and release validation. The live WebGPU preview was exercised with movement, crouch, shoulder switch, map, and pause. On the M3, Medium at 1080p sampled 60 FPS in class and lunch on both backends; the geometry budget is still exceeded.
 - Next: verify foot planting and near-wall camera feel in uninterrupted play, and refine the forecourt and façade from measured campus evidence.
+
+## Campus map readability pass
+
+- Reworked the existing map control into a full-size campus plan. Kept the minimap as a shortcut. The larger map uses the playable geometry and current run state, with a scrollable player-centered view on narrow screens. Added two matching 3D/collision/map planting beds to break up the approach. Campus boundary, mechanics, saves and runtime are unchanged.
+- Revisited Escape DC, CMRCET report photography and the campus diagram. [Ranked audit and capture pairs](docs/MAP_QUALITY_AUDIT.md) distinguish readability improvements from unresolved architectural, character and gameplay issues.
+- Verified 15 unit/simulation checks, all seven browser cases, build and packaging. The M3 WebGPU profile sampled 60 FPS at 1080p Medium; the active geometry budget is still exceeded.

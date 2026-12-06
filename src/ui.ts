@@ -1,10 +1,10 @@
 import { items, type Item } from "./data/tuning.ts";
 import { clock, effectOn, multiplier, nextBell, phase, questPosition, scored, type Run } from "./rules.ts";
-import { campusMap } from "./data/plan.ts";
+import { approachBeds, campusMap } from "./data/plan.ts";
 import { diningShop, limit, distance, distraction, pulses, quests, shop, zone, type Point } from "./site.ts";
 import { keyName, labels, type Action, type Settings } from "./settings.ts";
 
-export type Panel="start"|"pause"|"settings"|"jobs"|"shop"|"done"|null;
+export type Panel="start"|"pause"|"settings"|"jobs"|"shop"|"map"|"done"|null;
 export type Target={name:string; type:"job"|"pulse"|"shop"|"distraction"; index:number; distance:number};
 
 export function nearby(run:Run):Target|null {
@@ -29,7 +29,7 @@ export function mountUI(root:HTMLElement) {
       <div id="awareness" hidden><div><strong id="aware-text">NOTICED</strong><b id="aware-number">0</b></div><progress id="aware-meter" max="100"></progress></div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
       <aside class="objective"><small id="area">COURTYARD</small><p id="objective"></p></aside>
-      <div id="map-box"><div class="map-title">CAMPUS MAP <span>N ↑</span></div><canvas id="map" width="224" height="167" aria-label="Campus map"></canvas></div>
+      <div id="map-box"><button type="button" class="map-title" data-menu="map" aria-label="Open campus map">CAMPUS MAP <kbd id="map-key">M</kbd></button><canvas id="map" width="224" height="167" aria-label="Campus map"></canvas></div>
       <div class="interaction"><button id="prompt" type="button" hidden></button><div id="caption" aria-live="polite" hidden></div></div>
       <output id="perf" hidden></output>
       <div class="bottom-right"><div id="item" hidden></div><button id="pause" class="mini-button" type="button" aria-label="Pause">Ⅱ <span>PAUSE</span></button></div>
@@ -45,7 +45,6 @@ export function mountUI(root:HTMLElement) {
   const hud=select("hud");
   let toastUntil=0,captionUntil=0;
   let panel:Panel="start";
-  let mapVisible=true;
   function tell(message:string,length=4.8) {
     const value=select("toast"); value.textContent=message; value.hidden=false; toastUntil=performance.now()+length*1000;
   }
@@ -74,6 +73,10 @@ export function mountUI(root:HTMLElement) {
       mapContext.fillRect(xx,yy,layer.d*metres,layer.w*metres);
       mapContext.strokeStyle="#0c2426";mapContext.lineWidth=.7;
       mapContext.strokeRect(xx,yy,layer.d*metres,layer.w*metres);
+    }
+    for(const p of approachBeds){
+      mapContext.fillStyle="#78916a";
+      mapContext.fillRect(x(p.z)-p.d*metres/2,y(p.x)-p.w*metres/2,p.d*metres,p.w*metres);
     }
     mapContext.font="750 8px system-ui";
     mapContext.fillStyle="#fff0cb";
@@ -116,18 +119,27 @@ export function mountUI(root:HTMLElement) {
       held?`[${keyName(settings.keys.item)}] ${held.name}`:"";
     if(performance.now()>=toastUntil)select("toast").hidden=true;
     if(performance.now()>=captionUntil || !settings.captions)select("caption").hidden=true;
-    if(mapVisible)mapDraw(run,npcs);
+    select("map-key").textContent=keyName(settings.keys.map);
+    mapDraw(run,npcs);
   }
   function setPanel(next:Panel,content="") {
     panel=next;
     overlay.dataset.panel=next??"";
     overlay.hidden=next===null;
     if (next) {
+      sheet.setAttribute("aria-label",next==="map"?"Campus map":"Campus Shift");
       sheet.innerHTML=content;
       sheet.querySelector<HTMLElement>("button")?.focus({preventScroll:true});
+      if(next==="map"){
+        const frame=sheet.querySelector<HTMLElement>(".atlas-scroll")!;
+        const player=sheet.querySelector<SVGGraphicsElement>("#atlas-player")!.getBoundingClientRect();
+        const box=frame.getBoundingClientRect();
+        frame.scrollLeft=player.left+player.width/2-box.left-box.width/2;
+        frame.scrollTop=player.top+player.height/2-box.top-box.height/2;
+      }
     } else canvas.focus({preventScroll:true});
   }
-  return {canvas,select,update,tell,caption,setPanel,get panel(){return panel;},showHUD(){hud.hidden=false;},toggleMap(){mapVisible=!mapVisible;select("map-box").hidden=!mapVisible;}};
+  return {canvas,select,update,tell,caption,setPanel,get panel(){return panel;},showHUD(){hud.hidden=false;}};
 }
 
 export function startScreen(run:Run|null) {

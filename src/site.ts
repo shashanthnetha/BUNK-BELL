@@ -1,4 +1,4 @@
-import { rearPlan } from "./data/plan.ts";
+import { approachBeds, rearPlan } from "./data/plan.ts";
 export type Point = { x: number; z: number };
 export type Point3 = Point & { y: number };
 export type Bounds = { x: number; z: number; w: number; d: number; low: number; high: number };
@@ -39,7 +39,8 @@ export const solids: Bounds[] = [
   box(-18, -24.3, 25.4, 0.45, 1.3), box(18, -24.3, 25.4, 0.45, 1.3),
   box(0,-27.65,63,.25,1.3),
   ...[-15, -11, -7, 0, 7, 11, 15].map(x => box(x, 25.1, 0.39, 0.39, 3.7)),
-  academicBack[0],academicBack[2],...rearWalls
+  academicBack[0],academicBack[2],...rearWalls,
+  ...approachBeds.map(p=>box(p.x,p.z,p.w,p.d,1.03))
 ];
 const cameraCeilings = [box(0, 27.8, 55, 11.5, 3.9, 3.48), box(0, 21.35, 8.3, 4.7, 3.94, 3.6), box(-25, 7.4, 12, 8, 4.36, 4.03),box(8,59,17,9,4.12,3.76),box(22,48,14,12,4.45,4.15)];
 export const cameraSolids = [...solids, ...cameraCeilings];

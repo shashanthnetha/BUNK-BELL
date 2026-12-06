@@ -6,6 +6,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
 import { makeCampus } from "./campus.ts";
+import { mapScreen } from "./campus-map.ts";
 import { population } from "./actors.ts";
 import { person, prepareStudents } from "./student.ts";
 import { soundscape } from "./audio.ts";
@@ -138,6 +139,7 @@ async function boot() {
     else if(next==="settings") ui.setPanel(next,settingsScreen(options,binding,ui.select("sheet").querySelector("details")?.open??false));
     else if(next==="shop") ui.setPanel(next,shopScreen(run));
     else if(next==="jobs") ui.setPanel(next,jobsScreen(run));
+    else if(next==="map") ui.setPanel(next,mapScreen(run,people.guards,options.keys.map));
     else if(next==="done") ui.setPanel(next,doneScreen(run));
     else ui.setPanel(null);
   }
@@ -193,10 +195,14 @@ async function boot() {
     }
   }
   function action(command:Action) {
+    if(command==="map") {
+      if(ui.panel==="map")panel(null);
+      else if(activeRun&&!ui.panel)panel("map");
+      return;
+    }
     if(ui.panel) return;
     if(command==="interact")interact();
     else if(command==="crouch"&&options.crouchToggle)crouched=!crouched;
-    else if(command==="map")ui.toggleMap();
     else if(command==="shoulder")shoulder=-shoulder;
     else if(command==="quests")panel("jobs");
     else if(command==="distract")toss();
@@ -212,6 +218,7 @@ async function boot() {
     else if(command==="again")newRun(run.pace);
     else if(command==="resume-saved"&&saved)start(saved);
     else if(command==="pause")panel("pause");
+    else if(command==="map")action("map");
     else if(command==="close")panel(null);
     else if(command==="jobs")panel("jobs");
     else if(command==="save-exit"){save();activeRun=false;ui.select("hud").hidden=true;panel("start");}
@@ -242,7 +249,17 @@ async function boot() {
       if(event.repeat)return;
       if(!ui.panel)panel("pause");
       else if(ui.panel==="settings")menu("settings-back");
-      else if(["pause","jobs","shop"].includes(ui.panel))panel(null);
+      else if(["pause","jobs","shop","map"].includes(ui.panel))panel(null);
+      return;
+    }
+    if(ui.panel==="map") {
+      if(code===options.keys.map){event.preventDefault();if(!event.repeat)action("map");}
+      else if(code==="Tab"){
+        event.preventDefault();
+        const close=ui.select("sheet").querySelector<HTMLButtonElement>("[data-menu=close]");
+        const plan=ui.select("sheet").querySelector<HTMLElement>(".atlas-scroll");
+        (document.activeElement===close?plan:close)?.focus();
+      }
       return;
     }
     if(ui.panel)return;

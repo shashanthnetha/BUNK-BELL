@@ -4,7 +4,7 @@ A third-person 3D stealth-comedy game set on a reference-informed slice of CMR C
 
 ## Play
 
-Open the game preview in OhMyGame. Pick **Start shift** for the 30-minute day or **Express shift** for an 8-minute run using the same campus clock. Visit the event crew near the courtyard to start Projector Panic. Use the rear passages to reach the inner court, library and cafeteria. The map marks jobs with squares and active Pulse Nodes with yellow dots. The canteen sells temporary boosts. A DC confrontation costs some current-window score and puts you back by Seminar 01 with the same run and rewards.
+Open the game preview in OhMyGame. Pick **Start shift** for the 30-minute day or **Express shift** for an 8-minute run using the same campus clock. Visit the event crew near the courtyard to start Projector Panic. Use the rear passages to reach the inner court, library and cafeteria. Press **M** or click the minimap header to open the full campus plan. It pauses the shift and marks jobs with diamonds and charged Pulse Nodes with gold circles. Press **M** or **Escape** to return. The canteen sells temporary boosts. A DC confrontation costs some current-window score and puts you back by Seminar 01 with the same run and rewards.
 
 | Input | Action |
 | --- | --- |
