@@ -1,4 +1,5 @@
 import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup.js";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import type { AssetContainer } from "@babylonjs/core/assetContainer.js";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
@@ -17,12 +18,25 @@ const shirts=["#537776","#9b5341","#656b8a","#cec39c","#556b54","#865469","#6278
 const bags=["#504055","#3a4f57","#64543e","#644c4a","#4b5845"];
 const pants=["#383f48","#535451","#3a4650","#625750"];
 const dcShirts=["#5a6470","#715747","#465562","#686b5d"];
-type StudentAssets={models:AssetContainer[]; shadow:StandardMaterial};
+type StudentAssets={models:AssetContainer[]; hero:AssetContainer|null; shadow:StandardMaterial};
 const assets=new WeakMap<Scene,StudentAssets>();
 export async function prepareStudents(scene:Scene) {
-  const models=await Promise.all(["short","tied"].map(name=>
-    LoadAssetContainerAsync(`${import.meta.env.BASE_URL}assets/student-${name}.glb`,scene)
-  ));
+  const [models,hero]=await Promise.all([
+    Promise.all(["short","tied"].map(name=>LoadAssetContainerAsync(`${import.meta.env.BASE_URL}assets/student-${name}.glb`,scene))),
+    LoadAssetContainerAsync(`${import.meta.env.BASE_URL}assets/production/student-hero.glb`,scene)
+      .catch(error=>{console.warn("Production student unavailable; using the original rig.",error);return null;})
+  ]);
+  // Full textured glTF + two cascades + four direct lights exceeds the
+  // 16 fragment inputs on some WebGPU devices. The hero uses sun + sky;
+  // area point fills stay on the legacy environment/props.
+  for(const m of hero?.materials??[])if(m instanceof PBRMaterial){
+    m.maxSimultaneousLights=2;
+    m.forceIrradianceInFragment=true;
+    m.backFaceCulling=true;
+    m.twoSidedLighting=false;
+    if(m.albedoTexture)m.albedoTexture.anisotropicFilteringLevel=8;
+    if(m.bumpTexture)m.bumpTexture.anisotropicFilteringLevel=4;
+  }
   const diffuse=new DynamicTexture("student contact falloff",{width:64,height:64},scene,true);
   const context=diffuse.getContext() as unknown as CanvasRenderingContext2D;
   const fade=context.createRadialGradient(32,32,0,32,32,31);
@@ -36,28 +50,30 @@ export async function prepareStudents(scene:Scene) {
   shadow.disableLighting=true;
   shadow.emissiveColor=Color3.White();
   shadow.backFaceCulling=false;
-  assets.set(scene,{models,shadow});
+  assets.set(scene,{models,hero,shadow});
 }
 
-export function person(scene:Scene,name:string,variant:number,dc=false) {
+export function person(scene:Scene,name:string,variant:number,dc=false,player=false) {
   const data=assets.get(scene);
   if(!data)throw new Error("Student assets must be prepared first.");
   const root=new TransformNode(name,scene);
-  const model=data.models[!dc&&variant%4>=2?1:0];
+  const hero=player&&variant===8?data.hero:null;
+  const palette=variant%8;
+  const model=hero??data.models[!dc&&palette%4>=2?1:0];
   const modelNodes=model.instantiateModelsToScene(source=>name+"::"+source,false,{doNotInstantiate:true});
   const visual=new TransformNode(name+" pose",scene);
   visual.parent=root;
   visual.scaling.setAll(dc?1.045:1);
   for(const node of modelNodes.rootNodes) node.parent=visual;
   const wardrobe=[
-    skins[variant%skins.length],variant%7===2?"#302720":"#27201c",
+    skins[palette%skins.length],palette%7===2?"#302720":"#27201c",
     dc?dcShirts[variant%4]:shirts[variant%8],dc?"#363c49":pants[variant%4],
     dc?"#414650":bags[variant%bags.length],dc?"#343330":"#716b5b","#beaf95","#231a17"
   ].map(hex=>Color3.FromHexString(hex).toLinearSpace());
   for(const mesh of visual.getChildMeshes()){
     mesh.isPickable=false;
     mesh.receiveShadows=true;
-    if(!(mesh instanceof Mesh))continue;
+    if(hero||!(mesh instanceof Mesh))continue;
     const uv=mesh.getVerticesData(VertexBuffer.UVKind);
     if(!uv?.length)continue;
     const colors=new Float32Array(uv.length*2);
@@ -68,7 +84,7 @@ export function person(scene:Scene,name:string,variant:number,dc=false) {
     mesh.makeGeometryUnique();
     mesh.setVerticesData(VertexBuffer.ColorKind,colors);
   }
-  const shadow=CreateGround("contact shadow",{width:1.26,height:.88},scene);
+  const shadow=CreateGround("contact shadow",{width:hero?.94:1.26,height:hero?.65:.88},scene);
   shadow.parent=root;shadow.position.y=.016;shadow.material=data.shadow;shadow.isPickable=false;
   const clips=new Map(modelNodes.animationGroups.map(clip=>[clip.name.slice(name.length+2),{clip,weight:0}]));
   let initial=true;
@@ -96,11 +112,13 @@ export function person(scene:Scene,name:string,variant:number,dc=false) {
     let next=gaitSpeed<idle?"idle":gaitSpeed<jog?"walk":gaitSpeed<fast?"jog":"sprint";
     if(crouch)next=gaitSpeed<.22?"crouch-idle":"crouch";
     else if(interaction>0&&speed<.85)next="interact";
-    else if(speed<.4&&Math.abs(angle)>.6)next="turn";
+    else if(speed<.89&&Math.abs(angle)>.65)next="turn";
     else if(gesture>.05&&speed<.3)next="chat";
     if(!showDetail && next==="chat")next="idle";
     activeClip=next;
-    const cadence=next==="walk"?Math.max(.48,gaitSpeed/2.35):next==="jog"?gaitSpeed/3.85:next==="sprint"?gaitSpeed/5.54:next==="crouch"?Math.max(.48,gaitSpeed/1.58):1;
+    const cadence=hero
+      ? next==="walk"?Math.max(.4,gaitSpeed/1.58):next==="jog"?gaitSpeed/3.2:next==="sprint"?gaitSpeed/5.2:next==="crouch"?Math.max(.4,gaitSpeed/1.32):1
+      : next==="walk"?Math.max(.48,gaitSpeed/2.35):next==="jog"?gaitSpeed/3.85:next==="sprint"?gaitSpeed/5.54:next==="crouch"?Math.max(.48,gaitSpeed/1.58):1;
     for(const [id,state] of clips){
       const desired=id===next?1:0;
       state.weight=initial?desired:mix(state.weight,desired,13.5,dt);
@@ -112,5 +130,5 @@ export function person(scene:Scene,name:string,variant:number,dc=false) {
     }
     initial=false;
   }
-  return {root,pose,get motion(){return clips.get(activeClip)?.clip.isStarted?activeClip:"bind";},interact:()=>{interaction=.77;},dispose:()=>{modelNodes.dispose();root.dispose();}};
+  return {root,pose,hero:!!hero,get motion(){return clips.get(activeClip)?.clip.isStarted?activeClip:"bind";},interact:()=>{interaction=.77;},dispose:()=>{modelNodes.dispose();root.dispose();}};
 }

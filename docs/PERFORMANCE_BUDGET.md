@@ -26,6 +26,20 @@ Apple M3 MacBook Air, Chrome WebGL2, 1920×1080 viewport, Medium preset. Each ro
 
 The frame-rate target passed in both scenarios. Submissions exceeded the Medium budget by 8–10 and active triangles exceeded it by 38,960–48,298. These are opening courtyard samples with the 3D scene and running simulation active. They do not measure peak load along every route, high/low settings, or cold shader setup. Low disables dynamic shadows and renders at a reduced internal resolution. High uses the denser display scaling and higher-quality shadow filtering. The debug overlay in development is available with `?perf`.
 
+## Visual foundation — library benchmark
+
+Apple M3, 16 GB, macOS, Chrome 158.0.8127.108, WebGPU, 1920×1080 CSS px, Medium render quality. [Profile script](../scripts/profile-campus.mjs): 180 warmed-up requestAnimationFrame intervals per sample, then read draw/active-face counters. Class and lunch sample the starting route view; façade/library positions are fixed composition checks, not a route-wide performance trace. The 60 Hz ceiling does not establish spare GPU capacity.
+
+| Sample | FPS | p95 | Max | Draws | Active triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Opening class | 60.0 | 16.7 ms | 16.8 ms | 294 | 675,431 |
+| Lunch, opening camera | 60.0 | 16.7 ms | 16.8 ms | 292 | 666,093 |
+| Academic façade | 60.0 | 16.8 ms | 16.8 ms | 294 | 675,431 |
+| Library entrance | 60.0 | 16.8 ms | 16.8 ms | 200 | 637,295 |
+| Inside reading room | 60.0 | 16.7 ms | 16.8 ms | 175 | 615,397 |
+
+The library meets 250 draws/700k triangles. Versus the prior Commons checkpoint, opening class is down ~88k active triangles but up 23 draws, using the same Medium target and different warmed samples. Treat this as a directional comparison. The opening view still needs draw reduction. The art bundle is 8,017,681 bytes on disk; it is not a cold download/decode measurement. No hot/thermal, physical mobile, comprehensive route or cold-start benchmark yet.
+
 ## Student Commons checkpoint
 
 Apple M3 MacBook Air (16 GB), installed Chrome WebGPU, Medium, 1920×1080. 180 live animation-frame intervals after warm-up per sample. Seeded time advance for lunch, seed-save position for the desk sample. Draw/triangle counts are single end-of-sample renderer counters, not route peaks.

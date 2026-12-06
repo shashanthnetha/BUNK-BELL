@@ -47,7 +47,7 @@ async function renderer() {
     try {
       const { WebGPUEngine } = await import("@babylonjs/core/Engines/webgpuEngine.js");
       if (await WebGPUEngine.IsSupportedAsync) {
-        gpu=new WebGPUEngine(canvas,{antialias:true});
+        gpu=new WebGPUEngine(canvas,{antialias:true,setMaximumLimits:true});
         await gpu.initAsync();
         return gpu;
       }
@@ -67,7 +67,7 @@ async function boot() {
   camera.fov=1.09; camera.minZ=.065; camera.maxZ=125; camera.inputs.clear();
   scene.activeCamera=camera;
   const [campus]=await Promise.all([makeCampus(scene),prepareStudents(scene)]);
-  let runner=person(scene,"student",options.outfit);
+  let runner=person(scene,"student",options.outfit,false,true);
   for(const m of runner.root.getChildMeshes()) if(m.name!=="contact shadow")campus.shadows.addShadowCaster(m);
   let people=population(scene,6627);
   let run=createRun(6627);
@@ -353,7 +353,9 @@ async function boot() {
     const p=motion.position;
     const movingSpeed=motion.speed;
     const moved=movingSpeed*dt;
-    const dir=movingSpeed>.14?Math.atan2(velocity.x,velocity.z):crouched?yaw:runner.root.rotation.y;
+    const hasDirection=Math.hypot(side,forward)>.12;
+    const intent=yaw+Math.atan2(side,forward);
+    const dir=movingSpeed>.89?Math.atan2(velocity.x,velocity.z):hasDirection?intent:crouched?yaw:runner.root.rotation.y;
     let bell=tickRun(run,dt,p,moved).includes("BELL");
     run.heading=yaw;
     if(movingSpeed>.25 && run.elapsed>=nextFoot){
@@ -461,7 +463,7 @@ async function boot() {
       typeof defaults[key]==="number"?Number(node.value):node.value;
     Object.assign(options,{[key]:value});
     if(key==="outfit"){
-      runner.dispose();runner=person(scene,"student",options.outfit);
+      runner.dispose();runner=person(scene,"student",options.outfit,false,true);
       for(const m of runner.root.getChildMeshes())if(m.name!=="contact shadow")campus.shadows.addShadowCaster(m);
       runner.pose(1,run.player,yaw,0);
     }
@@ -504,7 +506,8 @@ async function boot() {
     ready:readyPreview, animation:runner.motion, panel:ui.panel, area:ui.select("area").textContent, backend:engine instanceof Engine?"WebGL":"WebGPU",
     run:structuredClone(run), danger:Math.round(danger), crowdNear:nearbyCrowd, fps:Math.round(fps), worstFrameMs:Math.round(worstMs),
     crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount, skinnedStudents:people.crowd.length+1,
-    meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
+    hero:runner.hero, productionStage:!!campus.showcase, meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
+    ...(profile?{renderBatches:scene.getActiveMeshes().data.slice(0,scene.getActiveMeshes().length).map(m=>({name:m.name,triangles:Math.round(m.getTotalIndices()/3)})).filter(m=>m.triangles>0)}:{}),
     agents:people.guards.filter(n=>n.active).map(n=>({name:n.name,state:n.memory.state,p:n.p,seen:n.memory.lastSeen}))
   });
   if(testMode) Object.assign(globalThis,{
@@ -513,7 +516,9 @@ async function boot() {
       setSeed:(seed:number)=>{start(createRun(seed,"express"));return snapshot();},
       step:(milliseconds:number)=>{
         for(let i=0;i<Math.floor(Math.min(60000,Math.max(0,milliseconds))/(1000/60));i++)step(1/60);
-        placeCamera(1);ui.update(run,danger,people.guards,options,nearbyCrowd);scene.render();return snapshot();
+        placeCamera(1);campus.showcase?.view(camera.position,options.quality,artView?.overhead);ui.update(run,danger,people.guards,options,nearbyCrowd);
+        // Only the engine loop should submit a frame to the WebGPU swap chain.
+        return snapshot();
       }
     }
   });
@@ -535,6 +540,7 @@ async function boot() {
         if(profile)ui.select("perf").textContent=`${Math.round(fps)} FPS · ${Math.round(1000/Math.max(1,fps))} ms · ${metrics?.drawCallsCounter.current} draws · ${Math.round(scene.getActiveIndices()/3)} tris · ${people.crowd.length+people.guards.filter(n=>n.active).length} NPCs`;
         lastHUD=performance.now();}
     }
+    campus.showcase?.view(camera.position,options.quality,artView?.overhead);
     scene.render();
     if(!readyPreview&&scene.isReady()){
       readyPreview=true;

@@ -39,6 +39,14 @@ try {
     await page.evaluate(ms=>globalThis.__OHMYGAME_PLAYTEST__.step(ms),Math.min(57000,(794-minute)*480000/410));
   }
   await sample("lunch");
+  if(process.env.BUNK_PRODUCTION==='1'){
+    for(const shot of ['facade','library-entry','library']){
+      await page.goto(new URL(`/?playtest&manual&shot=${shot}${renderer}`,preview).href);
+      await page.waitForFunction(()=>window.__OHMYGAME_PLAYTEST__?.snapshot().ready);
+      await page.waitForTimeout(1100);
+      await sample(shot);
+    }
+  }
 } finally {
   await browser.close();
 }

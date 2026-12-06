@@ -31,6 +31,12 @@ The final asset pass added visible support posts and foot plates under cafeteria
 - `npm test` passed 15 checks; `npm run build` and `npm run validate:release` passed. `npm run test:e2e` passed seven browser tests, including forced `InvalidStateError` to verify drag fallback and release, and pixel sampling of the default-renderer paving and glazing. The full-shift browser exercise used accelerated time, not an uninterrupted human run.
 - On Apple M3, 1080p Medium recorded 60 FPS on both backends, 16.7 ms class p95 and 16.8 ms lunch p95, 260/258 draws and 748,298/738,960 active triangles respectively. Both scenes remain over the geometry budget. [Ranked review and captures](PREVIEW_AUDIT.md).
 
+## Visual foundation — library benchmark
+
+- In OhMyGame on Apple M3 at 1440×900, used real keyboard movement and crouch from the staged library approach through the doorway to `Library`, from Z 49.4 to 60.38. The live WebGPU snapshot reported the new hero and showcase loaded, crouch-idle after release, no failed requests and no GPU errors. This was a short route, not a full shift.
+- Inspected the [matched WebGL gameplay sheet](screenshots/production/matched.jpg), [WebGPU entrance](screenshots/production/library-webgpu.png), [actual overhead](screenshots/production/after/overview.png), and [live atlas](screenshots/production/after/campus-map.png). The matched sets show the same campus shell, hero, narrower library paving joints, shelf depth and plant detail. Sprint phase is not matched; no pixel comparison claims. WebGPU and WebGL capture runs reported no page errors and eight students at the staged lunch sample.
+- 18 unit/simulation tests, 9 Playwright tests, production build, release/payload verification and canvas validation passed. Regressions covered default and legacy outfits, camera, Poster Run, Pulse, store/use, confrontation and recovery, lunch, last bell, device save/reload, touch-sized UI and Commons check-in. See [M3 performance](PERFORMANCE_BUDGET.md#visual-foundation--library-benchmark) and [open gates](../KNOWN_ISSUES.md).
+
 ## Student Commons showcase
 
 - OhMyGame desktop at 1440×900, Apple M3, WebGPU: started Express, moved, accepted Projector Panic, opened the atlas, restored and switched shoulder, crouched and paused. Inspected both WebGL matched court captures, front façade, overhead, check-in, library, crowd, character and motion evidence. Corrected the planter obstructing the desk and the fascia visible too close to the camera before final captures.

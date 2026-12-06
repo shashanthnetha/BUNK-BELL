@@ -1,5 +1,11 @@
 # Known issues and remaining acceptance gates
 
+## Visual foundation open gates
+
+- The working library benchmark is not an all-campus art pass. The existing façade massing, legacy tables, foreground tree silhouettes and repeated NPC outfits remain simple. The new hero is a licensed generic stand-in, not a bespoke campus-specific student. Horizontal stride sliding, spatial foot IK and independent character review remain open.
+- The library meets the sampled Medium draw/triangle budgets; the opening courtyard remains over the draw budget (294 vs ≤250). About 8 MB of showcase art is shipped; cold request/decode time, continuous play, thermals and physical mobile/controllers were not measured. The large Vite chunk warning persists.
+- The campus footprint was not expanded. Verify the [actual overhead and atlas](docs/PRODUCTION_VISUALS.md) before approving rear adjacencies or planning more construction.
+
 ## Phase 1 baseline (historical)
 
 | Stage | Remaining work |

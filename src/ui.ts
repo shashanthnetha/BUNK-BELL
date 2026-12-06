@@ -181,7 +181,7 @@ export function settingsScreen(s:Settings,waiting:Action|null,remapping=false) {
   ${check("captions","Sound captions")}${check("reducedMotion","Reduce camera motion")}${check("contrast","High contrast HUD")}${range("scale","UI text scale",.85,1.35)}
   ${range("master","Master volume",0,1)}${range("effects","Effects volume",0,1)}${range("ambience","Ambience volume",0,1)}
   <label class="setting"><span>Render quality</span><select data-setting="quality">${["low","medium","high"].map(q=>`<option ${q===s.quality?"selected":""}>${q}</option>`).join("")}</select></label>
-  <label class="setting"><span>Student outfit</span><select data-setting="outfit">${["Teal / plum","Brick / navy","Slate / tan","Sand / maroon","Pine / olive","Berry / plum","Blue / navy","Cream / tan"].map((q,i)=>`<option value="${i}" ${i===s.outfit?"selected":""}>${q}</option>`).join("")}</select></label>
+  <label class="setting"><span>Student outfit</span><select data-setting="outfit">${["Classic teal / plum","Brick / navy","Slate / tan","Sand / maroon","Pine / olive","Berry / plum","Blue / navy","Cream / tan","Campus hoodie / backpack"].map((q,i)=>`<option value="${i}" ${i===s.outfit?"selected":""}>${q}</option>`).join("")}</select></label>
   </div><details ${waiting||remapping?"open":""}><summary>Keyboard remapping</summary><div class="settings">${(Object.keys(labels) as Action[]).map(key=>`<div class="setting"><span>${labels[key]}</span><button data-bind="${key}" aria-label="Remap ${labels[key]}">${waiting===key?"Press a key":keyName(s.keys[key])}</button></div>`).join("")}</div></details><button class="primary" data-menu="settings-back">Back</button>`;
 }
 export function itemName(id:Item) {return items.find(item=>item.id===id)?.name;}

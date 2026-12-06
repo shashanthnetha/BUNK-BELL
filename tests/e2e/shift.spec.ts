@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createRun, type Run } from "../../src/rules.ts";
 
-type Snapshot={ready:boolean;panel:string|null; run:Run; danger:number; crowdNear:number; crowdAtCanteen:number; pulseModels:number; backend:string; fps:number; worstFrameMs:number; activeFaces:number; agents:{p:{x:number;z:number};state:string}[]};
+type Snapshot={ready:boolean;hero:boolean;productionStage:boolean;panel:string|null; run:Run; danger:number; crowdNear:number; crowdAtCanteen:number; pulseModels:number; backend:string; fps:number; worstFrameMs:number; activeFaces:number; agents:{p:{x:number;z:number};state:string}[]};
 type Bridge={snapshot():Snapshot;step(ms:number):Snapshot};
 declare global {interface Window {__OHMYGAME_PLAYTEST__:Bridge}}
 const get=(page:Page)=>page.evaluate(()=>window.__OHMYGAME_PLAYTEST__.snapshot());
@@ -34,6 +34,21 @@ async function capture(page:Page,name:string) {
   const directory=process.env.BUNK_SCREENSHOTS;
   if(directory)await page.screenshot({path:`${directory}/${name}.png`});
 }
+
+test("loads the production showcase and preserves legacy outfit indices",async({page})=>{
+  const start=await openShift(page);
+  expect(start.hero).toBe(true);
+  expect(start.productionStage).toBe(true);
+  await page.evaluate(()=>localStorage.setItem('bunk-bell.settings.v1',JSON.stringify({outfit:0})));
+  await page.reload();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  const outfit=page.locator('[data-setting="outfit"]');
+  await expect(outfit).toHaveValue('0');
+  await expect(outfit.locator('option:checked')).toHaveText('Classic teal / plum');
+  expect((await get(page)).hero).toBe(false);
+  await outfit.selectOption('8');
+  expect((await get(page)).hero).toBe(true);
+});
 
 test("opens a live campus, completes a job, earns Pulse, buys and uses a boost, and restores the run",async({page})=>{
   const errors:string[]=[];

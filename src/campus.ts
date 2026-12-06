@@ -10,8 +10,11 @@ import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
-import { HDRCubeTexture } from "@babylonjs/core/Materials/Textures/hdrCubeTexture.js";
+import { CubeTexture } from "@babylonjs/core/Materials/Textures/cubeTexture.js";
+import "@babylonjs/core/Materials/Textures/Loaders/envTextureLoader.js";
+import { libraryStage, productionURL } from "./production-stage.ts";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import type { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
@@ -32,14 +35,12 @@ import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 const col = Color3.FromHexString;
 
 export async function makeCampus(scene: Scene) {
-  // Loading this RGBE cubemap on WebGPU produces black PBR surfaces on the
-  // editor's Chromium/Metal path. Keep the sky bounce and sun shadows active.
-  if(!scene.getEngine().isWebGPU){
-    const daylight=new HDRCubeTexture(`${import.meta.env.BASE_URL}assets/campus-daylight.hdr`,scene,128,false,true,false,true);
-    daylight.rotationY=.36;
-    scene.environmentTexture=daylight;
-    scene.environmentIntensity=.29;
-  }
+  // Load prefiltered RGBD mips and baked irradiance. No float HDR filtering
+  // pass at runtime (the old WebGPU conversion produced black PBR surfaces).
+  const daylight=CubeTexture.CreateFromPrefilteredData(productionURL("campus-daylight.env"),scene);
+  daylight.rotationY=.36;
+  scene.environmentTexture=daylight;
+  scene.environmentIntensity=.44;
   scene.clearColor=new Color4(0.62,0.76,0.84,1);
   scene.imageProcessingConfiguration.toneMappingEnabled=true;
   scene.imageProcessingConfiguration.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;
@@ -52,15 +53,17 @@ export async function makeCampus(scene: Scene) {
   const ambient=new HemisphericLight("sky bounce",new Vector3(-0.25,1,0.3),scene);
   ambient.diffuse=col("#e5f2ff");
   ambient.groundColor=col("#a48e72");
-  ambient.intensity=.85;
+  ambient.intensity=.67;
   const sun=new DirectionalLight("midmorning sun",new Vector3(0.58,-1,0.41),scene);
   sun.position.set(-24,38,-22);
-  sun.intensity=2.38;
+  sun.intensity=2.32;
   sun.diffuse=col("#fff3e1");
   sun.autoCalcShadowZBounds=true;
-  const shadows=CascadedShadowGenerator.IsSupported
-    ? new CascadedShadowGenerator(1024,sun)
-    : new ShadowGenerator(1024,sun);
+  const engine=scene.getEngine();
+  // Textured, shadowed PBR needs extra inter-stage slots. Stay on WebGPU
+  // with one map on baseline-limit adapters rather than risking a blank frame.
+  const cascades=CascadedShadowGenerator.IsSupported&&(!engine.isWebGPU||engine.getCaps().maxVaryingVectors>=18);
+  const shadows=cascades?new CascadedShadowGenerator(1024,sun):new ShadowGenerator(2048,sun);
   if(shadows instanceof CascadedShadowGenerator){
     shadows.numCascades=2;
     shadows.shadowMaxZ=54;
@@ -70,10 +73,11 @@ export async function makeCampus(scene: Scene) {
   shadows.usePercentageCloserFiltering=true;
   shadows.filteringQuality=ShadowGenerator.QUALITY_LOW;
   shadows.bias=0.0026;
-  shadows.normalBias=0.033;
-  shadows.darkness=0.18;
+  shadows.normalBias=0.024;
+  shadows.darkness=0.13;
+  const showcaseTask=libraryStage(scene,shadows);
 
-  type Surface = StandardMaterial | PBRMetallicRoughnessMaterial;
+  type Surface = StandardMaterial | PBRMetallicRoughnessMaterial | PBRMaterial;
   const materials = new Map<string,PBRMetallicRoughnessMaterial>();
   const groups = new Map<string,Mesh[]>();
   const random=randomFrom(403);
@@ -130,6 +134,16 @@ export async function makeCampus(scene: Scene) {
   }
   leafGrain.update(false);
   for(const surface of green)surface.baseTexture=leafGrain;
+  const horizonLeaves=mat("#ffffff");
+  horizonLeaves.baseTexture=leafGrain;
+  horizonLeaves.emissiveColor.set(.01,.014,.007);
+  function crownBatch(mesh:Mesh,leaf:PBRMetallicRoughnessMaterial,layer:string){
+    // A single material/sector, with vertex tint instead of six separate submissions.
+    const c=leaf.baseColor,colors=new Float32Array(mesh.getTotalVertices()*4);
+    for(let i=0;i<colors.length;i+=4){colors[i]=c.r;colors[i+1]=c.g;colors[i+2]=c.b;colors[i+3]=1;}
+    mesh.setVerticesData(VertexBuffer.ColorKind,colors);
+    return add(mesh,horizonLeaves,layer);
+  }
   function block(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Surface,layer="main",turn=0) {
     const mesh=CreateBox(name,{width:w,height:h,depth:d},scene);
     mesh.position.set(x,y,z);
@@ -153,11 +167,11 @@ export async function makeCampus(scene: Scene) {
     mesh.position.set(x,y,z);
     return add(mesh,m,layer);
   }
-  function oval(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Surface,layer="main") {
-    const mesh=CreateSphere(name,{diameter:1,segments:4},scene);
+  function oval(name:string,x:number,y:number,z:number,w:number,h:number,d:number,m:Surface,layer="main",segments=4) {
+    const mesh=CreateSphere(name,{diameter:1,segments},scene);
     mesh.scaling.set(w,h,d);
     mesh.position.set(x,y,z);
-    return add(mesh,m,layer);
+    return layer.startsWith("horizon")&&m instanceof PBRMetallicRoughnessMaterial?crownBatch(mesh,m,layer):add(mesh,m,layer);
   }
   function texture(name:string,paving:boolean) {
     const tex=new DynamicTexture(name,{width:512,height:512},scene,true);
@@ -352,7 +366,9 @@ export async function makeCampus(scene: Scene) {
     add(mesh,leafMaterial,"plant");
   }
   function tree(x:number,z:number,s:number,palm=false) {
-    const trunk=cylinder("trunk",x,s*0.45,z,s*.065,s*.12,s*0.9,wood,"plant",9);
+    const distant=Math.abs(x)>32||z< -31;
+    const layer=distant?`horizon${Math.sign(x)}:${z<15?0:1}:`:"plant";
+    const trunk=cylinder("trunk",x,s*0.45,z,s*.065,s*.12,s*0.9,wood,layer,distant?6:9);
     trunk.rotation.z=-0.05;
     if (palm) {
       for(let i=1;i<10;i++) cylinder("palm growth ring",x+i*s*.002,i*s*0.087,z,s*.11-i*.004,s*.11-i*.004,s*.013,concrete,"plant",9);
@@ -362,13 +378,14 @@ export async function makeCampus(scene: Scene) {
         const a=i*2.4,r=s*(.12+random()*.24);
         const cx=x+Math.cos(a)*r, cz=z+Math.sin(a)*r;
         const cy=s*(.66+random()*.26);
-        if(i<5){
-          const branch=cylinder("shade fork",(cx+x)*.5,cy*.5+s*.25,(cz+z)*.5,s*.015,s*.055,Math.hypot(r,cy-s*.5),wood,"plant",7);
+        if(i<(distant?3:5)){
+          const branch=cylinder("shade fork",(cx+x)*.5,cy*.5+s*.25,(cz+z)*.5,s*.015,s*.055,Math.hypot(r,cy-s*.5),wood,layer,distant?5:7);
           branch.rotationQuaternion=Quaternion.Identity();
           Quaternion.FromUnitVectorsToRef(Vector3.Up(),new Vector3(cx-x,cy-s*.5,cz-z).normalize(),branch.rotationQuaternion);
         }
         const spread=.27+random()*.23;
-        oval("shade foliage",cx,cy,cz,s*spread,s*(.21+random()*.13),s*spread,green[(i+2)%6],"plant");
+        const height=s*(.21+random()*.13);
+        if(!distant||i<8)oval("shade foliage",cx,cy,cz,s*spread,height,s*spread,green[(i+2)%6],layer,distant?2:4);
       }
     }
   }
@@ -526,10 +543,10 @@ export async function makeCampus(scene: Scene) {
   }
   // Build the additional campus depth around a court and two independently drawn public rooms.
   ground("rear promenade",rearPlan.walk.x,.002,rearPlan.walk.z,rearPlan.walk.w,rearPlan.walk.d,true);
-  ground("library approach",8,.003,50,18,10,true);
+  const libraryApproach=ground("library approach",8,.003,50,18,10,true);
   ground("garden cross lane",-7,.001,50,33,2.6,true);
   ground("garden promenade",-19,.003,48,2.7,21,true);
-  ground("library terrazzo",8,.006,59,16.8,8.8,true);
+  const libraryFloor=ground("library floor",8,.006,59,16.8,8.8,true);
   ground("cafeteria terrazzo",22,.008,48,13.8,11.8,true);
   for(const x of rearEntrances){
     const ramp=block("rear entry ramp",x,.31,35.44,3.5,.11,3.38,concrete,"rear");
@@ -584,21 +601,29 @@ export async function makeCampus(scene: Scene) {
       block("rear sash rail",x,y+1.86,33.806,1.98,.046,.047,metal,"rear");
     }
   }
-  for(const b of rearWalls.slice(2,10)){
-    const surface=b.high>3?cream:b.high<1.1?mat("#455b53"):interior;
-    block("rear floor boundary",b.x,b.high/2,b.z,b.w,b.high,b.d,surface,"rear");
+  const showcase=await showcaseTask;
+  if(showcase){
+    for(const mesh of [libraryApproach,libraryFloor])mesh.material?.dispose(false,true);
+    showcase.surface(libraryApproach);
+    showcase.surface(libraryFloor,true);
+    masonrySurfaces.add(showcase.plaster);
+  }
+  for(const [i,b] of rearWalls.entries()){
+    if(i<2 || i>=10 || (showcase&&(i===5||i===6)))continue;
+    const surface=(showcase&&i<5)?showcase.plaster:b.high>3?cream:b.high<1.1?mat("#455b53"):interior;
+    block("rear floor boundary",b.x,b.high/2,b.z,b.w,b.high,b.d,surface,showcase&&i<5?"rearLibrary":"rear");
   }
   block("library canopy",library.x,3.89,58.65,17.3,.3,10,trim,"rear");
   block("library parapet",library.x,4.28,59,17.35,.64,9.25,cream,"rear");
   block("library roof",library.x,4.64,59,17.55,.12,9.47,trim,"rear");
-  for(const x of [2.4,12.7]){
+  if(!showcase)for(const x of [2.4,12.7]){
     block("library glazing",x,2.15,54.438,4.63,1.93,.08,glass[0],"rear");
     for(let dx=-1.92;dx<2;dx+=.74)block("library mullion",x+dx,2.15,54.373,.062,1.93,.085,trim,"rear");
     block("library glazing sill",x,1.15,54.394,4.75,.115,.18,trim,"rear");
   }
   sign("library entrance marker","CENTRAL LIBRARY",8,3.18,54.37,6.6,.56,"#294842","#eee6cd");
   sign("library collection marker","READING ROOM  /  RETURNS",8,2.78,63.035,4.5,.38,"#405445","#f0e6c9");
-  for(const spot of [1.5,4.75,11.2,14.5]){
+  if(!showcase)for(const spot of [1.5,4.75,11.2,14.5]){
     block("library return shelf",spot,.93,62.88,2.67,1.86,.46,wood,"rear");
     for(let level=0;level<4;level++)for(let i=0;i<13;i++){
       const width=.11+random()*.05;
@@ -669,7 +694,7 @@ export async function makeCampus(scene: Scene) {
     sign("inner court direction","LIBRARY  /  CAFETERIA",x,1.86,z-.058,2.4,.31,"#334843","#ece1c5");
   }
 
-  for(const [x,z] of [[-16,44],[-19.5,55],[4,51],[10,45]]){
+  for(const [x,z] of [[-16,44],[-19.5,55],[4,51],...(showcase?[]:[[10,45]])]){
     const foliage=cylinder("raised planting crock",x,.26,z,.65,.48,.52,red,"rear",12);
     foliage.rotation.y=.18;
     oval("potted groundcover",x,.59,z,.69,.51,.70,green[1],"plant");
@@ -735,7 +760,7 @@ export async function makeCampus(scene: Scene) {
     const merged=Mesh.MergeMeshes(meshes,true,true,undefined,false,false);
     if (!merged) continue;
     merged.name=key;
-    merged.receiveShadows=!key.startsWith("plant")&&!key.startsWith("main")&&!key.startsWith("rear");
+    merged.receiveShadows=key.startsWith("rearLibrary")||(!key.startsWith("horizon")&&!key.startsWith("plant")&&!key.startsWith("main")&&!key.startsWith("rear"));
     merged.isPickable=false;
     if (key.startsWith("main") || key.startsWith("plant") || key.startsWith("canteen") || key.startsWith("gate") || (key.startsWith("rear") && (key.includes("#e5d9ba") || key.includes("#68777b")))) shadows.addShadowCaster(merged);
     merged.freezeWorldMatrix();
@@ -756,5 +781,5 @@ export async function makeCampus(scene: Scene) {
       m.position.y=floor(p)+(i===1?.13+Math.sin(elapsed*2+q)*.04:.026);
     }));
   }
-  return {shadows,animate,pedestalCount:pedestals.filter(Boolean).length};
+  return {shadows,animate,showcase,pedestalCount:pedestals.filter(Boolean).length};
 }

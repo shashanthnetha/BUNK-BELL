@@ -218,7 +218,11 @@
     {"id":"commons-after","type":"asset","title":"Commons · Matched after capture","data":{"assetId":"commons-after","mediaType":"image"}},
     {"id":"commons-check-in","type":"asset","title":"Commons · Check-in gameplay","data":{"assetId":"commons-check-in","mediaType":"image"}},
     {"id":"commons-overhead","type":"asset","title":"Commons · In-engine overhead for layout review","data":{"assetId":"commons-overhead","mediaType":"image"}},
-    {"id":"commons-atlas","type":"asset","title":"Commons · Layout review map","data":{"assetId":"commons-atlas","mediaType":"image"}}
+    {"id":"commons-atlas","type":"asset","title":"Commons · Layout review map","data":{"assetId":"commons-atlas","mediaType":"image"}},
+    {"id":"production-matched","type":"asset","title":"Visual foundation · Matched views","description":"Before at left and after at right, captured from gameplay on WebGL.","data":{"assetId":"production-matched","mediaType":"image"}},
+    {"id":"production-library","type":"asset","title":"Visual foundation · Playable library entrance","description":"WebGPU runtime capture of the rigged hoodie student, façade, plaster, paving and plants.","data":{"assetId":"production-library","mediaType":"image"}},
+    {"id":"production-overhead","type":"asset","title":"Layout review · In-engine overhead (unapproved)","data":{"assetId":"production-overhead","mediaType":"image"}},
+    {"id":"production-atlas","type":"asset","title":"Layout review · In-game atlas (unapproved)","data":{"assetId":"production-atlas","mediaType":"image"}}
   ],
   "edges": [],
   "id": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902"

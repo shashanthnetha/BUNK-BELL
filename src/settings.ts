@@ -6,7 +6,7 @@ export type Settings={
   crouchToggle:boolean; captions:boolean; scale:number; reducedMotion:boolean; contrast:boolean; master:number; effects:number; ambience:number; lookLock:boolean; fov:number; outfit:number; quality:string;
 };
 export const settingsKey="bunk-bell.settings.v1";
-export const defaults:Settings={keys:bindings,sensitivity:1,padSensitivity:1,invertX:false,invertY:false,crouchToggle:true,captions:true,scale:1,reducedMotion:false,contrast:false,master:.65,effects:.75,ambience:.48,lookLock:true,fov:64,outfit:0,quality:"medium"};
+export const defaults:Settings={keys:bindings,sensitivity:1,padSensitivity:1,invertX:false,invertY:false,crouchToggle:true,captions:true,scale:1,reducedMotion:false,contrast:false,master:.65,effects:.75,ambience:.48,lookLock:true,fov:64,outfit:8,quality:"medium"};
 export function settings():Settings {
   try {
     const saved=JSON.parse(localStorage.getItem(settingsKey)??"{}");
@@ -16,7 +16,7 @@ export function settings():Settings {
       if(typeof saved[key]===typeof defaults[key]) Object.assign(result,{[key]:saved[key]});
     }
     for(const action of Object.keys(bindings) as Action[]) if(typeof saved.keys?.[action]==="string") result.keys[action]=saved.keys[action];
-    result.outfit=Number.isInteger(result.outfit)?Math.max(0,Math.min(7,result.outfit)):0;
+    result.outfit=Number.isInteger(result.outfit)?Math.max(0,Math.min(8,result.outfit)):defaults.outfit;
     return result;
   } catch { return {...defaults,keys:{...bindings}}; }
 }

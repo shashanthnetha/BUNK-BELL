@@ -29,3 +29,16 @@ The double-slash favicon is original project artwork.
 ## Commons showcase
 
 Pavilion, desk, benches, fascia, signs and club displays are original project geometry and generated-in-engine lettering in [campus.ts](../src/campus.ts). Reused the shipped materials and original student rigs above. No third-party media, real staff likeness, or reference image was imported in this milestone. [Gameplay evidence](screenshots/commons/after.png) was captured from the project's own runtime.
+
+## Visual foundation
+
+| Runtime asset | Verified source and allowed use | Changes |
+| --- | --- | --- |
+| `student-hero.glb` mesh, skin and textures | [Grab3D Hoodie Teen](https://grab3d.com/models/characters/hoodie-teen/), publisher's [CC0 notice](../public/notices/Grab3D-Hoodie-Teen-CC0.txt). Source GLB SHA-256 `19a4e86810479ce1586b8447b97f8de2186341534795b22305e904c70e2527f9`. Publisher discloses Meshy-generated base/texture with Blender cleanup. | Reduced mesh, re-exported with retargeted clips and sole correction. Fictional student stand-in; no known campus person's likeness used. |
+| Hero skeletal clips | [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), Standard (Unreal/Godot GLB), [pack CC0 notice](../public/notices/Quaternius-UAL-CC0.txt). Standard ZIP SHA-256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`. | In-place retarget, blend-derived turn and vertical sole correction. |
+| `paving-*.webp` and `plaster-*.webp` | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) by Charlotte Baglioni and [Plastered Wall](https://polyhaven.com/a/plastered_wall) by Amal Kumar; [Poly Haven CC0](https://polyhaven.com/license). | 1K diffuse, GL normal, packed ARM → WebP; tiled and tinted in-game. |
+| `terracotta.glb`, `terracotta-lod.glb` | [Potted Plant 02](https://polyhaven.com/a/potted_plant_02), Rico Cilliers, [CC0](https://polyhaven.com/license). Source 1K glTF manifest SHA-256 `c533dcce0d1aa4379eb7db04601a04983f8df2422b28578de922655a416e64a9`. | Blender decimation preserving leaf cards, texture re-encoding and two distance variants. |
+| `campus-daylight.env` | Same CC0 Poly Haven pure-sky HDR listed above. | Offline Babylon irradiance and prefiltered RGBD bake. |
+| `library-front.glb`, `library-bookcase.glb` | Original Blender-script geometry, vertex colors and materials. No real library interior copied. | Fictional window/trim assembly and shelf furniture; reuse of the approved-for-play footprint, not layout approval. |
+
+The shipped sources were publicly available; no purchase or game-side account integration was used. No Sketchfab, Tripo, paid rigging service, or scanned likeness was imported. Sketchfab's [Download API guideline](https://sketchfab.com/developers/download-api/guidelines) requires user authentication and asset-specific license checks. Tripo's [commercial rights guide](https://www.tripo3d.ai/help/privacy-policy/how-to-use-tripo-models-commercially) distinguishes paid rights from free outputs. A paid account alone would not clear an input likeness or guarantee suitable production topology.

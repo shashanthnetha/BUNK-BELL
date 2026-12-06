@@ -142,6 +142,10 @@
     "commons-after": {"name":"Commons · Matched after capture","path":"docs/screenshots/commons/after.png"},
     "commons-check-in": {"name":"Commons · Check-in gameplay","path":"docs/screenshots/commons/check-in.png"},
     "commons-overhead": {"name":"Commons · In-engine overhead","path":"docs/screenshots/commons/overhead.png"},
-    "commons-atlas": {"name":"Commons · Layout review map","path":"docs/screenshots/commons/campus-map.png"}
+    "commons-atlas": {"name":"Commons · Layout review map","path":"docs/screenshots/commons/campus-map.png"},
+    "production-matched": {"name":"Visual foundation · Matched gameplay comparison","path":"docs/screenshots/production/matched.jpg"},
+    "production-library": {"name":"Visual foundation · Playable library entrance","path":"docs/screenshots/production/library-webgpu.png"},
+    "production-overhead": {"name":"Visual foundation · Current provisional overhead","path":"docs/screenshots/production/after/overview.png"},
+    "production-atlas": {"name":"Visual foundation · Current provisional atlas","path":"docs/screenshots/production/after/campus-map.png"}
   }
 }

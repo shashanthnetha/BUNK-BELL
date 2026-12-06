@@ -1,5 +1,11 @@
 # Progress
 
+## Professional visual foundation — playable library benchmark
+
+- Implemented a retargeted CC0 hoodie hero, Blender-authored library façade and shelves, mapped paving/plaster, plant LODs, baked environment lighting and a WebGPU shadow fallback. Kept the Commons, routes, timetable, save schema and legacy outfit indices. The hero is a stand-in; a bespoke campus-specific design is not cleared or acquired.
+- See the [milestone](docs/PRODUCTION_VISUALS.md), [reusable pipeline](docs/ASSET_PIPELINE.md) and [matched gameplay](docs/screenshots/production/matched.jpg). **Awaiting layout review:** [in-engine overhead](docs/screenshots/production/after/overview.png) and [atlas](docs/screenshots/production/after/campus-map.png). No terrain expansion.
+- 18 unit/simulation and 9 browser tests passed; build, release/payload checks and canvas checks passed. WebGPU/WebGL gameplay captures were inspected. Apple M3/1080p Medium samples reached 60 FPS; library went below the budget, opening draw submissions did not. No whole-shift, mobile or campus-recognition sign-off.
+
 ## 2026-12-05 — playable first slice
 
 Foundation through the core loop are playable and browser-tested. The reconstruction, presentation and release passes produced a working build and reference-reviewed captures. The final polish and acceptance gates in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) remain open.
