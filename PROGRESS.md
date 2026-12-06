@@ -21,3 +21,10 @@ The workspace now has a local Git checkpoint for the playable slice. The report 
 - Added [campus plan](docs/campus-plan.svg), [reference findings](docs/REFERENCE_INDEX.md), [screenshot comparisons](docs/screenshots/phase-2/README.md) and [quality review](docs/PHASE_2_REVIEW.md). Phase 1 remains recoverable from the local branch `phase1-recovery` at `df82022`.
 
 Final verification passed 15 unit and simulation tests, five browser tests, production build and release asset validation. In a separate preview smoke test the player traveled forward 2.64 m and switched shoulder without reported console errors. The M3 delivered 60.0 FPS in class and lunch in the sampled Medium 1080p WebGL2 scenes. The renderer was above the draw and active triangle budgets by a small margin. Continue with student recognition and enjoyment testing, measured reference intake and another pass on rear façade rhythm, wardrobe silhouettes and distant dressing.
+
+## Preview repair and quality audit
+
+- Fixed canvas/touch pointer handling and bypassed the broken WebGPU HDR environment path without changing the runtime, package manager, or gameplay features. Tuned daylight, paver relief, and existing hedges.
+- Changed input/rendering, the profiling script, regression tests, and the evidence board. See the [ranked findings](docs/PREVIEW_AUDIT.md) and matched WebGPU façade captures [before](docs/screenshots/preview-audit/before-webgpu-facade.jpg) and [after](docs/screenshots/preview-audit/after-webgpu-facade.jpg).
+- Verified 15 unit/simulation tests, seven browser tests, build, and release validation. The live WebGPU preview was exercised with movement, crouch, shoulder switch, map, and pause. On the M3, Medium at 1080p sampled 60 FPS in class and lunch on both backends; the geometry budget is still exceeded.
+- Next: verify foot planting and near-wall camera feel in uninterrupted play, and refine the forecourt and façade from measured campus evidence.

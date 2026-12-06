@@ -24,3 +24,9 @@ Final profile on Chrome WebGL2 at 1920×1080 ran at 60.0 FPS in class and lunch 
 - `npm run profile` recorded 60.0 FPS for class and lunch on the M3 at 1920×1080, Medium WebGL2, 180 intervals per sample, with a 16.7 ms class p95 and 16.8 ms lunch p95. See [PERFORMANCE_BUDGET.md](PERFORMANCE_BUDGET.md) for renderer counters and [PHASE_2_REVIEW.md](PHASE_2_REVIEW.md) for the category-by-category review.
 
 The final asset pass added visible support posts and foot plates under cafeteria stools. I refreshed and inspected the cafeteria capture and reran release validation, all five browser checks and the 1080p profile with the supported furniture in place.
+
+## Preview repair
+
+- Reproduced the embedded canvas input exception and the dark WebGPU frame before the fix. Viewed the matched after frame in OhMyGame and inspected the saved capture. Movement, crouch, shoulder switch, map toggle, pause and resume worked after the fix.
+- `npm test` passed 15 checks; `npm run build` and `npm run validate:release` passed. `npm run test:e2e` passed seven browser tests, including forced `InvalidStateError` to verify drag fallback and release, and pixel sampling of the default-renderer paving and glazing. The full-shift browser exercise used accelerated time, not an uninterrupted human run.
+- On Apple M3, 1080p Medium recorded 60 FPS on both backends, 16.7 ms class p95 and 16.8 ms lunch p95, 260/258 draws and 748,298/738,960 active triangles respectively. Both scenes remain over the geometry budget. [Ranked review and captures](PREVIEW_AUDIT.md).

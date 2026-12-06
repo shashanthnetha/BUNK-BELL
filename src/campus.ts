@@ -32,23 +32,27 @@ import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 const col = Color3.FromHexString;
 
 export async function makeCampus(scene: Scene) {
-  const daylight=new HDRCubeTexture(`${import.meta.env.BASE_URL}assets/campus-daylight.hdr`,scene,128,false,true,false,true);
-  daylight.rotationY=.36;
-  scene.environmentTexture=daylight;
-  scene.environmentIntensity=.29;
+  // Loading this RGBE cubemap on WebGPU produces black PBR surfaces on the
+  // editor's Chromium/Metal path. Keep the sky bounce and sun shadows active.
+  if(!scene.getEngine().isWebGPU){
+    const daylight=new HDRCubeTexture(`${import.meta.env.BASE_URL}assets/campus-daylight.hdr`,scene,128,false,true,false,true);
+    daylight.rotationY=.36;
+    scene.environmentTexture=daylight;
+    scene.environmentIntensity=.29;
+  }
   scene.clearColor=new Color4(0.62,0.76,0.84,1);
   scene.imageProcessingConfiguration.toneMappingEnabled=true;
   scene.imageProcessingConfiguration.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;
-  scene.imageProcessingConfiguration.exposure=.93;
-  scene.imageProcessingConfiguration.contrast=1.075;
+  scene.imageProcessingConfiguration.exposure=1.0;
+  scene.imageProcessingConfiguration.contrast=1.035;
   scene.fogMode=Scene.FOGMODE_LINEAR;
   scene.fogStart=52;
   scene.fogEnd=146;
   scene.fogColor=col("#b6cbd3");
   const ambient=new HemisphericLight("sky bounce",new Vector3(-0.25,1,0.3),scene);
   ambient.diffuse=col("#e5f2ff");
-  ambient.groundColor=col("#907957");
-  ambient.intensity=.73;
+  ambient.groundColor=col("#a48e72");
+  ambient.intensity=.85;
   const sun=new DirectionalLight("midmorning sun",new Vector3(0.58,-1,0.41),scene);
   sun.position.set(-24,38,-22);
   sun.intensity=2.38;
@@ -202,7 +206,7 @@ export async function makeCampus(scene: Scene) {
       ctx.putImageData(pixels,0,0);normal.update(false);
       normal.wrapU=normal.wrapV=Texture.WRAP_ADDRESSMODE;
       normal.uScale=surface.uScale; normal.vScale=surface.vScale;
-      normal.level=.43;
+      normal.level=.29;
       material.normalTexture=normal;
     }
     add(mesh,material,"ground",false);
@@ -309,7 +313,8 @@ export async function makeCampus(scene: Scene) {
     const count=Math.round(w*6)+3;
     for(let i=0;i<count;i++) {
       const a=i/count*Math.PI*2;
-      oval("clipped hedge",x+Math.cos(a)*w*.42,.54+random()*.11,z+Math.sin(a)*d*.37,.60+random()*.25,.65+random()*.19,.77,green[i%5],"plant");
+      const crown=oval("clipped hedge",x+Math.cos(a)*w*.42,.54+random()*.07,z+Math.sin(a)*d*.37,.94+random()*.18,.66+random()*.12,.75,green[i%5],"plant");
+      crown.rotation.y=Math.atan2(-d*Math.cos(a),-w*Math.sin(a));
     }
   }
   hedge(-7.5,4.9,7.8,3.4);

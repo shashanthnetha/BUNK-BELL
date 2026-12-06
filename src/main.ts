@@ -31,6 +31,15 @@ const storageKey=testMode?runKey+".test":runKey;
 function readSave() { try{return loadRun(localStorage.getItem(storageKey));}catch{return null;} }
 let saved=readSave();
 
+function capturePointer(element:HTMLElement,id:number) {
+  try {
+    element.setPointerCapture(id);
+  } catch(error) {
+    // Embedded browsers may deliver a pointer that is already inactive.
+    if(!(error instanceof DOMException && (error.name==="InvalidStateError" || error.name==="NotFoundError"))) throw error;
+  }
+}
+
 async function renderer() {
   if (search.get("renderer")!=="webgl") {
     let gpu:import("@babylonjs/core/Engines/webgpuEngine.js").WebGPUEngine|undefined;
@@ -82,7 +91,7 @@ async function boot() {
   let drag:number|null=null;
   let lastDrag={x:0,y:0};
   const held=new Set<string>();
-  const touch=new Set<Action>();
+  const touch=new Map<number,Action>();
   let gamepadButtons:boolean[]=[];
   let padCrouch=false;
   const cameraPosition=new Vector3(0,0,0);
@@ -92,7 +101,11 @@ async function boot() {
   let perfSeconds=0;
   let fps=0;
   let worstMs=0;
-  const pressed=(key:Action)=>held.has(options.keys[key]) || touch.has(key)
+  const touchHeld=(key:Action)=>{
+    for(const action of touch.values())if(action===key)return true;
+    return false;
+  };
+  const pressed=(key:Action)=>held.has(options.keys[key]) || touchHeld(key)
     || (key==="crouch" && (held.has("ControlLeft")||held.has("ControlRight"))) || (key==="sprint"&&held.has("ShiftRight"));
   campus.shadows.getShadowMap()!.refreshRate=1;
 
@@ -117,7 +130,7 @@ async function boot() {
     try{localStorage.setItem(settingsKey,JSON.stringify(options));}catch{/* In-memory settings still apply. */}
   }
   function panel(next:Panel) {
-    held.clear(); touch.clear(); velocity={x:0,z:0};
+    clearInputs(); velocity={x:0,z:0};
     if (next && document.pointerLockElement===canvas) { hasPointerLock=false; document.exitPointerLock(); }
     if(next)audio.pause();
     if(next==="start") ui.setPanel(next,startScreen(saved));
@@ -346,38 +359,59 @@ async function boot() {
     if(run.elapsed-lastAutoSave>=5){lastAutoSave=run.elapsed;save(true);}
   }
 
+  function clearInputs() {
+    held.clear();
+    touch.clear();
+    drag=null;
+  }
+  function releasePointer(event:PointerEvent) {
+    if(drag===event.pointerId)drag=null;
+    touch.delete(event.pointerId);
+  }
+
   window.addEventListener("keydown",keyboard);
   window.addEventListener("keyup",event=>held.delete(keyboardCode(event)));
-  window.addEventListener("blur",()=>{held.clear();touch.clear();});
+  window.addEventListener("blur",clearInputs);
   window.addEventListener("resize",()=>engine.resize());
   window.addEventListener("pagehide",()=>save(true));
   document.addEventListener("visibilitychange",()=>{
-    if(document.hidden){save(true);held.clear();touch.clear();if(activeRun&&!ui.panel)panel("pause");}
+    if(document.hidden){save(true);clearInputs();if(activeRun&&!ui.panel)panel("pause");}
   });
   canvas.addEventListener("pointerdown",event=>{
-    if(ui.panel||event.button!==0)return;
+    if(ui.panel||event.button!==0||drag!==null||document.pointerLockElement===canvas)return;
     audio.unlock();
-    if(options.lookLock && !manualTest && event.pointerType==="mouse" && canvas.requestPointerLock){
-      try {const lock=canvas.requestPointerLock(); if(lock)void lock.catch(()=>{});}catch{/* Drag remains available. */}
-    }
     drag=event.pointerId;
     lastDrag={x:event.clientX,y:event.clientY};
-    canvas.setPointerCapture(event.pointerId);
+    if(options.lookLock && !manualTest && event.pointerType==="mouse" && canvas.requestPointerLock){
+      try {
+        const lock=canvas.requestPointerLock();
+        if(lock)void lock.catch(()=>{}); // Window-level drag remains available if lock is denied.
+      } catch { /* Embedded browsers can deny pointer lock synchronously. */ }
+    } else {
+      capturePointer(canvas,event.pointerId);
+    }
   });
-  canvas.addEventListener("pointermove",event=>{
+  window.addEventListener("pointermove",event=>{
     if(ui.panel)return;
     if(document.pointerLockElement===canvas)look(event.movementX,event.movementY);
     else if(drag===event.pointerId){
+      if(event.buttons===0){releasePointer(event);return;}
       look(event.clientX-lastDrag.x,event.clientY-lastDrag.y);
       lastDrag={x:event.clientX,y:event.clientY};
     }
   });
   document.addEventListener("pointerlockchange",()=>{
     const locked=document.pointerLockElement===canvas;
+    if(locked) {
+      drag=null;
+      if(ui.panel){document.exitPointerLock();return;}
+    }
     if(hasPointerLock&&!locked&&!ui.panel)panel("pause");
     hasPointerLock=locked;
   });
-  canvas.addEventListener("lostpointercapture",()=>{drag=null;});
+  window.addEventListener("pointerup",releasePointer);
+  window.addEventListener("pointercancel",releasePointer);
+  canvas.addEventListener("lostpointercapture",releasePointer);
   canvas.addEventListener("auxclick",event=>{if(event.button===1){event.preventDefault();action("distract");}});
   ui.select("app").addEventListener("click",event=>{
     const button=(event.target as HTMLElement).closest<HTMLButtonElement>("button");
@@ -410,8 +444,14 @@ async function boot() {
   });
   for(const button of document.querySelectorAll<HTMLButtonElement>("[data-hold]")){
     const key=button.dataset.hold as Action;
-    button.addEventListener("pointerdown",event=>{event.preventDefault();button.setPointerCapture(event.pointerId);touch.add(key);if(key==="crouch")action(key);});
-    button.addEventListener("lostpointercapture",()=>touch.delete(key));
+    button.addEventListener("pointerdown",event=>{
+      if(ui.panel||event.button!==0)return;
+      event.preventDefault();
+      touch.set(event.pointerId,key);
+      capturePointer(button,event.pointerId);
+      if(key==="crouch")action(key);
+    });
+    button.addEventListener("lostpointercapture",releasePointer);
   }
 
   applySettings();

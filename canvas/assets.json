@@ -124,6 +124,16 @@
           "chat"
         ]
       }
+    },
+    "audit-before-facade": {
+      "name": "Preview audit · Before daylight fix",
+      "path": "docs/screenshots/preview-audit/before-webgpu-facade.jpg",
+      "description": "Actual WebGPU preview: black paving, glazing and foliage before the fix."
+    },
+    "audit-after-facade": {
+      "name": "Preview audit · After daylight fix",
+      "path": "docs/screenshots/preview-audit/after-webgpu-facade.jpg",
+      "description": "Same WebGPU camera and framing after the fix, with daylight and cast shadows."
     }
   }
 }

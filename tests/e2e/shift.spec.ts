@@ -213,3 +213,64 @@ test("changes shoulder, blends into locomotion, and maps the new inner court",as
   await page.goto("/?playtest&manual&renderer=webgl&shot=library");
   await expect(page.locator("#area")).toHaveText("LIBRARY");
 });
+
+test("continues drag look and releases touch movement when capture is rejected",async({page})=>{
+  const errors:string[]=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.addInitScript(()=>{
+    HTMLElement.prototype.setPointerCapture=function(){
+      throw new DOMException("Pointer is no longer active","InvalidStateError");
+    };
+  });
+  const start=await openShift(page);
+  await page.mouse.move(630,470);
+  await page.mouse.down();
+  await page.mouse.move(905,490,{steps:5});
+  await page.mouse.up();
+  const turned=await tick(page,250);
+  expect(Math.abs(turned.run.heading-start.run.heading)).toBeGreaterThan(.8);
+  await page.mouse.move(1120,530);
+  expect((await tick(page,250)).run.heading).toBeCloseTo(turned.run.heading);
+
+  // The editor can deliver a button press without a corresponding native capture.
+  await page.locator('[data-hold="forward"]').dispatchEvent("pointerdown",{
+    pointerId:19,pointerType:"touch",button:0,buttons:1
+  });
+  const moving=await tick(page,330);
+  expect(moving.run.distance).toBeGreaterThan(turned.run.distance+.5);
+  await page.evaluate(()=>window.dispatchEvent(new PointerEvent("pointercancel",{pointerId:19})));
+  const stopped=await tick(page,700);
+  expect((await tick(page,450)).run.distance).toBeCloseTo(stopped.run.distance);
+  expect(errors).toEqual([]);
+});
+
+test("renders the forecourt and blue glazing with the default renderer",async({page})=>{
+  await page.goto("/?playtest&manual&shot=facade");
+  await expect.poll(async()=>page.evaluate(()=>window.__OHMYGAME_PLAYTEST__?.snapshot().ready)).toBe(true);
+  const png=await page.screenshot();
+  const lighting=await page.evaluate(async data=>{
+    const image=new Image();
+    image.src="data:image/png;base64,"+data;
+    await image.decode();
+    const canvas=document.createElement("canvas");
+    canvas.width=image.width;
+    canvas.height=image.height;
+    const context=canvas.getContext("2d")!;
+    context.drawImage(image,0,0);
+    function sample(x:number,y:number,width:number,height:number){
+      const {data}=context.getImageData(x,y,width,height);
+      const mean=[0,0,0];
+      for(let i=0;i<data.length;i+=4){
+        mean[0]+=data[i];
+        mean[1]+=data[i+1];
+        mean[2]+=data[i+2];
+      }
+      return mean.map(value=>value/(width*height));
+    }
+    return {paving:sample(790,585,220,170),glass:sample(744,169,50,89)};
+  },png.toString("base64"));
+  console.log("Default renderer and daylight samples", (await get(page)).backend, lighting);
+  expect(lighting.paving.every(channel=>channel>65)).toBe(true);
+  expect(lighting.glass[2]).toBeGreaterThan(66);
+  expect(lighting.glass[2]-lighting.glass[0]).toBeGreaterThan(16);
+});

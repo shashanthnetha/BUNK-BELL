@@ -194,10 +194,19 @@
       "id": "p2-map-source",
       "type": "file",
       "title": "Phase 2 · Campus footprint diagram",
-      "description": "Original plan from runtime footprints and OSM orientation.",
-      "data": {
-        "path": "docs/campus-plan.svg"
-      }
+      "description": "Original plan from runtime footprints and OSM orientation."
+    },
+    {
+      "id": "audit-before-facade",
+      "type": "asset",
+      "data": { "assetId": "audit-before-facade", "mediaType": "image" },
+      "title": "Preview audit · Before daylight fix"
+    },
+    {
+      "id": "audit-after-facade",
+      "type": "asset",
+      "data": { "assetId": "audit-after-facade", "mediaType": "image" },
+      "title": "Preview audit · After daylight fix"
     }
   ],
   "edges": [],
