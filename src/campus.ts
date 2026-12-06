@@ -24,7 +24,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { PBRMetallicRoughnessMaterial } from "@babylonjs/core/Materials/PBR/pbrMetallicRoughnessMaterial.js";
-import { approachBeds, rearPlan } from "./data/plan.ts";
+import { approachBeds, commons, rearPlan } from "./data/plan.ts";
 import { academicBack, rearEntrances, rearWalls, distraction, floor, pulses, quests, shop, solids, stairs, type Point } from "./site.ts";
 import { randomFrom } from "./rules.ts";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
@@ -622,19 +622,54 @@ export async function makeCampus(scene: Scene) {
     for(const xx of [-1.15,1.15])block("cafeteria table leg",x+xx,.38,z,.11,.75,.66,recess,"rear");
     for(let i=0;i<6;i++)stool(x+(i%3-1)*.91,z+(i>2?.68:-.68),seating,"rear");
   }
+  // Original student-built pavilion: open approach, deep shade, readable landmark.
+  const {x:cx,z:cz,w:cw,d:cd,posts,seats,desk:checkIn}=commons;
+  const rail=mat("#285753"), deck=mat("#98614a"), oak=mat("#ba8956"), linen=mat("#e6cf96");
+  ground("commons terracotta floor",cx,.011,cz,cw,cd,false).material=deck;
+  for(const x of [cx-cw/2+.18,cx+cw/2-.18])block("commons side inlay",x,.012,cz,.08,.016,cd-.28,linen,"commons");
+  for(const z of [cz-cd/2+.18,cz+cd/2-.18])block("commons end inlay",cx,.012,z,cw-.28,.016,.08,linen,"commons");
+  for(const {x,z} of posts){
+    block("powder-coated steel column",x,1.62,z,.22,3.24,.22,rail,"commons");
+    block("pavilion precast foot",x,.18,z,.24,.36,.24,concrete,"commons");
+  }
+  for(const z of [cz-2.8,cz+2.7])block("perimeter steel beam",cx,3.12,z,cw-.5,.24,.23,rail,"commons");
+  block("standing-seam pavilion roof",cx,3.36,cz,cw,.16,cd,rail,"commons");
+  for(let n=0;n<21;n++){
+    const x=cx+(n-10)*.62;
+    block("roof raised seam",x,3.453,cz,.032,.052,cd-.12,metal,"commons");
+    block("wood soffit fins",x,3.20,cz,.10,.13,cd-.26,oak,"commons");
+  }
+  for(const {x,z} of seats){
+    for(let n=0;n<5;n++)block("commons bench slat",x,.48,z+(n-2)*.085,2.66,.075,.066,oak,"commons");
+    for(const side of [-1,1])block("commons bench support",x+side*1.03,.23,z,.15,.46,.53,rail,"commons");
+    block("commons bench back",x,.71,z+.28,2.63,.20,.085,oak,"commons");
+  }
+  block("check-in counter plinth",checkIn.x,.49,checkIn.z,2.91,.98,.72,rail,"commons");
+  block("check-in counter worktop",checkIn.x,1.015,checkIn.z,3.05,.07,.86,oak,"commons");
+  for(let n=0;n<17;n++)block("check-in timber facing",checkIn.x+(n-8)*.16,.52,checkIn.z-.37,.08,.74,.054,oak,"commons");
+  for(let n=0;n<5;n++)block("registration forms",checkIn.x-.8,1.06+n*.008,checkIn.z,.38,.014,.24,linen,"commons",n*.08);
+  for(const [i,color] of ["#a74f3d","#cc994c","#47776f"].entries()){
+    const x=cx+(i-1)*1.95;
+    for(const side of [-1,1])block("club display hanger",x+side*.73,2.99,55.02,.035,.38,.048,rail,"commons");
+    block("club display panel",x,2.28,55.02,1.84,1.22,.12,mat(color),"commons");
+    for(let n=0;n<3;n++)block("club display stripe",x,2.40-n*.16,54.949,1.32-n*.22,.044,.025,linen,"commons");
+  }
+  block("pavilion sign fascia",cx,3.17,cz-3.19,5.84,.37,.18,rail,"commons");
+  sign("commons identity","STUDENT COMMONS",cx,3.17,cz-3.286,5.75,.32,"#234941","#f7e3a6");
+  sign("commons check-in","CHECK-IN  /  CLUB VOLUNTEERS",checkIn.x,.77,checkIn.z-.409,2.68,.27,"#254a44","#fff0cc");
   hedge(-11,46,6.2,2.7);hedge(1,48,4.75,2.18);hedge(5,43,5.1,1.75);
-  for(const [x,z] of [[-13,42],[-17,52],[-2,53],[13,43],[-28,37],[-29,59],[19,60],[28,59]])tree(x,z,5.4+random()*2);
-  for(const [x,z] of [[-12,49],[3,52],[13,47],[-4,40]]){
+  for(const [x,z] of [[-13,42],[-20.2,54],[-2,53],[13,43],[-28,37],[-29,59],[19,60],[28,59]])tree(x,z,5.4+random()*2);
+  for(const [x,z] of [[3,52],[13,47],[-4,40]]){
     block("garden bench seat",x,.46,z,1.74,.09,.44,wood,"rear");
     block("garden bench back",x,.80,z+.21,1.74,.33,.075,wood,"rear");
     for(const offset of [-.7,.7])block("garden bench frame",x+offset,.22,z,.102,.44,.40,metal,"rear");
   }
-  for(const [x,z] of [[-21,37.3],[22,37.3],[8,53],[-17,52]]){
+  for(const [x,z] of [[-21,37.3],[22,37.3],[8,53],[-19.2,50]]){
     block("court wayfinder post",x,1.06,z,.08,2.12,.08,metal,"rear");
     sign("inner court direction","LIBRARY  /  CAFETERIA",x,1.86,z-.058,2.4,.31,"#334843","#ece1c5");
   }
 
-  for(const [x,z] of [[-16,44],[-12,52],[4,51],[10,45]]){
+  for(const [x,z] of [[-16,44],[-19.5,55],[4,51],[10,45]]){
     const foliage=cylinder("raised planting crock",x,.26,z,.65,.48,.52,red,"rear",12);
     foliage.rotation.y=.18;
     oval("potted groundcover",x,.59,z,.69,.51,.70,green[1],"plant");

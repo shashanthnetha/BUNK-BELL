@@ -1,5 +1,7 @@
 import { cameraSolids, floor, move, segmentHit, type Point, type Point3 } from "./site.ts";
 
+import { tuning } from "./data/tuning.ts";
+
 export const mix = (from:number,to:number,rate:number,dt:number) => from+(to-from)*(1-Math.exp(-rate*dt));
 export const angleDifference=(from:number,to:number)=>Math.atan2(Math.sin(to-from),Math.cos(to-from));
 
@@ -10,7 +12,9 @@ export function drive(
   const dx=(input.x*Math.cos(yaw)+input.z*Math.sin(yaw))*maxSpeed/length;
   const dz=(input.z*Math.cos(yaw)-input.x*Math.sin(yaw))*maxSpeed/length;
   const release=Math.hypot(input.x,input.z)<.025;
-  const response=release?23:17;
+  const {start,stop,turn}=tuning.locomotion;
+  const reversing=velocity.x*dx+velocity.z*dz<0;
+  const response=release||reversing?stop:Math.hypot(velocity.x,velocity.z)<.4?start:turn;
   const x=mix(velocity.x,dx,response,dt);
   const z=mix(velocity.z,dz,response,dt);
   const next=move(position,Math.abs(x)>.022?x*dt:0,Math.abs(z)>.022?z*dt:0);
@@ -18,11 +22,11 @@ export function drive(
   return {position:next,velocity:realized,speed:Math.hypot(realized.x,realized.z)};
 }
 
-export function cameraRig(p:Point,ground:number,heading:number,pitch:number,side:number,crouched:boolean) {
+export function cameraRig(p:Point,ground:number,heading:number,pitch:number,side:number,crouched:boolean,lead=0) {
   const forward={x:Math.sin(heading),z:Math.cos(heading)};
   const across={x:Math.cos(heading),z:-Math.sin(heading)};
   const anchor={x:p.x,y:ground+(crouched?1.04:1.48),z:p.z};
-  const distance=3.72*Math.cos(pitch);
+  const distance=(3.72+lead)*Math.cos(pitch);
   const goal={
     x:anchor.x-forward.x*distance+across.x*side,
     y:Math.max(ground+.53,anchor.y+Math.sin(pitch)*3.72+.43),

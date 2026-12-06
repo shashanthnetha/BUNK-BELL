@@ -1,5 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene.js";
 import { person } from "./student.ts";
+import { commons } from "./data/plan.ts";
 import { distance, floor, lunchRoutes, move, point, quests, routes, zone, type Point } from "./site.ts";
 import { findPath } from "./navigation.ts";
 import { freshMemory, perceive, type Stimulus } from "./stealth.ts";
@@ -48,7 +49,7 @@ export function population(scene:Scene,seed:number) {
     return n;
   });
   const crowd=Array.from({length:14},(_,i)=>{
-    const p=i<7 ? point(-13+i*4.2,-2.3+(i%3)*1.1+random()*3.0) : classPlaces[i%classPlaces.length];
+    const p=i===11||i===13 ? commons.gathering[i===11?0:1] : i<7 ? point(-13+i*4.2,-2.3+(i%3)*1.1+random()*3.0) : classPlaces[i%classPlaces.length];
     const n=agent(scene,"student "+i,p,i+1,false);
     n.routeIndex=Math.floor(random()*7);
     n.wait=.75+random()*6;
@@ -66,7 +67,8 @@ export function population(scene:Scene,seed:number) {
       const index=(i+Math.floor(time/17)+Math.floor(crowdPeriod/60))%(lunch?lunchPlaces.length:classPlaces.length);
       const list=lunch?lunchPlaces:classPlaces;
       const rear=rearLunch[(i+Math.floor(time/24))%rearLunch.length];
-      const goal=lunch&&i%2===0?rear:!lunch && i%5===0 ? [point(-15,13), point(13,17), point(12,-5), point(-14,-1)][(i+Math.floor(time/13))%4] : list[index];
+      const atCommons=i===11||i===13||(lunch&&i===9);
+      const goal=atCommons?commons.gathering[i===11?0:i===13?1:2]:lunch&&i%2===0?rear:!lunch && i%5===0 ? [point(-15,13), point(13,17), point(12,-5), point(-14,-1)][(i+Math.floor(time/13))%4] : list[index];
       if (time>npc.wait || lunch) walk(npc,goal,dt,time,lunch?2.3:1.68);
       const neighbor=crowd.find(other=>other!==npc&&distance(other.p,npc.p)<2.35);
       if(npc.speed<.1&&neighbor)npc.heading=Math.atan2(neighbor.p.x-npc.p.x,neighbor.p.z-npc.p.z);

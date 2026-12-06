@@ -27,3 +27,7 @@ Pulse starts with stock, generates every 45 seconds to capacity 3, empties into 
 ## Integrated art and verification
 
 The board pairs the campus HUD concept with real runtime captures. The original façade kit, paving, vegetation, student figures, library and canteen props, and court furniture are authored 3D geometry. A dedicated GLB ships the two Pulse pedestals. The Web Audio cues and timed programmatic animations accompany interaction. See the repository’s campus evidence and known issues for confidence and scope.
+
+## Student Commons showcase
+
+The board's matched captures show the original rear garden and the playable fictional pavilion. It connects the academic ramps to the library and cafeteria. Original production columns, slats, roof, timber counter and signs live in the campus renderer, not in the screenshots. Finish an odd job to unlock the check-in: lose up to 8 Heat in class or 14 at lunch, once between bells and only out of active attention. This does not erase DC memory. The overhead and field map are for relative layout approval; the bounds have not been enlarged.

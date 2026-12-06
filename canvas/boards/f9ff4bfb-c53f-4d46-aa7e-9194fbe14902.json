@@ -193,6 +193,9 @@
     {
       "id": "p2-map-source",
       "type": "file",
+      "data": {
+        "path": "docs/campus-plan.svg"
+      },
       "title": "Phase 2 · Campus footprint diagram",
       "description": "Original plan from runtime footprints and OSM orientation."
     },
@@ -210,7 +213,12 @@
     },
     {"id":"map-pass-before","type":"asset","title":"Campus map pass · Before","data":{"assetId":"map-pass-before","mediaType":"image"}},
     {"id":"map-pass-after","type":"asset","title":"Campus map pass · Landscaped approach","data":{"assetId":"map-pass-after","mediaType":"image"}},
-    {"id":"map-pass-atlas","type":"asset","title":"Campus map pass · Full-size map","data":{"assetId":"map-pass-atlas","mediaType":"image"}}
+    {"id":"map-pass-atlas","type":"asset","title":"Campus map pass · Full-size map","data":{"assetId":"map-pass-atlas","mediaType":"image"}},
+    {"id":"commons-before","type":"asset","title":"Commons · Before the pavilion","data":{"assetId":"commons-before","mediaType":"image"}},
+    {"id":"commons-after","type":"asset","title":"Commons · Matched after capture","data":{"assetId":"commons-after","mediaType":"image"}},
+    {"id":"commons-check-in","type":"asset","title":"Commons · Check-in gameplay","data":{"assetId":"commons-check-in","mediaType":"image"}},
+    {"id":"commons-overhead","type":"asset","title":"Commons · In-engine overhead for layout review","data":{"assetId":"commons-overhead","mediaType":"image"}},
+    {"id":"commons-atlas","type":"asset","title":"Commons · Layout review map","data":{"assetId":"commons-atlas","mediaType":"image"}}
   ],
   "edges": [],
   "id": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902"

@@ -12,7 +12,7 @@ import { person, prepareStudents } from "./student.ts";
 import { soundscape } from "./audio.ts";
 import { defaults, keyName, settings, settingsKey, type Action, type Settings } from "./settings.ts";
 import { distance, distraction, floor, spawn, zone } from "./site.ts";
-import { buy, clock, collect, confront, createRun, effectOn, loadRun, nextBell, phase, runKey, tickRun, useItem, workQuest, type Pace, type Run } from "./rules.ts";
+import { buy, checkIn, clock, collect, confront, createRun, effectOn, loadRun, nextBell, phase, runKey, tickRun, useItem, workQuest, type Pace, type Run } from "./rules.ts";
 import { views } from "./data/views.ts";
 import { tuning, type Item } from "./data/tuning.ts";
 import { doneScreen, itemName, jobsScreen, mountUI, nearby, pauseScreen, settingsScreen, shopScreen, startScreen, type Panel } from "./ui.ts";
@@ -180,14 +180,20 @@ async function boot() {
   }
   function interact() {
     if(ui.panel) return;
-    const target=nearby(run);
+    const target=nearby(run,danger);
     if(!target) return;
+    if(target.type==="commons"){
+      const result=checkIn(run,danger);
+      if(result.cooled){runner.interact();audio.cue("reward");save();}
+      if(result.message)ui.tell(result.message,6);
+      return;
+    }
     runner.interact();
     if(target.type==="shop"){panel("shop");return;}
     if(target.type==="distraction"){toss();return;}
     if(target.type==="job"){
       const message=workQuest(run,target.index);
-      if(message){audio.cue("reward");ui.tell(message,7);save();}
+      if(message){audio.cue("reward");ui.tell(run.quest[target.index]===3&&run.cred===tuning.commons.cred?`${message}. Student Commons check-in unlocked.`:message,7);save();}
     } else {
       const award=collect(run,target.index);
       if(award){audio.cue("reward");ui.tell(`Campus Pulse · +${award} coins`);save();}
@@ -316,7 +322,9 @@ async function boot() {
     orbitPitch=mix(orbitPitch,pitch,rate,dt);
     cameraGround=mix(cameraGround,height,options.reducedMotion?28:13,dt);
     shoulderOffset=mix(shoulderOffset,desiredSide,9,dt);
-    const {anchor,goal,target}=cameraRig(p,cameraGround,orbitYaw,orbitPitch,shoulderOffset,crouched);
+    const speed=Math.hypot(velocity.x,velocity.z);
+    const lead=options.reducedMotion?0:tuning.locomotion.cameraLead*Math.min(1,speed/tuning.sprint);
+    const {anchor,goal,target}=cameraRig(p,cameraGround,orbitYaw,orbitPitch,shoulderOffset,crouched,lead);
     const clear=cameraSafe(anchor,goal);
     const restricted=distance(goal,clear)>.04;
     if(!readyCamera||restricted)cameraPosition.set(clear.x,clear.y,clear.z);
@@ -345,7 +353,7 @@ async function boot() {
     const p=motion.position;
     const movingSpeed=motion.speed;
     const moved=movingSpeed*dt;
-    const dir=movingSpeed>.14?Math.atan2(velocity.x,velocity.z):runner.root.rotation.y;
+    const dir=movingSpeed>.14?Math.atan2(velocity.x,velocity.z):crouched?yaw:runner.root.rotation.y;
     let bell=tickRun(run,dt,p,moved).includes("BELL");
     run.heading=yaw;
     if(movingSpeed>.25 && run.elapsed>=nextFoot){

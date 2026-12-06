@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { Run } from "../../src/rules.ts";
+import { createRun, type Run } from "../../src/rules.ts";
 
 type Snapshot={ready:boolean;panel:string|null; run:Run; danger:number; crowdNear:number; crowdAtCanteen:number; pulseModels:number; backend:string; fps:number; worstFrameMs:number; activeFaces:number; agents:{p:{x:number;z:number};state:string}[]};
 type Bridge={snapshot():Snapshot;step(ms:number):Snapshot};
@@ -294,4 +294,33 @@ test("renders the forecourt and blue glazing with the default renderer",async({p
   expect(lighting.paving.every(channel=>channel>65)).toBe(true);
   expect(lighting.glass[2]).toBeGreaterThan(66);
   expect(lighting.glass[2]-lighting.glass[0]).toBeGreaterThan(16);
+});
+
+test("walks from the rear ramp into the Commons, checks in, and preserves the bell limit",async({page})=>{
+  const run=createRun(13571,"express");
+  run.quest[1]=3;run.cred=10;run.heat=35;
+  run.player={x:-21,z:32.2};run.lastAnchor={...run.player};
+  await page.goto("/?playtest&manual&renderer=webgl");
+  await page.evaluate(state=>localStorage.setItem("bunk-bell.run.v1.test",JSON.stringify(state)),run);
+  await page.reload();
+  await page.getByRole("button",{name:/Continue shift/}).click();
+  await walkAxis(page,"z",50.4);
+  await walkAxis(page,"x",-11.8);
+  await walkAxis(page,"z",51.7);
+  await expect(page.getByRole("button",{name:/Check in at Commons/})).toBeVisible();
+  const before=await get(page);
+  await page.keyboard.press("e");
+  const after=await get(page);
+  expect(after.run.heat).toBeCloseTo(before.run.heat-8,4);
+  expect(after.run.quest[1]).toBe(3);
+  await tick(page,250);
+  await expect(page.locator("#heat")).toContainText("HEAT 26");
+  await capture(page,"check-in");
+  await page.reload();
+  await page.getByRole("button",{name:/Continue shift/}).click();
+  await tick(page,200);
+  await expect(page.getByRole("button",{name:/Available after the next bell/})).toBeVisible();
+  await page.keyboard.press("e");
+  expect((await get(page)).run.commonsWindow).toBe(after.run.commonsWindow);
+  expect((await get(page)).run.heat).toBeGreaterThan(after.run.heat-1);
 });

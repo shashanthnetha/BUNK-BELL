@@ -1,13 +1,13 @@
-import { items, type Item } from "./data/tuning.ts";
-import { clock, effectOn, multiplier, nextBell, phase, questPosition, scored, type Run } from "./rules.ts";
+import { items, tuning, type Item } from "./data/tuning.ts";
+import { clock, commonsStatus, effectOn, multiplier, nextBell, phase, questPosition, scored, type Run } from "./rules.ts";
 import { approachBeds, campusMap } from "./data/plan.ts";
-import { diningShop, limit, distance, distraction, pulses, quests, shop, zone, type Point } from "./site.ts";
+import { commonsCheckIn, diningShop, limit, distance, distraction, pulses, quests, shop, zone, type Point } from "./site.ts";
 import { keyName, labels, type Action, type Settings } from "./settings.ts";
 
 export type Panel="start"|"pause"|"settings"|"jobs"|"shop"|"map"|"done"|null;
-export type Target={name:string; type:"job"|"pulse"|"shop"|"distraction"; index:number; distance:number};
+export type Target={name:string; type:"job"|"pulse"|"shop"|"distraction"|"commons"; index:number; distance:number};
 
-export function nearby(run:Run):Target|null {
+export function nearby(run:Run,awareness=0):Target|null {
   const targets:Target[]=[];
   for(const [index,q] of quests.entries()) {
     const p=questPosition(run,index);
@@ -17,6 +17,8 @@ export function nearby(run:Run):Target|null {
   targets.push({name:"Browse chai kiosk",type:"shop",index:0,distance:distance(run.player,shop)});
   targets.push({name:"Browse cafeteria counter",type:"shop",index:0,distance:distance(run.player,diningShop)});
   targets.push({name:"Tap loose tin · distraction",type:"distraction",index:0,distance:distance(run.player,distraction)});
+  const checkInDistance=distance(run.player,commonsCheckIn);
+  if(checkInDistance<=tuning.commons.range)targets.push({name:commonsStatus(run,awareness).label,type:"commons",index:0,distance:checkInDistance});
   return targets.filter(t=>t.distance<=2.5).sort((a,b)=>a.distance-b.distance)[0]??null;
 }
 
@@ -107,9 +109,13 @@ export function mountUI(root:HTMLElement) {
     select("aware-number").textContent=String(Math.floor(danger));
     select<HTMLProgressElement>("aware-meter").value=danger;
     const active=run.quest.findIndex(p=>p===1||p===2);
+    const target=nearby(run,danger);
     select("objective").textContent=active>=0 ? `${quests[active].title} · ${run.quest[active]===1?"Find":"Deliver"} ${quests[active].prop}`
-      : run.elapsed<22 ? "Meet the event crew near the approach." : current==="Lunch" && nearCrowd>=2 ? "Blending with the lunch crowd" : run.quest.every(q=>q===3) ? "All jobs complete" : "";
-    const target=nearby(run);
+      : target?.type==="commons" ? "Student Commons · Club volunteers"
+      : run.cred>=tuning.commons.cred && run.heat>=1 && commonsStatus(run,danger).available ? "Student Commons: check in to lower Heat."
+      : run.elapsed<22 && run.cred===0 ? "Meet the event crew near the approach."
+      : current==="Lunch" && nearCrowd>=2 ? "Blending with the lunch crowd"
+      : run.quest.every(q=>q===3) ? "All jobs complete" : "";
     select("prompt").hidden=!target;
     select("prompt").textContent=target?`[${keyName(settings.keys.interact)}]  ${target.name}`:"";
     const held=items.find(item=>item.id===run.inventory[0]);

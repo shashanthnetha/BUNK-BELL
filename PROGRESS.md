@@ -34,3 +34,9 @@ Final verification passed 15 unit and simulation tests, five browser tests, prod
 - Reworked the existing map control into a full-size campus plan. Kept the minimap as a shortcut. The larger map uses the playable geometry and current run state, with a scrollable player-centered view on narrow screens. Added two matching 3D/collision/map planting beds to break up the approach. Campus boundary, mechanics, saves and runtime are unchanged.
 - Revisited Escape DC, CMRCET report photography and the campus diagram. [Ranked audit and capture pairs](docs/MAP_QUALITY_AUDIT.md) distinguish readability improvements from unresolved architectural, character and gameplay issues.
 - Verified 15 unit/simulation checks, all seven browser cases, build and packaging. The M3 WebGPU profile sampled 60 FPS at 1080p Medium; the active geometry budget is still exceeded.
+
+## Commons showcase
+
+- Added a fictional Student Commons connected to both rear ramps, the reading room and the cafeteria. Completed jobs now unlock a bell-limited social way to lower Heat, and the existing crowds include a scheduled Commons group. Saves and timetable remain compatible; improved follow camera and speed-to-gait playback use the existing skinned rigs.
+- The [layout and engine review](docs/COMMONS_MILESTONE.md) pairs evidence, authored geometry and real captures. The build stays in Babylon; the existing walkable boundary is unchanged. `rebirth-recovery` retains `49d699d`.
+- Passed 18 unit/simulation cases, eight browser cases, build and release validation. M3 WebGPU sampled 60 FPS at 1080p Medium; the desk view is below the geometry budget but courtyard class/lunch are not. Next: approve the relative plan before expansion, then prioritize hero movement/wardrobe and draw/triangle reduction.

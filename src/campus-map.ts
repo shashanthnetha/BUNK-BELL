@@ -1,4 +1,4 @@
-import { campusMap, campusNorth, approachBeds } from "./data/plan.ts";
+import { campusMap, campusNorth, approachBeds, commons } from "./data/plan.ts";
 import { distance, limit, pulses, quests, rearEntrances, type Point } from "./site.ts";
 import { effectOn, questPosition, type Run } from "./rules.ts";
 import { keyName } from "./settings.ts";
@@ -24,9 +24,10 @@ const mapBase=`<defs><pattern id="plan-grid" width="45" height="45" patternUnits
   ${rect({x:0,z:16.4,w:61,d:4},colors.path)}
   ${rect({x:-23,z:4,w:15,d:17},colors.path)}
   ${rect({x:21,z:12,w:17,d:6},colors.path)}
-  ${campusMap.map(p=>rect(p,colors[p.kind],'stroke="#5d7060" stroke-width="1.5"')).join("")}
+  ${campusMap.filter(p=>p.name!=="COMMONS").map(p=>rect(p,colors[p.kind],'stroke="#5d7060" stroke-width="1.5"')).join("")}
   ${roofDetail}
   ${rect({x:-7,z:50,w:33,d:2.6},colors.path)}
+  ${rect(commons,colors.social,'stroke="#5d7060" stroke-width="1.5"')}
   ${rect({...court,w:court.w-1.5,d:court.d-2},"none",'stroke="#f7eed4" stroke-width="2"')}
   ${rect({...court,d:.12},"#f7eed4")}
   ${[...approachBeds,{x:-7.5,z:4.9,w:7.8,d:3.4},{x:7.5,z:4.9,w:7.8,d:3.4},{x:0,z:12.5,w:9.3,d:5},{x:-11,z:46,w:6.2,d:2.7},{x:1,z:48,w:4.75,d:2.18},{x:5,z:43,w:5.1,d:1.75}].map(p=>{const {x,y}=mapPoint(p);return `<ellipse cx="${x}" cy="${y}" rx="${p.d*4.5}" ry="${p.w*4.5}" fill="#718a60" stroke="#ae725b" stroke-width="3"/>`;}).join("")}
@@ -37,7 +38,8 @@ const mapBase=`<defs><pattern id="plan-grid" width="45" height="45" patternUnits
   ${label({x:9.8,z:29},"block","landmark roof-label minor")}
   ${label({x:8,z:59},"Library","landmark roof-label")}
   ${label({x:22,z:48},"Cafeteria","landmark roof-label")}
-  ${label({x:-9,z:54},"Inner court")}
+  ${label({x:-10,z:52.3},"Commons","landmark roof-label minor")}
+  ${label({x:-8,z:41.4},"Inner court","landmark minor")}
   ${label({x:22,z:1.7},"Sports court")}
   ${label({x:-25,z:7.4},"Chai kiosk","landmark roof-label")}
   ${label({x:5,z:-5},"Main approach")}

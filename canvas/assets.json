@@ -137,6 +137,11 @@
     },
     "map-pass-before": {"name":"Before map readability pass","path":"docs/screenshots/map-audit/before.png"},
     "map-pass-after": {"name":"After map readability pass","path":"docs/screenshots/map-audit/main-facade.png"},
-    "map-pass-atlas": {"name":"Full-size campus map","path":"docs/screenshots/map-audit/campus-map.png"}
+    "map-pass-atlas": {"name":"Full-size campus map","path":"docs/screenshots/map-audit/campus-map.png"},
+    "commons-before": {"name":"Commons · Before the pavilion","path":"docs/screenshots/commons/before.png"},
+    "commons-after": {"name":"Commons · Matched after capture","path":"docs/screenshots/commons/after.png"},
+    "commons-check-in": {"name":"Commons · Check-in gameplay","path":"docs/screenshots/commons/check-in.png"},
+    "commons-overhead": {"name":"Commons · In-engine overhead","path":"docs/screenshots/commons/overhead.png"},
+    "commons-atlas": {"name":"Commons · Layout review map","path":"docs/screenshots/commons/campus-map.png"}
   }
 }

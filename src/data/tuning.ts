@@ -3,6 +3,8 @@ export const tuning = {
   vision: { primary: 85, peripheral: 140, outdoor: 20, indoor: 13, closeGain: 18, gain: 11, peripheralGain: 0.35, grace: 1.2, decay: 8 },
   hearing: { walk: 2.5, run: 8, sprint: 13, crouch: 0.65, distraction: 10 },
   pulse: { interval: 45, capacity: 3, dormancy: 90 },
+  commons: { range:2.1, cred:10, breakHeat:8, lunchHeat:14, awarenessLimit:22 },
+  locomotion: { start:13, stop:23, turn:10, cameraLead:.24 },
   idleAfter: 24, baseScore: 2, confrontationHeat: 35, lostWindowFraction: 0.25
 };
 

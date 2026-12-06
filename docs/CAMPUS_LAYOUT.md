@@ -24,9 +24,12 @@ flowchart LR
   G --- L["Library"]
   G --- C["Cafeteria"]
   G --- R["Academic return wing"]
+  G --- S["Student Commons (fictional)"]
   P --- K["Forecourt chai kiosk"]
 ```
 
 Axes are tied to the open vector's orientation. Local +X runs roughly NNW, local +Z follows campus inward about WSW. The map's north arrow is rotated, and the 3D orthographic survey view preserves local axes so screenshots can be compared over time. This phase fixes the first build's isolated front slab and generic empty rear edge. The surveyed footprint depth, building names, rear corridors, final positions of sports courts, and exact relationship between library and cafeteria are still open.
 
 See the [original footprint diagram](campus-plan.svg), [real orthographic capture](screenshots/phase-2/overview.png) and [derived open vector extract](../reference/campus/phase-2-osm.json). The diagram, minimap, and expanded M-key map read the runtime plan. The expanded map distinguishes the public entry, front steps and two rear passages, and uses the same local coordinates as the two added forecourt planters, their colliders, and the live markers. It does not include off-campus locations beyond the playable plan. The diagram places approximate north upward and the runtime overhead camera preserves local axes. The open-map features are attributed to © OpenStreetMap contributors under ODbL.
+
+For the current proposed layout, compare the [live overhead](screenshots/commons/overhead.png) and [atlas](screenshots/commons/campus-map.png). The fictional Commons fits on the garden cross lane and does not extend the footprint. The [reference-to-geometry comparison](COMMONS_MILESTONE.md) identifies the decisions awaiting approval; the SVG remains the historical Phase 2 diagram.

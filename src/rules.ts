@@ -1,6 +1,6 @@
 import config from "./data/schedule.json" with { type:"json" };
 import { items, tuning, type Item } from "./data/tuning.ts";
-import { distance, open, point, pulses, quests, recovery, spawn, zone, type Point } from "./site.ts";
+import { commonsCheckIn, distance, pulses, quests, recovery, restorePosition, spawn, zone, type Point } from "./site.ts";
 
 export type Pace = "standard" | "express";
 export type Phase = "Class" | "Lunch" | "Done";
@@ -10,6 +10,7 @@ export interface Run {
   player:Point; heading:number; score:number; windowScore:number; coins:number; cred:number;
   heat:number; catches:number; graceUntil:number; visited:string[];
   quest:number[]; nodes:Pulse[]; inventory:Item[]; effect:{id:Item; expires:number}|null;
+  commonsWindow?:number;
   lastAnchor:Point; lastActive:number; lastDistraction:number; distance:number; windows:number; bestHeat:number;
 }
 export const runKey="bunk-bell.run.v1";
@@ -108,6 +109,26 @@ export function workQuest(run:Run,index:number) {
   return `${quest.title} complete · +${quest.reward} coins · +10 Cred`;
 }
 
+export function commonsStatus(run:Run,awareness=0) {
+  if (phase(run.minute)==="Done") return {label:"Commons is closed",available:false};
+  if (run.cred<tuning.commons.cred) return {label:"Commons · Finish a campus job first",available:false};
+  if (awareness>=tuning.commons.awarenessLimit) return {label:"Commons · Lose attention first",available:false};
+  if (run.commonsWindow===nextBell(run.minute)) return {label:"Commons · Available after the next bell",available:false};
+  if (run.heat<1) return {label:"Commons · No Heat to clear",available:false};
+  const amount=phase(run.minute)==="Lunch"?tuning.commons.lunchHeat:tuning.commons.breakHeat;
+  return {label:`Check in at Commons · up to −${amount} Heat`,available:true,amount};
+}
+
+export function checkIn(run:Run,awareness:number) {
+  if (distance(run.player,commonsCheckIn)>tuning.commons.range) return {message:"",cooled:false};
+  const status=commonsStatus(run,awareness);
+  if (!status.available || status.amount===undefined) return {message:status.label,cooled:false};
+  const amount=Math.min(run.heat,status.amount);
+  run.heat-=amount;
+  run.commonsWindow=nextBell(run.minute);
+  return {message:`Student Commons · −${amount.toFixed(1).replace(/\.0$/, "")} Heat. Next check-in after the bell.`,cooled:true};
+}
+
 export function roleAt(run:Run) {
   const roles=quests.filter((_,index)=>run.quest[index]===2);
   return roles.find(q=>(q.valid as readonly string[]).includes(zone(run.player)));
@@ -164,7 +185,7 @@ export function confront(run:Run) {
 }
 
 const finite = (n:unknown) => typeof n==="number" && Number.isFinite(n);
-const vector = (v:Point) => v && finite(v.x) && finite(v.z) && open(v);
+const vector = (v:Point) => v && finite(v.x) && finite(v.z);
 const itemId = (id:unknown) => items.some(item=>item.id===id);
 export function loadRun(raw:string|null):Run|null {
   try {
@@ -177,8 +198,10 @@ export function loadRun(raw:string|null):Run|null {
     if (!Array.isArray(r.quest) || r.quest.length!==quests.length || r.quest.some(q=>![0,1,2,3].includes(q))) return null;
     if (!Array.isArray(r.nodes) || r.nodes.length!==pulses.length || r.nodes.some(n=>!n || !finite(n.stock) || !finite(n.next) || n.stock<0 || n.stock>3 || n.next<r.elapsed)) return null;
     if (!Array.isArray(r.visited) || !r.visited.every(z=>typeof z==="string") || !Array.isArray(r.inventory) || r.inventory.length>4 || !r.inventory.every(itemId)) return null;
+    if (r.commonsWindow!==undefined && (!finite(r.commonsWindow) || !boundaries.some(([minute])=>minute===r.commonsWindow))) return null;
     if (r.effect && (!itemId(r.effect.id) || !finite(r.effect.expires))) return null;
-    return {...r,player:point(r.player.x,r.player.z)};
+    const player=restorePosition(r.player),lastAnchor=restorePosition(r.lastAnchor);
+    return player&&lastAnchor?{...r,player,lastAnchor}:null;
   } catch { return null; }
 }
 

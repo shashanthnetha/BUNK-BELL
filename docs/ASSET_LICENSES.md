@@ -25,3 +25,7 @@ The canvas-only HUD concept was generated with Codex Image on 2026-12-05. Its la
 | OSM Phase 2 extract | © OpenStreetMap contributors, ODbL. Selected ways and coordinates only, derived from a single bounded public API extract. | [Research extract](../reference/campus/phase-2-osm.json). The published game uses authored, compressed footprints. |
 
 The double-slash favicon is original project artwork.
+
+## Commons showcase
+
+Pavilion, desk, benches, fascia, signs and club displays are original project geometry and generated-in-engine lettering in [campus.ts](../src/campus.ts). Reused the shipped materials and original student rigs above. No third-party media, real staff likeness, or reference image was imported in this milestone. [Gameplay evidence](screenshots/commons/after.png) was captured from the project's own runtime.

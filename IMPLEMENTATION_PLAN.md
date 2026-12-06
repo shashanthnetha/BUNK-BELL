@@ -15,3 +15,7 @@
 2. Refine rear wall bay rhythm, window returns, exterior foliage and classroom/library furniture. Expand character clothing and posture variation.
 3. Run a student playtest to check orientation, objective readability and whether stealth offers multiple interesting routes before adding more campus sectors.
 4. Reprofile the full cafeteria route, cold shader initialization and low-end browser presets before public release.
+
+## Commons decision gate
+
+The [Commons review](docs/COMMONS_MILESTONE.md) is the proposed layout checkpoint. Keep Babylon and the existing target. Confirm the overhead layout and one next public loop first. Prototype that loop without final detail, validate both routes and camera, and finish one campus-dressed hero and local performance targets before scaling content or semester-wide systems.

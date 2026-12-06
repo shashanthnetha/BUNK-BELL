@@ -1,4 +1,4 @@
-import { approachBeds, rearPlan } from "./data/plan.ts";
+import { approachBeds, commons, rearPlan } from "./data/plan.ts";
 export type Point = { x: number; z: number };
 export type Point3 = Point & { y: number };
 export type Bounds = { x: number; z: number; w: number; d: number; low: number; high: number };
@@ -23,7 +23,12 @@ export const rearWalls = [
   box(17.9,46,2.9,.8,.77),box(23.6,46,3,.8,.77),box(17.9,48.7,2.9,.8,.77),
   box(-11,46,6,2.5,1.1),box(1,48,4.6,2,1.05),box(5,43,5,1.6,.96)
 ];
-export const solids: Bounds[] = [
+const commonsSolids = [
+  ...commons.posts.map(p=>box(p.x,p.z,.24,.24,3.22)),
+  ...commons.seats.map(p=>box(p.x,p.z,2.7,.66,.81)),
+  box(commons.desk.x,commons.desk.z,commons.desk.w,commons.desk.d,1.05)
+];
+const baseSolids: Bounds[] = [
   box(-18, 24, 19, 0.55), box(18, 24, 19, 0.55),
   box(-27.7, 29, 0.5, 10.6), box(27.7, 29, 0.5, 10.6),
   academicBack[1], box(-8.4, 28.1, 4.2, 0.42),
@@ -42,7 +47,9 @@ export const solids: Bounds[] = [
   academicBack[0],academicBack[2],...rearWalls,
   ...approachBeds.map(p=>box(p.x,p.z,p.w,p.d,1.03))
 ];
-const cameraCeilings = [box(0, 27.8, 55, 11.5, 3.9, 3.48), box(0, 21.35, 8.3, 4.7, 3.94, 3.6), box(-25, 7.4, 12, 8, 4.36, 4.03),box(8,59,17,9,4.12,3.76),box(22,48,14,12,4.45,4.15)];
+export const solids=[...baseSolids,...commonsSolids];
+export const commonsCheckIn=point(commons.desk.x,commons.desk.z-1.2);
+const cameraCeilings = [box(commons.x,commons.z,commons.w,commons.d,3.56,3.15),box(0, 27.8, 55, 11.5, 3.9, 3.48), box(0, 21.35, 8.3, 4.7, 3.94, 3.6), box(-25, 7.4, 12, 8, 4.36, 4.03),box(8,59,17,9,4.12,3.76),box(22,48,14,12,4.45,4.15)];
 export const cameraSolids = [...solids, ...cameraCeilings];
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -56,10 +63,23 @@ export function floor(p: Point) {
   }
   return p.z >= 22.2 && p.z < 33.9 && Math.abs(p.x) < 27.8 ? stairs.height : 0;
 }
-export function open(p: Point, radius = 0.33) {
+function openAgainst(p:Point,radius:number,bounds:readonly Bounds[]) {
   return p.x > limit.west + radius && p.x < limit.east - radius &&
     p.z > limit.south + radius && p.z < limit.north - radius &&
-    !solids.some(b => Math.abs(p.x-b.x) < b.w/2+radius && Math.abs(p.z-b.z) < b.d/2+radius);
+    !bounds.some(b => Math.abs(p.x-b.x) < b.w/2+radius && Math.abs(p.z-b.z) < b.d/2+radius);
+}
+export function open(p:Point,radius=.33) { return openAgainst(p,radius,solids); }
+// A pre-pavilion save can intersect new furniture. Keep the run and move only
+// that position; still reject coordinates that were invalid on the old campus.
+export function restorePosition(p:Point) {
+  if(open(p))return p;
+  if(!openAgainst(p,.33,baseSolids))return null;
+  for(let r=.25;r<=3;r+=.25)for(let i=0;i<16;i++){
+    const a=i*Math.PI/8;
+    const q=point(p.x+r*Math.cos(a),p.z+r*Math.sin(a));
+    if(open(q))return q;
+  }
+  return null;
 }
 export function move(p: Point, dx: number, dz: number, radius = 0.33): Point {
   const stepX = { x: p.x + dx, z: p.z };

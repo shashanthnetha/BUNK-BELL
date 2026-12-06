@@ -25,3 +25,15 @@ Apple M3 MacBook Air, Chrome WebGL2, 1920×1080 viewport, Medium preset. Each ro
 | Lunch | 60.0 | 16.8 ms | 16.8 ms | 258 | 738,960 | 9 |
 
 The frame-rate target passed in both scenarios. Submissions exceeded the Medium budget by 8–10 and active triangles exceeded it by 38,960–48,298. These are opening courtyard samples with the 3D scene and running simulation active. They do not measure peak load along every route, high/low settings, or cold shader setup. Low disables dynamic shadows and renders at a reduced internal resolution. High uses the denser display scaling and higher-quality shadow filtering. The debug overlay in development is available with `?perf`.
+
+## Student Commons checkpoint
+
+Apple M3 MacBook Air (16 GB), installed Chrome WebGPU, Medium, 1920×1080. 180 live animation-frame intervals after warm-up per sample. Seeded time advance for lunch, seed-save position for the desk sample. Draw/triangle counts are single end-of-sample renderer counters, not route peaks.
+
+| Scene | FPS | p95 | Max | Draws | Active triangles |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Opening class | 60.0 | 16.8 ms | 16.8 ms | 271 | 763,644 |
+| Opening view at lunch | 60.0 | 16.7 ms | 16.8 ms | 269 | 754,306 |
+| Commons check-in desk during class | 60.0 | 16.7 ms | 16.8 ms | 140 | 574,568 |
+
+Desk sample is below Medium draw/triangle targets; opening views are 19–21 draws and 54–64k triangles over. The pavilion uses existing campus batching but increases the opening submission count relative to the previous WebGPU audit. Profile distance-based character detail, shadow-caster cost and static sector visibility before adding a sector. This does not establish mobile, worst-route, thermal or cold-start performance.

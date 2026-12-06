@@ -75,6 +75,7 @@ export function person(scene:Scene,name:string,variant:number,dc=false) {
   let height=0;
   let interaction=0;
   let activeClip="idle";
+  let gaitSpeed=0;
   function play(next:AnimationGroup,loop:boolean) {
     if(!next.isStarted)next.start(loop,1,next.from,next.to);
   }
@@ -86,14 +87,20 @@ export function person(scene:Scene,name:string,variant:number,dc=false) {
     const angle=angleDifference(root.rotation.y,heading);
     root.rotation.y=initial?heading:root.rotation.y+angle*(1-Math.exp(-(speed>.35?15:10)*dt));
     if(interaction>0)interaction-=dt;
-    let next=speed<.22?"idle":speed<2.75?"walk":speed<4.65?"jog":"sprint";
-    if(crouch)next=speed<.22?"crouch-idle":"crouch";
+    // Filter the animation signal, not the collision speed, so grazing a wall
+    // or taking a stair doesn't restart locomotion clips on alternating frames.
+    gaitSpeed=initial?speed:mix(gaitSpeed,speed,speed<gaitSpeed?23:16,dt);
+    const fast=activeClip==="sprint"?4.49:4.72;
+    const jog=activeClip==="jog"||activeClip==="sprint"?2.52:2.78;
+    const idle=activeClip==="idle"?.27:.18;
+    let next=gaitSpeed<idle?"idle":gaitSpeed<jog?"walk":gaitSpeed<fast?"jog":"sprint";
+    if(crouch)next=gaitSpeed<.22?"crouch-idle":"crouch";
     else if(interaction>0&&speed<.85)next="interact";
     else if(speed<.4&&Math.abs(angle)>.6)next="turn";
     else if(gesture>.05&&speed<.3)next="chat";
     if(!showDetail && next==="chat")next="idle";
     activeClip=next;
-    const cadence=next==="walk"?Math.max(.53,speed/2.35):next==="jog"?speed/3.85:next==="sprint"?speed/5.54:1;
+    const cadence=next==="walk"?Math.max(.48,gaitSpeed/2.35):next==="jog"?gaitSpeed/3.85:next==="sprint"?gaitSpeed/5.54:next==="crouch"?Math.max(.48,gaitSpeed/1.58):1;
     for(const [id,state] of clips){
       const desired=id===next?1:0;
       state.weight=initial?desired:mix(state.weight,desired,13.5,dt);

@@ -23,3 +23,9 @@ See [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for milestone order and [PL
 - The skill floor for discovery, long-run difficulty, repeat play and campus recognition still need independent CMRCET student sessions. Data from the animated crowd and profile capture covers the seeded QA route only. Physical touch and controller testing remain open.
 - Music, recorded canteen ambience and human listening QA remain open. The current ambience, footsteps and bells are synthesized.
 - The Phase 2 build reports a 1.74 MB minified primary JavaScript chunk (460 KB gzipped). Cold startup, additional hardware presets and peak load along the full route still need profiling.
+
+## Commons checkpoint
+
+- Relatively placed rear wings and the fictional commons are not a CMRCET survey. Await annotated layout approval and authorized measurements before extending the ground footprint. Atlas is a shared-footprint schematic, not a generated geometry raster.
+- Player and crowd are skinned but still lack sufficient wardrobe silhouettes, planted-foot IK, varied idle activities and conversation behavior. The existing clips and contacts are not a finished movement benchmark.
+- Class/lunch opening views are still over geometry and draw-call budgets. Device, full-length balance, accessibility and independent student QA remain open. The Vite large-chunk warning remains.
