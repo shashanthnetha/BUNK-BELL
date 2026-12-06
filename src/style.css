@@ -132,8 +132,18 @@ h2{font-size:clamp(1.76rem,3vw,2.37rem);letter-spacing:-.055em}
 #sheet .atlas-head .eyebrow{margin:0 0 .28rem}
 .atlas-head h2{margin:0;font-size:clamp(1.35rem,2.5vw,2.2rem);letter-spacing:-.045em}
 #sheet .atlas-head button{font-size:.85rem;white-space:nowrap}
-.atlas-scroll{max-height:calc(100dvh - 11.5rem);overflow:auto;border-radius:.22rem;background:#f1e7cf;overscroll-behavior:contain}
-.atlas-scroll svg{display:block;width:100%;min-width:620px;height:auto}
+.atlas-scroll{max-height:calc(100dvh - 13rem);overflow:auto;border-radius:.28rem;background:#f1e7cf;overscroll-behavior:contain;cursor:grab;touch-action:pan-x pan-y}
+.atlas-scroll:active{cursor:grabbing}
+.atlas-scroll svg{display:block;width:calc(min(100%,100dvh - 13rem) * var(--atlas-zoom,1));min-width:calc(620px * var(--atlas-zoom,1));margin-inline:auto;height:auto;user-select:none}
+.atlas-scroll .uncharted polygon{opacity:.72;stroke-dasharray:4 2}
+.atlas-tools,.atlas-note,.atlas-scale{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.atlas-tools,.atlas-note{justify-content:space-between}
+.atlas-scale output{min-width:3.25rem;text-align:center;font-variant-numeric:tabular-nums}
+#sheet .atlas-scale button{min-height:2.15rem;padding:.26rem .64rem;font-size:.85rem}
+.atlas-key label{display:inline-flex;align-items:center;gap:.18rem;white-space:nowrap}
+.atlas-key label input{accent-color:#dbbf88}
+.atlas-note{font-size:.78rem;color:#eadfc3}
+.atlas-note small{color:#c9d2bc}
 .atlas-scroll .landmark{font:800 21px system-ui;fill:#263b35;stroke:#f1e7cf;stroke-width:3.5px;paint-order:stroke;text-anchor:middle;dominant-baseline:central}
 .atlas-scroll .roof-label{fill:#fff8e5;stroke:#324c4c}
 .atlas-scroll .minor{font-size:16px}
@@ -146,4 +156,4 @@ h2{font-size:clamp(1.76rem,3vw,2.37rem);letter-spacing:-.055em}
 .atlas-key .dc{background:#fa9568}
 .atlas-key small{margin-inline-start:auto;color:#d0d8c7}
 .atlas-key .atlas-pan{display:none}
-@media(max-width:620px){.atlas-key small{margin:0;flex-basis:100%}.atlas-key .atlas-pan{display:inline}.atlas-scroll{max-height:calc(100dvh - 10rem)}}
+@media(max-width:620px){.atlas-key small{margin:0;flex-basis:100%}.atlas-key .atlas-pan{display:inline}.atlas-scroll{max-height:calc(100dvh - 13.5rem)}}

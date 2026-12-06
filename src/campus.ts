@@ -28,6 +28,7 @@ import { ImportMeshAsync } from "@babylonjs/core/Loading/sceneLoader.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { PBRMetallicRoughnessMaterial } from "@babylonjs/core/Materials/PBR/pbrMetallicRoughnessMaterial.js";
 import { approachBeds, commons, rearPlan } from "./data/plan.ts";
+import { block1Walls, eastGardenFence, edgeFixtures, footprints, hoopBases } from './data/world.ts';
 import { academicBack, rearEntrances, rearWalls, distraction, floor, pulses, quests, shop, solids, stairs, type Point } from "./site.ts";
 import { randomFrom } from "./rules.ts";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
@@ -227,14 +228,18 @@ export async function makeCampus(scene: Scene) {
     mesh.receiveShadows=true;
     return mesh;
   }
-  ground("campus turf",0,-0.045,6,210,180,false);
-  ground("academic approach",0,-0.015,1,20,45,true);
+  const placeGround=(name:string,p:{x:number;z:number;w:number;d:number},y:number,paved:boolean)=>ground(name,p.x,y,p.z,p.w,p.d,paved);
+  ground("campus turf",22,-0.045,14,238,197,false);
+  placeGround("academic approach",footprints.approach,-.015,true);
   ground("canteen terrace",-23,-0.013,4,15,17,true);
   ground("court promenade",21,-0.012,12,17,6,true);
-  ground("gallery cross path",0,-0.005,16.4,61,4,true);
-  ground("sports court",22,-0.012,1.7,14,19,false).material=mat("#b67b53");
-  block("academic plinth",0,0.32,27.9,55.7,0.66,11.4,concrete);
-  ground("gallery polished stone",0,.667,27.9,55.5,11.4,true);
+  placeGround("gallery cross path",footprints.crossPath,-.005,true);
+  placeGround("outdoor promenade",footprints.outdoorSpine,-.009,true);
+  placeGround("block-to-block connector",footprints.link,-.006,true);
+  placeGround("basketball court",footprints.basketball,-.012,false).material=mat("#526f68");
+  const mainBlock=footprints.block2;
+  block("academic plinth",mainBlock.x,.32,mainBlock.z,mainBlock.w,.66,mainBlock.d,concrete);
+  placeGround("gallery polished stone",mainBlock,.667,true);
   const stepDepth=stairs.d/stairs.count;
   for(let i=0;i<stairs.count;i++) {
     const h=stairs.height*(i+1)/stairs.count;
@@ -394,7 +399,8 @@ export async function makeCampus(scene: Scene) {
   for(let n=0;n<25;n++) {
     const side=n%2?1:-1;
     const x=side*(34+random()*22),z=-28+random()*82;
-    tree(x,z,4+random()*6);
+    const size=4+random()*6;
+    if(side<0||z<8)tree(x,z,size);
   }
   for(let x=-29;x<=29;x+=2.4) {
     if(Math.abs(x)<5.35)continue;
@@ -512,11 +518,40 @@ export async function makeCampus(scene: Scene) {
     sign("direction sign",x<0?"←  CANTEEN":"COURTS  →",x,1.75,z-.074,1.63,.53,"#31464a","#f1dfb1");
   }
   const white=mat("#e8d9b3");
-  for (const x of [16,28]) block("court sideline",x,.007,1.7,.07,.02,18,white,"sport");
-  for (const z of [-7.3,1.7,10.7]) block("court baseline",22,.007,z,12,.02,.07,white,"sport");
-  for (const x of [15.75,28.25]) cylinder("volleyball pole",x,1.19,1.7,.085,.085,2.38,metal,"sport",8);
-  for(let y=1.47;y<=2.39;y+=.135) block("net cable",22,y,1.7,12.5,.018,.020,white,"sport");
-  for(let x=15.8;x<28.3;x+=.26) block("net thread",x,1.93,1.7,.017,.92,.016,white,"sport");
+  const court=footprints.basketball;
+  for(const dx of [-1,1])block("court sideline",court.x+dx*(court.w/2-.55),.007,court.z,.07,.02,court.d-1,white,"sport");
+  for(const dz of [-1,0,1])block("court line",court.x,.007,court.z+dz*(court.d/2-.5),court.w-1.1,.02,.07,white,"sport");
+  for(const dx of [-1,1])for(const end of [-1,1])block("painted basketball lane",court.x+dx*1.75,.007,court.z+end*6.32,.055,.02,5,white,"sport");
+  for(const [i,p] of hoopBases.entries()){
+    const face=i===0?1:-1;
+    block("basketball post",p.x,1.63,p.z,.18,3.26,.19,metal,"sport");
+    block("basketball pad",p.x,.65,p.z,.40,1.3,.43,red,"sport");
+    block("basketball backboard",p.x,3.2,p.z+face*.28,1.49,.88,.12,cream,"sport");
+    for(let s=0;s<12;s++){
+      const a=s*Math.PI/6;
+      block("basketball rim",p.x+.23*Math.cos(a),2.99,p.z+face*.62+.23*Math.sin(a),.123,.024,.024,red,"sport",-a-Math.PI/2);
+    }
+  }
+  for(const p of [...eastGardenFence,...edgeFixtures]){
+    block("low site boundary",p.x,.21,p.z,p.w,.42,p.d,concrete,"world-edge");
+    block("site boundary rail",p.x,1.16,p.z,p.w*.78,.08,p.d*.97,metal,"world-edge");
+    for(let s=2;s<Math.max(p.w,p.d);s+=4.5){
+      const horizontal=p.w>p.d;
+      block("boundary upright",p.x+(horizontal?s-p.w/2:0),.72,p.z+(horizontal?0:s-p.d/2),.13,1.43,.13,metal,"world-edge");
+    }
+  }
+  const field=footprints.ground;
+  const grass=[mat("#617747"),mat("#6a8050")];
+  for(let i=0;i<8;i++)block("grounds mowing band",field.x,0,field.z+((i+.5)/8-.5)*field.d,field.w,.016,field.d/8,grass[i%2],"grounds");
+  for(const f of [-1,1])block("field touchline",field.x+f*(field.w/2-1),.01,field.z,.075,.014,field.d-2,white,"grounds");
+  for(const f of [-1,0,1])block("field chalk line",field.x,.01,field.z+f*(field.d/2-1),field.w-2,.014,.075,white,"grounds");
+  for(let i=0;i<28;i++){
+    const a=i*Math.PI/14;
+    block("field centre circle",field.x+3.6*Math.cos(a),.01,field.z+3.6*Math.sin(a),.83,.012,.07,white,"grounds",-a-Math.PI/2);
+  }
+  for(const [x,z] of [[37,22],[37,32],[40,65],[47,68],[69,66],[74,51],[74,20],[44,11]])tree(x,z,4.9+random()*1.15);
+  sign("grounds orientation","LARGE GROUND",41,1.95,18.02,4.7,.56,"#324a40","#f6e8bf");
+  block("grounds orientation post",41,1,18.12,.14,2,.14,metal,"grounds");
   function desk(x:number,z:number) {
     const y=floor({x,z});
     block("desk top",x,y+.77,z,1.06,.08,.59,wood,"props");
@@ -542,7 +577,34 @@ export async function makeCampus(scene: Scene) {
     cylinder("lamp cap",x,2.66,z,.41,.35,.13,recess,"props");
   }
   // Build the additional campus depth around a court and two independently drawn public rooms.
-  ground("rear promenade",rearPlan.walk.x,.002,rearPlan.walk.z,rearPlan.walk.w,rearPlan.walk.d,true);
+  placeGround("rear promenade",footprints.rearWalk,.002,true);
+  placeGround("garden walk",footprints.gardenWalk,.007,true);
+  const lawnGreen=mat('#748d52');
+  for(const [i,p] of [footprints.southLawn,footprints.northLawn].entries()){
+    block(i?'North Lawn turf':'South Lawn turf',p.x,-.004,p.z,p.w,.02,p.d,lawnGreen,"garden");
+    for(const edge of [-1,1]){
+      block("lawn flush kerb",p.x,.02,p.z+edge*p.d/2,p.w,.05,.15,sandstone,"garden");
+      block("lawn flush kerb",p.x+edge*p.w/2,.02,p.z,.15,.05,p.d,sandstone,"garden");
+    }
+  }
+  sign("south lawn name","SOUTH LAWN",-6,1.05,41.2,2.35,.43,"#375145","#f6e8bf");
+  sign("north lawn name","NORTH LAWN",-20,1.09,54.45,2.35,.43,"#375145","#f6e8bf");
+  const newBlock=footprints.block1;
+  const {x:bx,z:bz,w:bw,d:bd}=newBlock;
+  placeGround("Block 1 gallery floor",newBlock,.008,true);
+  for(const wall of block1Walls)block("Block 1 ground wall",wall.x,wall.high*.5,wall.z,wall.w,wall.high,wall.d,cream,"block-one");
+  block("Block 1 upper volume",bx,7.15,bz,bw,6.5,bd,cream,"block-one");
+  for(const level of [4.05,7.27,10.51])block("Block 1 expressed slab",bx,level,bz,bw+.38,.28,bd+.43,trim,"block-one");
+  for(const f of [-1,1])for(const y of [5.63,8.84])for(let i=0;i<6;i++){
+    const x=bx+(i-2.5)*3.28,z=bz+f*(bd*.5+.03);
+    block("Block 1 window frame",x,y,z,2.56,1.78,.17,recess,"block-one");
+    block("Block 1 tinted windows",x,y,z+f*.1,2.33,1.5,.075,glass[(i+1)%glass.length],"block-one");
+    block("Block 1 window sill",x,y-.87,z+f*.18,2.67,.1,.3,trim,"block-one");
+  }
+  for(const f of [-1,1])block("Block 1 entrance pier trim",bx+f*3.04,2,bz-bd*.5-.075,.23,4,.22,yellow,"block-one");
+  block("Block 1 portico",bx,3.71,bz-bd*.5-.58,7.6,.27,1.55,concrete,"block-one");
+  sign("Block 1 ID","BLOCK 1  /  ACADEMIC GALLERY",bx,3.27,bz-bd*.5-.69,5.15,.61,"#35534b","#f8edc8");
+  sign("Block 2 ID","BLOCK 2",-20,3.4,23.62,2.7,.53,"#35534b","#f8edc8");
   const libraryApproach=ground("library approach",8,.003,50,18,10,true);
   ground("garden cross lane",-7,.001,50,33,2.6,true);
   ground("garden promenade",-19,.003,48,2.7,21,true);

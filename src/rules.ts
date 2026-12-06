@@ -1,5 +1,6 @@
 import config from "./data/schedule.json" with { type:"json" };
 import { items, tuning, type Item } from "./data/tuning.ts";
+import { inside, worldLandmarks } from './data/world.ts';
 import { commonsCheckIn, distance, pulses, quests, recovery, restorePosition, spawn, zone, type Point } from "./site.ts";
 
 export type Pace = "standard" | "express";
@@ -10,7 +11,7 @@ export interface Run {
   player:Point; heading:number; score:number; windowScore:number; coins:number; cred:number;
   heat:number; catches:number; graceUntil:number; visited:string[];
   quest:number[]; nodes:Pulse[]; inventory:Item[]; effect:{id:Item; expires:number}|null;
-  commonsWindow?:number;
+  commonsWindow?:number; discovered?:string[]; trackedQuest?:number;
   lastAnchor:Point; lastActive:number; lastDistraction:number; distance:number; windows:number; bestHeat:number;
 }
 export const runKey="bunk-bell.run.v1";
@@ -26,7 +27,7 @@ export function createRun(seed:number,pace:Pace="standard"):Run {
   return {
     version:1,seed,pace,elapsed:0,minute:config.dayStart,player:{...spawn},heading:0,score:0,windowScore:0,
     coins:20,cred:0,heat:0,catches:0,graceUntil:10,visited:[zone(spawn)],quest:quests.map(()=>0),
-    nodes:pulses.map(()=>({stock:1,next:tuning.pulse.interval})),inventory:[],effect:null,lastAnchor:{...spawn},
+    discovered:[],nodes:pulses.map(()=>({stock:1,next:tuning.pulse.interval})),inventory:[],effect:null,lastAnchor:{...spawn},
     lastActive:0,lastDistraction:-30,distance:0,windows:0,bestHeat:0
   };
 }
@@ -68,6 +69,11 @@ export function tickRun(run:Run,dt:number,player:Point,moved:number) {
   const bell=advanceTime(run,dt*(config.dayEnd-config.dayStart)/(run.pace==="standard" ? config.realDaySeconds : config.expressDaySeconds));
   const area=zone(player);
   if (!run.visited.includes(area)) run.visited.push(area);
+  const discovery=run.discovered??=[];
+  for(const l of worldLandmarks)if(l.discoverable&&!discovery.includes(l.id)){
+    const b=l.worldBounds;
+    if(inside({...b,w:b.w+10,d:b.d+10},player))discovery.push(l.id);
+  }
   if (distance(run.lastAnchor,player)>3) {
     run.lastActive=run.elapsed;
     run.lastAnchor={...player};
@@ -101,6 +107,8 @@ export function workQuest(run:Run,index:number) {
   const location=quest && questPosition(run,index);
   if (!location || distance(run.player,location)>2.5) return "";
   run.quest[index]++;
+  if(current===0)run.trackedQuest=index;
+  if(current===2&&run.trackedQuest===index)delete run.trackedQuest;
   run.lastActive=run.elapsed;
   if (current===0) return quest.instruction;
   if (current===1) return `Picked up the ${quest.prop}. Context earned: ${quest.role}.`;
@@ -200,6 +208,9 @@ export function loadRun(raw:string|null):Run|null {
     if (!Array.isArray(r.visited) || !r.visited.every(z=>typeof z==="string") || !Array.isArray(r.inventory) || r.inventory.length>4 || !r.inventory.every(itemId)) return null;
     if (r.commonsWindow!==undefined && (!finite(r.commonsWindow) || !boundaries.some(([minute])=>minute===r.commonsWindow))) return null;
     if (r.effect && (!itemId(r.effect.id) || !finite(r.effect.expires))) return null;
+    if(r.discovered!==undefined&&!Array.isArray(r.discovered))delete r.discovered;
+    r.discovered=[...new Set((r.discovered??[]).filter(id=>worldLandmarks.some(p=>p.id===id&&p.discoverable)))];
+    if(r.trackedQuest!==undefined&&(!Number.isInteger(r.trackedQuest)||![1,2].includes(r.quest[r.trackedQuest])))delete r.trackedQuest;
     const player=restorePosition(r.player),lastAnchor=restorePosition(r.lastAnchor);
     return player&&lastAnchor?{...r,player,lastAnchor}:null;
   } catch { return null; }

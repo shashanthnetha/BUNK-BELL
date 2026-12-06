@@ -222,7 +222,10 @@
     {"id":"production-matched","type":"asset","title":"Visual foundation · Matched views","description":"Before at left and after at right, captured from gameplay on WebGL.","data":{"assetId":"production-matched","mediaType":"image"}},
     {"id":"production-library","type":"asset","title":"Visual foundation · Playable library entrance","description":"WebGPU runtime capture of the rigged hoodie student, façade, plaster, paving and plants.","data":{"assetId":"production-library","mediaType":"image"}},
     {"id":"production-overhead","type":"asset","title":"Layout review · In-engine overhead (unapproved)","data":{"assetId":"production-overhead","mediaType":"image"}},
-    {"id":"production-atlas","type":"asset","title":"Layout review · In-game atlas (unapproved)","data":{"assetId":"production-atlas","mediaType":"image"}}
+    {"id":"production-atlas","type":"asset","title":"Layout review · In-game atlas (unapproved)","data":{"assetId":"production-atlas","mediaType":"image"}},
+    {"id":"world-systems-overhead","type":"asset","title":"World Systems · Live overhead (original approximate blockout)","data":{"assetId":"world-systems-overhead","mediaType":"image"}},
+    {"id":"world-systems-atlas","type":"asset","title":"World Systems · Shared-data atlas","data":{"assetId":"world-systems-atlas","mediaType":"image"}},
+    {"id":"world-systems-blocks","type":"asset","title":"World Systems · Block 1 / Block 2 and rear connection","data":{"assetId":"world-systems-blocks","mediaType":"image"}}
   ],
   "edges": [],
   "id": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902"

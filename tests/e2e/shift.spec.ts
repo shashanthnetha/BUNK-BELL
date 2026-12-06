@@ -195,7 +195,7 @@ test("frames the entrance and sports court through normal camera and movement co
   await page.keyboard.press("Escape");
   await page.getByRole("button",{name:"Save and return to title"}).click();
   await page.getByRole("button",{name:"Express shift 8 min"}).click();
-  await walkAxis(page,"x",21.5);
+  await walkAxis(page,"x",20); // Enter beside the new basketball post.
   await walkAxis(page,"z",-4.8);
   await expect(page.locator("#area")).toHaveText("SPORTS");
   await capture(page,"sports-court");
@@ -222,9 +222,20 @@ test("changes shoulder, blends into locomotion, and maps the new inner court",as
   await page.keyboard.press("m");
   const map=page.getByRole("dialog",{name:"Campus map"});
   await expect(map).toBeVisible();
-  await expect(map.locator("svg")).toContainText("Inner court");
-  await expect(map.locator("svg")).toContainText("Public entry");
-  expect((await map.locator("svg").boundingBox())!.width).toBeGreaterThan(850);
+  await expect(map.locator('svg')).toContainText('North Lawn');
+  await expect(map.locator('svg')).toContainText('South Lawn');
+  await expect(map.locator('svg')).toContainText('Public entry');
+  await expect(map.locator('[data-landmark="BLOCK_1"] polygon')).toBeVisible();
+  await expect(map.locator('[data-landmark="BLOCK_2"] polygon')).toBeVisible();
+  const mapWidth=(await map.locator('svg').boundingBox())!.width;
+  expect(mapWidth).toBeGreaterThan(600);
+  await map.getByRole('button',{name:'Zoom in'}).click();
+  expect((await map.locator('svg').boundingBox())!.width).toBeGreaterThan(mapWidth);
+  await expect(map.locator('#atlas-zoom')).toHaveText('125%');
+  await map.getByRole('checkbox',{name:'Jobs'}).uncheck();
+  await expect(map.locator('[data-atlas-layer="jobs"]')).toBeHidden();
+  await map.getByRole('checkbox',{name:'Jobs'}).check();
+  await expect(map.locator('[data-atlas-layer="jobs"] [data-job-state="AVAILABLE"]').first()).toBeVisible();
   expect((await tick(page,400)).run.elapsed).toBe(beforeMap.elapsed);
   await capture(page,"campus-map");
   await page.keyboard.press("m");

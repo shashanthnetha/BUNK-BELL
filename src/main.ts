@@ -262,9 +262,10 @@ async function boot() {
       if(code===options.keys.map){event.preventDefault();if(!event.repeat)action("map");}
       else if(code==="Tab"){
         event.preventDefault();
-        const close=ui.select("sheet").querySelector<HTMLButtonElement>("[data-menu=close]");
-        const plan=ui.select("sheet").querySelector<HTMLElement>(".atlas-scroll");
-        (document.activeElement===close?plan:close)?.focus();
+        const controls=Array.from(ui.select('sheet').querySelectorAll<HTMLElement>('button, input, [tabindex="0"]'));
+        const current=controls.indexOf(document.activeElement as HTMLElement);
+        const next=(current+(event.shiftKey?-1:1)+controls.length)%controls.length;
+        controls[next]?.focus();
       }
       return;
     }
@@ -300,8 +301,9 @@ async function boot() {
       camera.position.set(...artView.camera);
       if(artView.overhead){
         camera.mode=Camera.ORTHOGRAPHIC_CAMERA;
-        const span=51;
-        const xSpan=span*engine.getAspectRatio(camera);
+        const aspect=engine.getAspectRatio(camera);
+        const span=Math.max(61,63/aspect);
+        const xSpan=span*aspect;
         camera.orthoTop=span;camera.orthoBottom=-span;
         camera.orthoLeft=-xSpan;camera.orthoRight=xSpan;
         camera.rotation.set(Math.PI/2,0,0);
@@ -447,6 +449,11 @@ async function boot() {
     if(button.dataset.menu){menu(button.dataset.menu);return;}
     if(button.dataset.action){action(button.dataset.action as Action);return;}
     if(button.dataset.bind){binding=button.dataset.bind as Action;panel("settings");return;}
+    if(button.dataset.track!==undefined&&ui.panel==='jobs'){
+      const index=Number(button.dataset.track);
+      if(Number.isInteger(index)&&[1,2].includes(run.quest[index])){run.trackedQuest=index;save();panel('jobs');}
+      return;
+    }
     if(button.dataset.buy&&ui.panel==="shop"){
       const id=button.dataset.buy as Item;
       if(buy(run,id)){audio.cue("reward");ui.tell(`${itemName(id)} packed · [${keyName(options.keys.item)}] to use`);save();}

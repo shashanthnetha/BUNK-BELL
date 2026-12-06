@@ -6,6 +6,33 @@ const rows = limit.north - limit.south + 1;
 const points = Array.from({length:columns*rows}, (_,i) => ({x:limit.west+i%columns*grid,z:limit.south+Math.floor(i/columns)*grid}));
 const passable = points.map(p => open(p,0.42));
 const directions = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+const edges=new Uint8Array(points.length);
+const seenEdges=new Uint8Array(points.length);
+function portal(from:number,direction:number){
+  const mask=1<<direction;
+  if(seenEdges[from]&mask)return !!(edges[from]&mask);
+  const [dx,dz]=directions[direction];
+  const x=from%columns+dx,z=Math.floor(from/columns)+dz;
+  seenEdges[from]|=mask;
+  if(x<0||x>=columns||z<0||z>=rows)return false;
+  const to=z*columns+x;
+  if(!passable[from]||!passable[to]||!clearPath(points[from],points[to]))return false;
+  edges[from]|=mask;
+  return true;
+}
+// Floor-aware triangulated navigation surface and narrow portals share the same
+// collision clearance, including ramps and stair edges. Nothing is rendered or
+// discovered from the perception UI; this is deterministic simulation data.
+export function navigationSurface(){
+  const triangles:number[]=[];
+  for(let i=0;i<points.length;i++){
+    const right=i+1,forward=i+columns,diag=forward+1;
+    if(!portal(i,4))continue;
+    if(portal(i,0)&&portal(right,2))triangles.push(i,right,diag);
+    if(portal(i,2)&&portal(forward,0))triangles.push(i,diag,forward);
+  }
+  return {vertices:points.map(p=>({...p,y:floor(p)})),triangles};
+}
 
 export function clearPath(a: Point, b: Point) {
   const length = distance(a,b);
@@ -68,12 +95,9 @@ export function findPath(a: Point,b: Point): Point[] {
       return simplified;
     }
     visited[current] = 1;
-    const x = current%columns;
-    const z = Math.floor(current/columns);
-    for (const [dx,dz] of directions) {
-      const next = (z+dz)*columns+x+dx;
-      if (x+dx<0 || x+dx>=columns || z+dz<0 || z+dz>=rows || !passable[next] || visited[next]) continue;
-      if (!clearPath(points[current],points[next])) continue;
+    for (const [i,[dx,dz]] of directions.entries()) {
+      const next=current+dz*columns+dx;
+      if(visited[next]||!portal(current,i))continue;
       const cost = g[current]+Math.hypot(dx,dz);
       if (cost>=g[next]) continue;
       g[next]=cost;

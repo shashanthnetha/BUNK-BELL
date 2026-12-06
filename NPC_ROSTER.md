@@ -1,0 +1,5 @@
+# NPC roster gate
+
+Baseline: two original 15-joint student meshes, palette variation, schedule-driven assignments and shared named clips; one higher-detail hoodie hero only. Do not count palette swaps as base silhouettes. Target six clearly different student bodies, three–five wardrobe variants each, and at least 12 legible combinations in normal play. Design four fictional DC silhouettes (Patroller, Observer, Coordinator, Floater) and four support roles (club volunteer, reader, sports helper and cafeteria worker). No real staff likenesses. Record license and redistribution rights before importing anything.
+
+Profiles should assign body, hair, outfit, bag, social group, schedule, personality, idle and locomotion. Test shared idle/walk/jog/sprint/crouch/turn, and add sit, talk, phone, carry, investigate, look and confrontation. Check stride contact in real play and measure near/mid/far costs; an imported rig alone is not acceptance. See [asset pipeline](docs/ASSET_PIPELINE.md) and [ledger](PRODUCTION_LEDGER.md).

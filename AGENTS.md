@@ -1,6 +1,8 @@
 # BUNK//BELL: Campus Shift
 
-Start with [PROGRESS.md](PROGRESS.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), and the [game design](docs/GAME_DESIGN.md). The 55-page workspace report is the primary specification. Keep this a true third-person 3D, nonviolent stealth comedy set at CMRCET Kandlakoya, with fictional people, interiors and enforcement. Keep a working slice until its acceptance gates pass.
+On every production cycle, read [GOALS.md](GOALS.md) and [PRODUCTION_LEDGER.md](PRODUCTION_LEDGER.md). Resume the first unchecked unblocked gate; preserve working checkpoints and continue to the next gate when verified. Do not check off unsupported evidence. See [world reconstruction](WORLD_RECONSTRUCTION.md), [NPC roster](NPC_ROSTER.md), [gameplay systems](GAMEPLAY_SYSTEMS.md), and [visual gates](VISUAL_GATES.md).
+
+Also read [PROGRESS.md](PROGRESS.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), and the [game design](docs/GAME_DESIGN.md). The 55-page workspace report is the primary specification. Keep this a true third-person 3D, nonviolent stealth comedy set at CMRCET Kandlakoya, with fictional people, interiors and enforcement. Keep a working slice until its acceptance gates pass.
 
 Use Node 24, Babylon.js, TypeScript, Vite and relative production asset paths. Keep simulation rules independent of rendering and UI. Edit timetable and gameplay tuning in data. Run `npm test`, `npm run build` and `npm run test:e2e` whenever the affected browser checks apply. Use OhMyGame preview for interactive QA. Inspect actual screenshots and record hardware, viewport and measured results.
 

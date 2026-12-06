@@ -11,5 +11,8 @@ export const views:Record<string,ArtView> = {
   "library":{actor:{x:7.95,z:57.25},camera:[9.34,2.35,55.25],target:[7.4,1.48,61.9]},
   "sports":{actor:{x:22,z:-5.1},camera:[23.35,2.84,-8.8],target:[17,2.05,9.2]},
   "character":{actor:{x:-2.4,z:5.7},camera:[-1.52,1.59,7.55],target:[-2.4,1.19,5.7]},
-  "overview":{actor:{x:0,z:-14},camera:[0,83,19],target:[0,0,19],overhead:true}
+  "world-blocks":{actor:{x:19,z:55.8},camera:[45,23,29],target:[13,4.3,49],heading:.36},
+  "world-lawns":{actor:{x:-17,z:40.7},camera:[-18.4,5.35,34.8],target:[-15,1.9,53.2]},
+  "world-ground":{actor:{x:38,z:31},camera:[34.7,4.2,27],target:[55,1.4,42],heading:1.03},
+  "overview":{actor:{x:0,z:-14},camera:[23.5,105,26.5],target:[23.5,0,26.5],overhead:true}
 };

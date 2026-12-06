@@ -146,6 +146,9 @@
     "production-matched": {"name":"Visual foundation · Matched gameplay comparison","path":"docs/screenshots/production/matched.jpg"},
     "production-library": {"name":"Visual foundation · Playable library entrance","path":"docs/screenshots/production/library-webgpu.png"},
     "production-overhead": {"name":"Visual foundation · Current provisional overhead","path":"docs/screenshots/production/after/overview.png"},
-    "production-atlas": {"name":"Visual foundation · Current provisional atlas","path":"docs/screenshots/production/after/campus-map.png"}
+    "production-atlas": {"name":"Visual foundation · Current provisional atlas","path":"docs/screenshots/production/after/campus-map.png"},
+    "world-systems-overhead": {"name":"World Systems · Live overhead","path":"docs/screenshots/world-systems/01_overhead_world.png"},
+    "world-systems-atlas": {"name":"World Systems · Shared-data atlas","path":"docs/screenshots/world-systems/12_full_map.png"},
+    "world-systems-blocks": {"name":"World Systems · Block 1 / Block 2","path":"docs/screenshots/world-systems/02_block1_block2.png"}
   }
 }
