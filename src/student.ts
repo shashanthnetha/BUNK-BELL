@@ -14,6 +14,7 @@ import { angleDifference, mix } from "./controller.ts";
 import { floor, type Point } from "./site.ts";
 import { fabricTiles, rosterModels, wardrobeAccent, type StudentProfile } from './data/roster.ts';
 import { crowdMotion, type CrowdGesture } from './crowd-motion.ts';
+import { gaitRate } from './gait.ts';
 
 const skins=["#aa775b","#875638","#ac7754","#76503d","#9b6747","#b18a6a"];
 const shirts=["#537776","#9b5341","#656b8a","#cec39c","#556b54","#865469","#62788d","#b2a381"];
@@ -140,10 +141,7 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
       if(lod==='near'&&showDetail&&activity&&(next==='idle'||activity==='carry'))next=gestureClip(activity,next!=='idle');
     }
     activeClip=next;
-    const cadence=hero
-      ? next==="walk"?Math.max(.4,gaitSpeed/1.58):next==="jog"?gaitSpeed/3.2:next==="sprint"?gaitSpeed/5.2:next==="crouch"?Math.max(.4,gaitSpeed/1.32):1
-      : next==="walk"?Math.max(.48,gaitSpeed/2.35):next==="jog"?gaitSpeed/3.85:next==="sprint"?gaitSpeed/5.54:next==="crouch"?Math.max(.48,gaitSpeed/1.58):1;
-    const nearRate=npc?((next==='walk'||next==='carry-walk')?Math.max(.44,gaitSpeed/1.3):next==='run'?Math.max(.65,gaitSpeed/3.1):1):cadence;
+    const nearRate=gaitRate(next,gaitSpeed,!!hero,npc?profile?.bodyVariant:undefined);
     const lowRate=!!npc&&lod==='mid';
     midClock+=dt;
     for(const [id,state] of clips){
@@ -151,13 +149,14 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
       state.weight=initial?desired:mix(state.weight,desired,13.5,dt);
       if(state.weight>=.014){
         play(state.clip,id!=="interact");
-        if(id===next)state.clip.speedRatio=nearRate;
+        const rate=id===next?nearRate:gaitRate(id,gaitSpeed,!!hero,npc?profile?.bodyVariant:undefined);
+        state.clip.speedRatio=rate;
         if(lowRate){
           if(state.clip.isPlaying)state.clip.pause();
           const a=state.clip.animatables[0];
           if(a&&midClock>=.1){
             const span=state.clip.to-state.clip.from;
-            if(span>0)state.clip.goToFrame(state.clip.from+(a.masterFrame-state.clip.from+midClock*30*nearRate)%span);
+            if(span>0)state.clip.goToFrame(state.clip.from+(a.masterFrame-state.clip.from+midClock*(state.clip.targetedAnimations[0]?.animation.framePerSecond??30)*rate)%span);
           }
         } else if(mid&&state.clip.isStarted&&!state.clip.isPlaying)state.clip.play(true);
         state.clip.setWeightForAllAnimatables(state.weight);

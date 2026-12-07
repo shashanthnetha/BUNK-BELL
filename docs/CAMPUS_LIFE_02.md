@@ -35,6 +35,6 @@ Apple M3 / 16 GB; Chrome WebGPU, 1920×1080 Medium, 180 warmed RAF intervals per
 - Current WebGPU frames: [façade](screenshots/campus-life-02/facade.png), [lunch and blending](screenshots/campus-life-02/lunch-crowd.png), [field map](screenshots/campus-life-02/campus-map.png). They are controlled in-engine captures; the map is refreshed evidence, not a layout revision.
 - 30 unit/simulation, 13 browser tests, production build, release and roster validation passed. Standalone capture reported no page errors. Existing façade and narrow-touch visual baselines passed without replacement. Vite still reports a large chunk.
 
-## Resume here
+## Follow-up checkpoint
 
-Use a fresh normal-input 30-minute run with no clock mutation. Keep a timed route log, play through a late failure and reload without seeded state, and measure high-Heat recovery at the two rear connectors. Then address the crowded classroom and lunch approach: stagger destinations from explicit bell-relative activity windows, choose distinct waiting anchors, and measure overlap, animation drift and route travel before broadening the system. No new mission framework, five scenarios, progression, campus-grade geography, or animation acceptance is claimed. Independent recognition, physical controls and final world art remain open in the [ledger](../PRODUCTION_LEDGER.md).
+The [living-campus report](LIVING_CAMPUS.md) records the Commons results camera fix, fresh real-time Express expiry and reload, staggered routines, cadence tuning, and current performance. The uninterrupted normal-input 30-minute run and both rear connectors under high Heat remain the next acceptance tasks. No new mission framework, five scenarios, progression, campus-grade geography, or full animation acceptance is claimed.

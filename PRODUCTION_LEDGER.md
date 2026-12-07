@@ -5,8 +5,11 @@ Batch: **CAMPUS-LIFE-02** · Base: `dc06f2e` · Work branch: `campus-life-02`
 - [x] Restore the requested code checkpoint while preserving unrelated workspace evidence/editor edits.
 - [x] Diagnose the late Express Tech Fest squeeze; disclose and persist route deadlines, retain save compatibility, and finish all three routes via normal input. Volunteer and fast recovered from confrontations; social completed with the late deadline displayed (`67713f0`).
 - [x] Bring the opening down to ≤250 draws in the M3 1080p Medium WebGPU benchmark without reducing camera-pass geometry (`e61f6d9`).
-- [ ] Normal-input late failure/reload QA and uninterrupted 30-minute run. See [current playtest evidence](docs/CAMPUS_LIFE_02.md).
-- [ ] Validate foot planting and crowded corridor movement; continue with one staggered class-to-lunch activity slice once the route QA is stable.
+- [x] Normal-input late failure and reload in a fresh production Express shift (accepted 13:11, expired 15:20, restored at 15:21).
+- [x] Fix the Commons results backdrop at the blocked heading; matched captures and browser regression (`cb3bbf6`).
+- [x] Implement and verify one staggered lecture–lunch–lecture slice with unique anchors and queue reservations. [Living-campus evidence](docs/LIVING_CAMPUS.md).
+- [ ] Finish an uninterrupted normal-input 30-minute shift; review repeated high-Heat recovery and movement at both rear connectors.
+- [ ] Verify foot planting and finish crowded corridor and movement polish. Cadence is calibrated, not foot-locked.
 - [ ] Evidence-led geography and campus art, then reusable mission framework, five scenarios, persistent progression, and broader presentation/performance/QA. Not yet implemented in this batch.
 
 WORLD-SYSTEMS-01 gates retained below · Original base: `24d2bc4` · Recovery: `world-systems-recovery`
@@ -46,10 +49,12 @@ WORLD-SYSTEMS-01 gates retained below · Original base: `24d2bc4` · Recovery: `
 - [x] Full fast playthrough and restored rewards in browser; simulation covers partial/abandoned/optional/social and catch continuation; live volunteer cargo survived confrontation
 - [x] Normal-input volunteer, fast and social full deliveries from fresh Express runs with no step, seed override, loaded save, or warp. Volunteer and fast retained progress after confrontations; social finished with the physical helper after earning 10 Cred in play.
 - [x] Late Express deadline shown on offer and active objective; restored after reload in browser. Simulation verifies cargo retention and expiry from a confrontation crossing the deadline.
-- [ ] Independent balance review of repeat high-Heat recovery, late-start failure and reload without a seeded save.
+- [x] Late-start outright expiry and reload without a seeded save; original wallet and expired result preserved.
+- [ ] Independent balance review of repeat high-Heat recovery.
 
 ## Gate G — Camera and game feel
 - [x] Relative controls, shoulder/sprint, restrained trailing bias, wall retraction and reduced-motion path tested; actual rear ramp traversed
+- [x] Commons results backdrop fixes the reproduced obstructed heading; matched captures and browser regression.
 - [ ] Broad clipping sweep in the new gallery and narrow corners; physical controller and sensitivity review
 
 ## Gate H — Connected visual route

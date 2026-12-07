@@ -1,6 +1,8 @@
 {
   "version": 1,
   "assets": {
+    "living-campus-queue": {"name":"Living Campus · Lunch service queue","path":"docs/screenshots/living-campus/lunch-service.png"},
+    "living-campus-expiry": {"name":"Living Campus · Real-time Express expiry","path":"docs/screenshots/living-campus/late-failure-live.png"},
     "e224dd61-20ad-4b5d-940b-cc9162ffa8ee": {
       "prompt": "Design concept for a real third person 3D campus stealth comedy gameplay screenshot, BUNK//BELL. Hyderabad Indian engineering campus, visibly real cream academic block four floors with recessed open corridor galleries ramp and tall narrow blue glass tower within mustard yellow rectangular surround, central shaded columned porte cochere and rounded hedges on red kerbs. Sunny warm pale blue daylight, understated stylized 3D documentary looks. Fictional South Indian college student with dark aubergine backpack and pale teal shirt seen from behind in foreground. restrained cream and navy paper-textured HUD cards: left top clock 09:10 CLASS and next bell, top right Bunk 000 and coin 20, bottom left small dark campus map, bottom center short interaction prompt in ink navy, center clear. Crisp editorial Indian campus festival print lettering. No neon and no full-screen title, production UI reference, widescreen game composition.",
       "name": "HUD concept reference",

@@ -4,8 +4,9 @@
 
 - The world follows user-confirmed landmark relationships, not a survey. Independent recognition and full physical device/touch and controller checks remain open. The deterministic navigation surface is working; Recast is not installed.
 - The varied NPC roster still uses adapted casual models and fabric tints, not a custom campus wardrobe. Dedicated sit/crouch sets and verified foot locking remain open. The live Express run exposed temporary body overlap in a small classroom; the subsequent separation pass addresses proximate characters but does not model solid NPCs or guarantee zero overlap at bottlenecks.
-- The old volunteer attempt expired. Fresh CAMPUS-LIFE-02 live runs completed volunteer and fast after confrontations, but repeated classroom recovery at high Heat and late-window balance still need review. See the [current route evidence](docs/CAMPUS_LIFE_02.md).
-- The normal social run reached the results sheet after a Commons check-in, but its 3D backdrop was occluded (player approximately −13.32, 51.37 game m, looking toward −Z, right shoulder). Reproduce in live camera QA; the results were readable.
+- Fresh real-time Express now verifies late Volunteer expiry and reload. Repeated classroom recovery at high Heat and the full 30-minute run still need review. The early 30-minute run was interrupted by preview HMR; [current evidence](docs/LIVING_CAMPUS.md) does not count it as completion.
+- Commons results obstruction at approximately (−13.32, 51.37), facing −Z/right shoulder, has matched before/after coverage and a browser regression. Sweep nearby corners and verify this framing at last bell through normal play.
+- The teaching and lunch routine reduces close passes in stepped QA, but seven hard-stall samples remained at lunch and three on return. Dedicated seated/crouched NPC sets, movement transition/sole slip review, foot placement on ramps and dense player/NPC collision remain open.
 - The opening is now below 250 submissions at 1080p Medium on the measured Apple M3. Cold/mobile startup, thermal behavior and process/GPU memory are not verified. The layout/cue/player-flow proof is not final world art approval.
 
 ## Visual foundation open gates

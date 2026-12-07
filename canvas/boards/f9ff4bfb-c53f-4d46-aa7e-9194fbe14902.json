@@ -5,6 +5,8 @@
     "height": 720
   },
   "nodes": [
+    {"id":"living-campus-queue","type":"asset","title":"Living Campus · Lunch service queue","description":"Controlled WebGPU capture at 13:35: six students in the canteen and four in reserved queue slots. Clock-stepped for capture, not normal-play acceptance.","data":{"assetId":"living-campus-queue","mediaType":"image"}},
+    {"id":"living-campus-expiry","type":"asset","title":"Living Campus · Live Tech Fest expiry","description":"Fresh production Express Shift at 15:21 with no clock advancement tools. The expired mission and wallet also survived reload.","data":{"assetId":"living-campus-expiry","mediaType":"image"}},
     {
       "id": "game-design",
       "type": "document",

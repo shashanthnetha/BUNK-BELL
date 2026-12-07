@@ -2,7 +2,7 @@ import { AnimationGroup } from '@babylonjs/core/Animations/animationGroup.js';
 import { Quaternion } from '@babylonjs/core/Maths/math.vector.js';
 import type { Scene } from '@babylonjs/core/scene.js';
 
-export type CrowdGesture='talk'|'phone'|'look'|'question'|'carry';
+export type CrowdGesture='talk'|'phone'|'look'|'question'|'carry'|'snack';
 // All ten rigs use the same local joint axes. Keep the source pelvis and leg
 // tracks; these are restrained upper-body variants, not independent locomotion.
 export function crowdMotion(base:AnimationGroup,name:string,mode:CrowdGesture,scene:Scene){
@@ -26,6 +26,11 @@ export function crowdMotion(base:AnimationGroup,name:string,mode:CrowdGesture,sc
         if(bone==='Head')pitch=.28;
         if(bone==='UpperArm_R')pitch=-.34;
         if(bone==='LowerArm_R'){pitch=-.92;roll=.22;}
+      }else if(mode==='snack'){
+        const bite=Math.pow(lift,2);
+        if(bone==='Head')pitch=.12*bite;
+        if(bone==='UpperArm_R')pitch=-.23-.24*bite;
+        if(bone==='LowerArm_R'){pitch=-.59-.55*bite;roll=.16;}
       }else if(mode==='talk'||mode==='question'){
         const strong=mode==='question';
         if(bone==='Head')pitch=(strong?.12:.09)*wave;

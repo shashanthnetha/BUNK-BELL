@@ -1,5 +1,9 @@
 # Progress
 
+## CAMPUS-LIFE-02 — Living campus and results framing
+
+Bell-driven students now arrive, settle into lectures, reserve lunch queue slots, and return to class. Calibrated hero/roster clip cadence without changing controls. The Commons results camera has matched before/after captures, and late Tech Fest expiry survived a fresh real-time Express reload. Warm WebGPU opening: 216 draws (target ≤250); canteen queue: 135. Full 30-minute acceptance and remaining content are open. See [living-campus evidence](docs/LIVING_CAMPUS.md).
+
 ## CAMPUS-LIFE-02 — Tech Fest recovery and shadow-pass batching
 
 The first milestone is playable on the requested `dc06f2e` base. Tech Fest now shows and saves route-specific deadlines; all three routes completed from fresh Express runs using normal input; volunteer and fast recovered from confrontations. Static opaque shadow batching cut opening draws from 290 to 208 at M3/1080p Medium, with the same camera-pass triangles and 60 FPS warmed samples. See [evidence and exact next task](docs/CAMPUS_LIFE_02.md) and [open gates](PRODUCTION_LEDGER.md).

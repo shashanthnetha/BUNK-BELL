@@ -196,7 +196,8 @@ test("moves from classes into lunch and pauses on a narrow touch viewport",async
   }
   await expect(page.locator("#phase")).toHaveText("LUNCH");
   expect((await get(page)).run.windows).toBeGreaterThanOrEqual(4);
-  await tick(page,12000);
+  // Lunch is now a physical walk from class, not a fast reassignment beside the kiosk.
+  for(let i=0;i<4 && (await get(page)).run.minute<815;i++)await tick(page,10000);
   const lunch=await get(page);
   expect(lunch.crowdAtCanteen).toBeGreaterThan(morning.crowdAtCanteen);
   // The early Canteen route should attract a guard. Verify recovery preserved the run.
@@ -232,6 +233,37 @@ test("moves from classes into lunch and pauses on a narrow touch viewport",async
     await expect(p).toHaveScreenshot("touch.png",{timeout:25000,maxDiffPixelRatio:.05,mask:[p.locator("#caption")]});
     expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   } finally { await mobile.close(); }
+});
+
+test('the same students leave lecture in waves, queue, and return after lunch',async({page})=>{
+  await page.goto('/?playtest&perf&manual&shot=lunch-queue&renderer=webgl');
+  await page.waitForFunction(()=>window.__OHMYGAME_PLAYTEST__?.snapshot().ready);
+  type Student={p:{x:number;z:number};activity?:string;reservation?:string;speed:number};
+  const read=()=>page.evaluate(()=>window.__OHMYGAME_PLAYTEST__!.snapshot()) as Promise<{students:Student[];run:{minute:number};crowdAtCanteen:number}>;
+  const reach=async(minute:number)=>{
+    let current=await read();
+    while(current.run.minute<minute-0.035){
+      await tick(page,Math.min(40000,(minute-current.run.minute)*480000/410));
+      current=await read();
+    }
+    return current;
+  };
+  const study=await reach(620);
+  expect(study.students.filter(n=>n.activity==='lecture'&&n.speed<.15)).toHaveLength(12);
+  const release=await reach(783);
+  expect(release.students.some(n=>n.activity==='lecture')).toBe(true);
+  expect(release.students.some(n=>n.activity==='queue')).toBe(true);
+  expect(release.crowdAtCanteen).toBe(0);
+  const service=await reach(811);
+  expect(service.crowdAtCanteen).toBeGreaterThanOrEqual(4);
+  const slots=service.students.map(n=>n.reservation);
+  expect(new Set(slots).size).toBe(slots.length);
+  const returnWave=await reach(845);
+  expect(returnWave.students.some(n=>n.activity==='wait')).toBe(true);
+  expect(returnWave.students.some(n=>n.activity==='canteen'||n.activity==='queue')).toBe(true);
+  const afternoon=await reach(895);
+  expect(afternoon.students.filter(n=>n.activity==='lecture'&&n.speed<.15)).toHaveLength(12);
+  expect(afternoon.crowdAtCanteen).toBe(0);
 });
 
 test("loads the production build and saves settings",async({page})=>{

@@ -42,9 +42,16 @@ try {
   }
   await sample("lunch");
   if(process.env.BUNK_PRODUCTION==='1'){
-    for(const shot of ['facade','library-entry','library','route-gallery']){
+    for(const shot of ['facade','library-entry','library','route-gallery','lunch-queue']){
       await page.goto(new URL(`/?playtest&manual&shot=${shot}${renderer}`,preview).href);
       await page.waitForFunction(()=>window.__OHMYGAME_PLAYTEST__?.snapshot().ready);
+      if(shot==='lunch-queue'){
+        for(let i=0;i<6;i++){
+          const minute=await page.evaluate(()=>globalThis.__OHMYGAME_PLAYTEST__.snapshot().run.minute);
+          if(minute>=814.97)break;
+          await page.evaluate(ms=>globalThis.__OHMYGAME_PLAYTEST__.step(ms),Math.min(57000,(815-minute)*480000/410));
+        }
+      }
       await page.waitForTimeout(1100);
       await sample(shot);
     }
