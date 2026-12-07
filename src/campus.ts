@@ -772,11 +772,12 @@ export async function makeCampus(scene: Scene) {
   block("check-in counter worktop",checkIn.x,1.015,checkIn.z,3.05,.07,.86,oak,"commons");
   for(let n=0;n<17;n++)block("check-in timber facing",checkIn.x+(n-8)*.16,.52,checkIn.z-.37,.08,.74,.054,oak,"commons");
   for(let n=0;n<5;n++)block("registration forms",checkIn.x-.8,1.06+n*.008,checkIn.z,.38,.014,.24,linen,"commons",n*.08);
+  const display=commons.displays;
   for(const [i,color] of ["#a74f3d","#cc994c","#47776f"].entries()){
-    const x=cx+(i-1)*1.95;
-    for(const side of [-1,1])block("club display hanger",x+side*.73,2.99,55.02,.035,.38,.048,rail,"commons");
-    block("club display panel",x,2.28,55.02,1.84,1.22,.12,mat(color),"commons");
-    for(let n=0;n<3;n++)block("club display stripe",x,2.40-n*.16,54.949,1.32-n*.22,.044,.025,linen,"commons");
+    const x=cx+(i-1)*display.spacing;
+    for(const side of [-1,1])block("club display hanger",x+side*.73,2.99,display.z,.035,.38,.048,rail,"commons");
+    block("club display panel",x,display.y,display.z,display.width,display.height,display.depth,mat(color),"commons");
+    for(let n=0;n<3;n++)block("club display stripe",x,2.40-n*.16,display.z-display.depth/2-.011,1.32-n*.22,.044,.025,linen,"commons");
   }
   block("pavilion sign fascia",cx,3.17,cz-3.19,5.84,.37,.18,rail,"commons");
   sign("commons identity","STUDENT COMMONS",cx,3.17,cz-3.286,5.75,.32,"#234941","#f7e3a6");

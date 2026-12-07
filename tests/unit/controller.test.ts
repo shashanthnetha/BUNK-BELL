@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { angleDifference, cameraRig, cameraSafe, drive, trailingYaw } from "../../src/controller.ts";
-import { cameraSolids, distance, point, segmentHit } from "../../src/site.ts";
+import { cameraSolids, distance, floor, open, point, segmentHit } from "../../src/site.ts";
 
 const zero=point(0,0);
 
@@ -47,4 +47,13 @@ test("rotating the shoulder changes the offset and a blocked arm retracts before
   const safe=cameraSafe(right.anchor,right.goal);
   assert.ok(distance(safe,right.anchor)<distance(right.goal,right.anchor));
   assert.equal(segmentHit(right.anchor,safe,cameraSolids,.16),1);
+});
+
+test('Commons results camera stays in front of the hanging display without adding a walking wall',()=>{
+  const player=point(-13.324,51.368);
+  const rig=cameraRig(player,floor(player),Math.PI,.055,.64,false);
+  const safe=cameraSafe(rig.anchor,rig.goal);
+  assert.ok(rig.goal.z>55.02&&safe.z<54.80);
+  assert.equal(segmentHit(rig.anchor,safe,cameraSolids,.16),1);
+  assert.ok(open(point(-13.9,55.02)));
 });

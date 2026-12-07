@@ -52,7 +52,10 @@ const oldProxies=[...baseSolids.filter(b=>b!==rearWalls[1]),box(-13.5,60,22,8,10
 export const solids=[...baseSolids,...commonsSolids,...block1Walls,...eastGardenFence,...edgeFixtures,...hoopBases];
 export const commonsCheckIn=point(commons.desk.x,commons.desk.z-1.2);
 const cameraCeilings = [box(commons.x,commons.z,commons.w,commons.d,3.56,3.15),box(0, 27.8, 55, 11.5, 3.9, 3.48), box(0, 21.35, 8.3, 4.7, 3.94, 3.6), box(-25, 7.4, 12, 8, 4.36, 4.03),box(8,59,17,9,4.12,3.76),box(22,48,14,12,4.45,4.15),box(footprints.block1.x,footprints.block1.z,footprints.block1.w,footprints.block1.d,4.17,3.9)];
-export const cameraSolids = [...solids, ...cameraCeilings];
+// Suspended displays occlude the camera, but do not block walking underneath.
+const display=commons.displays;
+const cameraDisplays=[-1,0,1].map(i=>box(commons.x+i*display.spacing,display.z,display.width,display.depth,display.y+display.height/2,display.y-display.height/2));
+export const cameraSolids = [...solids, ...cameraCeilings, ...cameraDisplays];
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export function floor(p: Point) {
