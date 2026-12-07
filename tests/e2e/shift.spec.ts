@@ -110,6 +110,23 @@ test('walks the Tech Fest fast route, delivers both props and restores the resul
   expect((await get(page)).run.techRep).toBe(2);
 });
 
+test('shows the late Express route deadline and restores it after accepting in Jobs',async({page})=>{
+  const initial=createRun(13571,'express');initial.minute=809;
+  await page.goto('/?playtest&manual&renderer=webgl');
+  await page.evaluate(run=>localStorage.setItem('bunk-bell.run.v1.test',JSON.stringify(run)),initial);
+  await page.reload();
+  await page.getByRole('button',{name:/Continue shift/}).click();
+  await page.keyboard.press('Tab');
+  const volunteer=page.getByRole('button',{name:/Volunteer · lower attention/});
+  await expect(volunteer).toContainText('due 15:40');
+  await volunteer.click();
+  await page.reload();
+  await page.getByRole('button',{name:/Continue shift/}).click();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.fest-card')).toContainText('Due 15:40');
+  expect((await get(page)).run.fest).toMatchObject({route:'volunteer',deadline:940,result:'active',delivered:0});
+});
+
 test("opens a live campus, completes a job, earns Pulse, buys and uses a boost, and restores the run",async({page})=>{
   const errors:string[]=[];
   page.on("pageerror",e=>errors.push(e.message));

@@ -359,7 +359,10 @@
     {"id":"world-systems-jobs","type":"asset","title":"World Systems · Direction-only tracked objective","data":{"assetId":"world-systems-jobs","mediaType":"image"}},
     {"id":"world-systems-fest","type":"asset","title":"World Systems · Tech Fest volunteer cargo","data":{"assetId":"world-systems-fest","mediaType":"image"}},
     {"id":"world-systems-gallery","type":"asset","title":"World Systems · Gallery to outdoor transition","data":{"assetId":"world-systems-gallery","mediaType":"image"}},
-    {"id":"world-systems-clip","type":"asset","title":"World Systems · Live systems playtest","description":"Staged at 11:30; real player inputs demonstrate movement, recovery, Tech Fest choice, cargo and atlas tracking.","data":{"assetId":"world-systems-clip","mediaType":"video"}}
+    {"id":"world-systems-clip","type":"asset","title":"World Systems · Live systems playtest","description":"Staged at 11:30; real player inputs demonstrate movement, recovery, Tech Fest choice, cargo and atlas tracking.","data":{"assetId":"world-systems-clip","mediaType":"video"}},
+    {"id":"campus-life-facade","type":"asset","title":"Campus Life · Opening view, post-batching","data":{"assetId":"campus-life-facade","mediaType":"image"}},
+    {"id":"campus-life-lunch","type":"asset","title":"Campus Life · Lunch blending gameplay","data":{"assetId":"campus-life-lunch","mediaType":"image"}},
+    {"id":"campus-life-atlas","type":"asset","title":"Campus Life · Current field map (same topology)","data":{"assetId":"campus-life-atlas","mediaType":"image"}}
   ],
   "edges": [],
   "id": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902"

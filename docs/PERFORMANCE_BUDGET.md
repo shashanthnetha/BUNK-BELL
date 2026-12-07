@@ -26,6 +26,10 @@ Apple M3 MacBook Air, Chrome WebGL2, 1920×1080 viewport, Medium preset. Each ro
 
 The frame-rate target passed in both scenarios. Submissions exceeded the Medium budget by 8–10 and active triangles exceeded it by 38,960–48,298. These are opening courtyard samples with the 3D scene and running simulation active. They do not measure peak load along every route, high/low settings, or cold shader setup. Low disables dynamic shadows and renders at a reduced internal resolution. High uses the denser display scaling and higher-quality shadow filtering. The debug overlay in development is available with `?perf`.
 
+## Campus Life — static shadow batching
+
+The current [CAMPUS-LIFE-02 benchmark](CAMPUS_LIFE_02.md#rendering-and-performance) supersedes the draw checkpoint below. On M3 WebGPU at 1080p Medium: 208 opening draws vs. 290, 60 FPS, 16.8 ms p95, same 631,277 active camera-pass triangles. Cold boot, thermal headroom and total GPU memory remain unchecked.
+
 ## World Systems — expanded playable macro-layout
 
 Apple M3 / 16 GB, Chrome on macOS, WebGPU, 1920×1080 CSS pixels, Medium, 180 warmed display frames per sample. Class/lunch sample the opening camera; routes are fixed 3D views. `performance.memory` is Chromium's JavaScript heap estimate, not total process/GPU memory. Active roster counts include simulated agents culled from rendering.

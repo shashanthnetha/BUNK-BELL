@@ -4,8 +4,9 @@
 
 - The world follows user-confirmed landmark relationships, not a survey. Independent recognition and full physical device/touch and controller checks remain open. The deterministic navigation surface is working; Recast is not installed.
 - The varied NPC roster still uses adapted casual models and fabric tints, not a custom campus wardrobe. Dedicated sit/crouch sets and verified foot locking remain open. The live Express run exposed temporary body overlap in a small classroom; the subsequent separation pass addresses proximate characters but does not model solid NPCs or guarantee zero overlap at bottlenecks.
-- The volunteer route retained cargo after confrontation, but the manual high-Heat attempt missed the closing bell. The fast route succeeded in browser play with seeded clearance. Test volunteer/social without seeded clearance and review repeated classroom recovery at high Heat before tuning difficulty.
-- The opening view still exceeds 250 submissions at Medium. The baked signage atlas reduced submissions compared with the pre-atlas build. Cold/mobile startup, thermal behavior and process/GPU memory are not verified. The layout/cue/player-flow proof is not final world art approval.
+- The old volunteer attempt expired. Fresh CAMPUS-LIFE-02 live runs completed volunteer and fast after confrontations, but repeated classroom recovery at high Heat and late-window balance still need review. See the [current route evidence](docs/CAMPUS_LIFE_02.md).
+- The normal social run reached the results sheet after a Commons check-in, but its 3D backdrop was occluded (player approximately −13.32, 51.37 game m, looking toward −Z, right shoulder). Reproduce in live camera QA; the results were readable.
+- The opening is now below 250 submissions at 1080p Medium on the measured Apple M3. Cold/mobile startup, thermal behavior and process/GPU memory are not verified. The layout/cue/player-flow proof is not final world art approval.
 
 ## Visual foundation open gates
 

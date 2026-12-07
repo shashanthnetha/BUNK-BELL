@@ -155,6 +155,9 @@
     "world-systems-jobs": {"name":"World Systems · Tracked objective","path":"docs/screenshots/world-systems/11_quest_tracked.png"},
     "world-systems-fest": {"name":"World Systems · Carrying the projector adapter","path":"docs/screenshots/world-systems/13_techfest_mission.png"},
     "world-systems-gallery": {"name":"World Systems · Gallery to outdoor transition","path":"docs/screenshots/world-systems/16_block1_route.png"},
-    "world-systems-clip": {"name":"World Systems · OhMyGame playtest clip","path":"docs/screenshots/world-systems/gameplay-clip.mp4"}
+    "world-systems-clip": {"name":"World Systems · OhMyGame playtest clip","path":"docs/screenshots/world-systems/gameplay-clip.mp4"},
+    "campus-life-facade": {"name":"Campus Life · Playable façade after shadow batching","path":"docs/screenshots/campus-life-02/facade.png"},
+    "campus-life-lunch": {"name":"Campus Life · Canteen crowd and social blending","path":"docs/screenshots/campus-life-02/lunch-crowd.png"},
+    "campus-life-atlas": {"name":"Campus Life · Field map, unchanged topology","path":"docs/screenshots/campus-life-02/campus-map.png"}
   }
 }

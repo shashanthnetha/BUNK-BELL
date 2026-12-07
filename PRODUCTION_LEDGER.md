@@ -1,6 +1,15 @@
 # ACTIVE PRODUCTION BATCH
 
-Batch: WORLD-SYSTEMS-01 · Base: `24d2bc4` · Recovery: `world-systems-recovery`
+Batch: **CAMPUS-LIFE-02** · Base: `dc06f2e` · Work branch: `campus-life-02`
+
+- [x] Restore the requested code checkpoint while preserving unrelated workspace evidence/editor edits.
+- [x] Diagnose the late Express Tech Fest squeeze; disclose and persist route deadlines, retain save compatibility, and finish all three routes via normal input. Volunteer and fast recovered from confrontations; social completed with the late deadline displayed (`67713f0`).
+- [x] Bring the opening down to ≤250 draws in the M3 1080p Medium WebGPU benchmark without reducing camera-pass geometry (`e61f6d9`).
+- [ ] Normal-input late failure/reload QA and uninterrupted 30-minute run. See [current playtest evidence](docs/CAMPUS_LIFE_02.md).
+- [ ] Validate foot planting and crowded corridor movement; continue with one staggered class-to-lunch activity slice once the route QA is stable.
+- [ ] Evidence-led geography and campus art, then reusable mission framework, five scenarios, persistent progression, and broader presentation/performance/QA. Not yet implemented in this batch.
+
+WORLD-SYSTEMS-01 gates retained below · Original base: `24d2bc4` · Recovery: `world-systems-recovery`
 
 ## Gate A — World topology
 - [x] Confirmed broad topology encoded with confidence, distinct Block 1/2, north/south lawns, detached library, rear canteen, large ground and basketball
@@ -35,7 +44,9 @@ Batch: WORLD-SYSTEMS-01 · Base: `24d2bc4` · Recovery: `world-systems-recovery`
 - [x] Tech Fest notice at 11:30, volunteer/fast/social choices, lunch crowd cover and congestion
 - [x] Cargo state and visible props, timing, reputation/rewards, Heat/context/crowd/AI and marker integration
 - [x] Full fast playthrough and restored rewards in browser; simulation covers partial/abandoned/optional/social and catch continuation; live volunteer cargo survived confrontation
-- [ ] Complete volunteer/social runs without seeded clearance; balance the high-Heat recovery loop before tuning broader content
+- [x] Normal-input volunteer, fast and social full deliveries from fresh Express runs with no step, seed override, loaded save, or warp. Volunteer and fast retained progress after confrontations; social finished with the physical helper after earning 10 Cred in play.
+- [x] Late Express deadline shown on offer and active objective; restored after reload in browser. Simulation verifies cargo retention and expiry from a confrontation crossing the deadline.
+- [ ] Independent balance review of repeat high-Heat recovery, late-start failure and reload without a seeded save.
 
 ## Gate G — Camera and game feel
 - [x] Relative controls, shoulder/sprint, restrained trailing bias, wall retraction and reduced-motion path tested; actual rear ramp traversed
@@ -44,7 +55,8 @@ Batch: WORLD-SYSTEMS-01 · Base: `24d2bc4` · Recovery: `world-systems-recovery`
 ## Gate H — Connected visual route
 - [x] Dressed rear circulation/library-canteen approach and Block 1–outdoor gallery with wayfinding, window returns, railing, display, fixtures and material transitions; removed overhanging tree clipping from the gallery sample
 - [x] Evaluated Meshopt/KTX2 (not adopted), atlas batching and existing instancing/LOD with measured draw results
-- [ ] Opening courtyard ≤250 draws; final environmental art acceptance across the connected route
+- [x] Opening courtyard ≤250 draws on Apple M3 WebGPU, 1080p Medium (208, down from 290); all six warmed sample views at 60 FPS with the same camera-pass triangles.
+- [ ] Final environmental art acceptance across the connected route.
 
 ## Gate I — Final evidence and quality
 - [x] Unit/simulation/browser/build/asset/license checks passed at the implementation checkpoint

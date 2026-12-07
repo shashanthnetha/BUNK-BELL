@@ -1,5 +1,9 @@
 # Progress
 
+## CAMPUS-LIFE-02 — Tech Fest recovery and shadow-pass batching
+
+The first milestone is playable on the requested `dc06f2e` base. Tech Fest now shows and saves route-specific deadlines; all three routes completed from fresh Express runs using normal input; volunteer and fast recovered from confrontations. Static opaque shadow batching cut opening draws from 290 to 208 at M3/1080p Medium, with the same camera-pass triangles and 60 FPS warmed samples. See [evidence and exact next task](docs/CAMPUS_LIFE_02.md) and [open gates](PRODUCTION_LEDGER.md).
+
 ## WORLD-SYSTEMS-01 — connected campus and playable Tech Fest
 
 - The [world reconstruction](WORLD_RECONSTRUCTION.md) and both maps now distinguish the two academic blocks, lawns, library, canteen, field and sports side. `world-systems-recovery` preserves `24d2bc4`; `fcca3cd` is the dedicated macro-layout checkpoint. Campus topology is approximate; no proprietary map art or surveyed positions ship.
