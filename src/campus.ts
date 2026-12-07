@@ -856,14 +856,44 @@ export async function makeCampus(scene: Scene) {
     return add(mesh,m,"signal",false);
   }));
   signTex.update();
+  // The color pass still uses the original material and sector meshes. For opaque static
+  // casters the shadow pass only needs world-space positions, normals and winding.
+  const shadowBatches=new Map<boolean,VertexData[]>();
   for(const [key,meshes] of groups) {
     const merged=Mesh.MergeMeshes(meshes,true,true,undefined,false,false);
     if (!merged) continue;
     merged.name=key;
     merged.receiveShadows=key.startsWith("rearLibrary")||(!key.startsWith("horizon")&&!key.startsWith("plant")&&!key.startsWith("main")&&!key.startsWith("rear"));
     merged.isPickable=false;
-    if (key.startsWith("main") || key.startsWith("plant") || key.startsWith("canteen") || key.startsWith("gate") || (key.startsWith("rear") && (key.includes("#e5d9ba") || key.includes("#68777b")))) shadows.addShadowCaster(merged);
     merged.freezeWorldMatrix();
+    if (key.startsWith("main") || key.startsWith("plant") || key.startsWith("canteen") || key.startsWith("gate") || (key.startsWith("rear") && (key.includes("#e5d9ba") || key.includes("#68777b")))) {
+      const material=merged.material;
+      const positions=merged.getVerticesData(VertexBuffer.PositionKind);
+      const normals=merged.getVerticesData(VertexBuffer.NormalKind);
+      const indices=merged.getIndices();
+      if(!(material instanceof PBRMetallicRoughnessMaterial)||material.needAlphaBlending()||material.needAlphaTesting()||!positions||!normals||!indices) {
+        shadows.addShadowCaster(merged);
+        continue;
+      }
+      const data=new VertexData();
+      data.positions=Float32Array.from(positions);
+      data.normals=Float32Array.from(normals);
+      data.indices=Uint32Array.from(indices);
+      data.transform(merged.getWorldMatrix());
+      const cull=material.backFaceCulling;
+      const batch=shadowBatches.get(cull)??[];
+      batch.push(data);shadowBatches.set(cull,batch);
+    }
+  }
+  for(const [cull,[first,...rest]] of shadowBatches){
+    const proxy=new Mesh(`static opaque shadow caster (${cull?'culled':'two sided'})`,scene);
+    first.merge(rest,true).applyToMesh(proxy);
+    const material=new StandardMaterial(proxy.name,scene);
+    material.backFaceCulling=cull;
+    proxy.material=material;
+    // An explicit shadow render list ignores layer masks; the player camera does not.
+    proxy.layerMask=0;proxy.isPickable=false;proxy.freezeWorldMatrix();
+    shadows.addShadowCaster(proxy);
   }
 
   function animate(elapsed:number,progress:number[],stocks:number[],localJobs:readonly boolean[]=[],still=false) {
