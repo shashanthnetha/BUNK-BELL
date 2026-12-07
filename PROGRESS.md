@@ -1,5 +1,11 @@
 # Progress
 
+## WORLD-SYSTEMS-01 — connected campus and playable Tech Fest
+
+- The [world reconstruction](WORLD_RECONSTRUCTION.md) and both maps now distinguish the two academic blocks, lawns, library, canteen, field and sports side. `world-systems-recovery` preserves `24d2bc4`; `fcca3cd` is the dedicated macro-layout checkpoint. Campus topology is approximate; no proprietary map art or surveyed positions ship.
+- Replaced the repeating NPCs with the [licensed roster](NPC_ROSTER.md), added spatial, line-of-sight-aware attention and tracked-quest cues, and integrated the three-route [Tech Fest mission](GAMEPLAY_SYSTEMS.md) with in-world cargo, Heat, time, context and reputation. Improved camera trailing and dressed the gallery/outdoor transition without a new venue.
+- See the [production ledger](PRODUCTION_LEDGER.md), [playtest log](docs/PLAYTEST_LOG.md) and [M3 performance](docs/PERFORMANCE_BUDGET.md). The live Express Shift reached last bell without clock stepping. The fast mission fully completed in a separate browser run; the live volunteer attempt expired. This is a runnable milestone, not acceptance of the remaining crowd-animation, draw-budget, physical-device and campus-recognition gates.
+
 ## Professional visual foundation — playable library benchmark
 
 - Implemented a retargeted CC0 hoodie hero, Blender-authored library façade and shelves, mapped paving/plaster, plant LODs, baked environment lighting and a WebGPU shadow fallback. Kept the Commons, routes, timetable, save schema and legacy outfit indices. The hero is a stand-in; a bespoke campus-specific design is not cleared or acquired.

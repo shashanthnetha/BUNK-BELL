@@ -149,6 +149,12 @@
     "production-atlas": {"name":"Visual foundation · Current provisional atlas","path":"docs/screenshots/production/after/campus-map.png"},
     "world-systems-overhead": {"name":"World Systems · Live overhead","path":"docs/screenshots/world-systems/01_overhead_world.png"},
     "world-systems-atlas": {"name":"World Systems · Shared-data atlas","path":"docs/screenshots/world-systems/12_full_map.png"},
-    "world-systems-blocks": {"name":"World Systems · Block 1 / Block 2","path":"docs/screenshots/world-systems/02_block1_block2.png"}
+    "world-systems-blocks": {"name":"World Systems · Block 1 / Block 2","path":"docs/screenshots/world-systems/02_block1_block2.png"},
+    "world-systems-roster": {"name":"World Systems · Student crowd","path":"docs/screenshots/world-systems/06_new_npc_crowd.png"},
+    "world-systems-attention": {"name":"World Systems · Front and rear awareness","path":"docs/screenshots/world-systems/09_multi_threat.png"},
+    "world-systems-jobs": {"name":"World Systems · Tracked objective","path":"docs/screenshots/world-systems/11_quest_tracked.png"},
+    "world-systems-fest": {"name":"World Systems · Carrying the projector adapter","path":"docs/screenshots/world-systems/13_techfest_mission.png"},
+    "world-systems-gallery": {"name":"World Systems · Gallery to outdoor transition","path":"docs/screenshots/world-systems/16_block1_route.png"},
+    "world-systems-clip": {"name":"World Systems · OhMyGame playtest clip","path":"docs/screenshots/world-systems/gameplay-clip.mp4"}
   }
 }

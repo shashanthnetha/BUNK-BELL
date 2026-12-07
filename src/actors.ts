@@ -17,11 +17,18 @@ function agent(scene:Scene,name:string,p:Point,variant:number,dc:boolean,profile
   return {name,p:{...p},heading:0,routeIndex:0,variant,path:[],pathTime:0,destination:null,memory:freshMemory(),rig:person(scene,name,variant,dc,false,profile),speed:0,active:true,wait:0,profile};
 }
 function lod(p:Point,player:Point){const d=distance(p,player);return d<21?'near':d<45?'mid':'far';}
-function givePersonalSpace(npc:Agent,player:Point,dt:number){
-  const gap=distance(npc.p,player);
-  if(gap>=.72||Math.abs(floor(npc.p)-floor(player))>.35)return;
-  const angle=gap>.015?Math.atan2(npc.p.x-player.x,npc.p.z-player.z):npc.heading+Math.PI/2;
-  const step=Math.min(.72-gap,dt*1.4);
+function givePersonalSpace(npc:Agent,player:Point,dt:number,others:readonly Agent[]=[]){
+  const height=floor(npc.p);
+  let nearest=player,gap=distance(npc.p,player),space=.72;
+  if(Math.abs(height-floor(player))>.35)gap=Infinity;
+  for(const other of others){
+    if(other===npc)continue;
+    const d=distance(npc.p,other.p);
+    if(d<.63&&d<gap&&Math.abs(height-floor(other.p))<.35){nearest=other.p;gap=d;space=.63;}
+  }
+  if(gap>=space)return;
+  const angle=gap>.015?Math.atan2(npc.p.x-nearest.x,npc.p.z-nearest.z):npc.heading+(npc.variant%2?1:-1)*Math.PI/2;
+  const step=Math.min(space-gap,dt*1.4);
   npc.p=move(npc.p,Math.sin(angle)*step,Math.cos(angle)*step,.29);
 }
 function walk(npc:Agent,target:Point,dt:number,time:number,speed:number) {
@@ -91,7 +98,7 @@ export function population(scene:Scene,seed:number) {
         walk(npc,fest.delivery,dt,time,1.95);
         if(distance(npc.p,fest.delivery)<1.2)festMessage=arriveFestHelper(run)??festMessage;
       }else if (time>npc.wait || lunch) walk(npc,outing??goal,dt,time,lunch?2.3:profile.locomotionSet==='brisk'?1.82:profile.locomotionSet==='athletic'?1.95:1.51);
-      givePersonalSpace(npc,run.player,dt);
+      givePersonalSpace(npc,run.player,dt,crowd);
       const neighbor=profile.idleSet==='social'?crowd.find(other=>other!==npc&&distance(other.p,npc.p)<2.35):null;
       if(npc.speed<.1&&neighbor)npc.heading=Math.atan2(neighbor.p.x-npc.p.x,neighbor.p.z-npc.p.z);
       const activity=helping&&run.fest?.helper==='going'?'carry':neighbor?'talk':profile.personality==='FOCUSED'||profile.personality==='QUIET'?'phone':undefined;

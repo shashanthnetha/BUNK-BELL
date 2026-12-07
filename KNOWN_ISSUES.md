@@ -1,5 +1,12 @@
 # Known issues and remaining acceptance gates
 
+## World Systems acceptance gaps
+
+- The world follows user-confirmed landmark relationships, not a survey. Independent recognition and full physical device/touch and controller checks remain open. The deterministic navigation surface is working; Recast is not installed.
+- The varied NPC roster still uses adapted casual models and fabric tints, not a custom campus wardrobe. Dedicated sit/crouch sets and verified foot locking remain open. The live Express run exposed temporary body overlap in a small classroom; the subsequent separation pass addresses proximate characters but does not model solid NPCs or guarantee zero overlap at bottlenecks.
+- The volunteer route retained cargo after confrontation, but the manual high-Heat attempt missed the closing bell. The fast route succeeded in browser play with seeded clearance. Test volunteer/social without seeded clearance and review repeated classroom recovery at high Heat before tuning difficulty.
+- The opening view still exceeds 250 submissions at Medium. The baked signage atlas reduced submissions compared with the pre-atlas build. Cold/mobile startup, thermal behavior and process/GPU memory are not verified. The layout/cue/player-flow proof is not final world art approval.
+
 ## Visual foundation open gates
 
 - The working library benchmark is not an all-campus art pass. The existing façade massing, legacy tables, foreground tree silhouettes and repeated NPC outfits remain simple. The new hero is a licensed generic stand-in, not a bespoke campus-specific student. Horizontal stride sliding, spatial foot IK and independent character review remain open.

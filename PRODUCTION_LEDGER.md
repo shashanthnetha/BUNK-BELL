@@ -16,36 +16,40 @@ Batch: WORLD-SYSTEMS-01 · Base: `24d2bc4` · Recovery: `world-systems-recovery`
 - [ ] Physical touch/rotate usability check outside desktop preview
 
 ## Gate C — NPC roster
-- [ ] Six student bases, three–five outfits each, hairstyles, accessories and 12+ distinct near-camera combinations
-- [ ] Four fictional DC silhouettes and four support types, profiles and differentiated behavior
-- [ ] Shared animation, sit/talk/phone/carry/investigate/look/confront coverage, planted gait
-- [ ] Near/mid/far crowd LOD verified in actual play
+- [x] Six skinned student silhouettes, hairstyles/accessories, three selectable fabric treatments per base and 14 body/wardrobe assignments across the live population; crowd/lunch evidence
+- [x] Four fictional DC silhouettes, four supporting NPC placements and schedule/locomotion profile differences
+- [x] Shared rig contract, idle/walk/run and upper-body talk/phone/carry/look/question variants; near/mid/far LOD measured
+- [ ] Distinct modeled wardrobe pieces beyond fabric variants, sit/crouch motion, full pose/foot-plant acceptance and dense crowd collision review
 
 ## Gate D — Awareness feedback
-- [ ] On-screen arc, correct off-screen/behind-camera direction and four-threat cap with overflow
-- [ ] LOS, 3.5 s concern fade, hearing distinction, AI ownership
-- [ ] Motion, size and contrast accessibility; wall/fade/multiple/decay/confrontation tests and captures
+- [x] On-screen arc, off-screen/behind-camera direction, capped/sorted signals and overflow; separate live front/back indicators captured
+- [x] LOS, 3.5 s concern fade, hearing distinction, AI ownership; unit and browser coverage
+- [x] Motion, size and contrast controls implemented; cues have glyph and text as well as color
+- [ ] Independent accessibility review under simultaneous high-urgency cues
 
 ## Gate E — Quest presentation
-- [ ] Shared available/tracked/near/completed marker states, distance and map/minimap sync
-- [ ] Local highlight and occlusion; readable guidance and completion feedback
+- [x] Shared available/tracked/near/completed marker states, distance and map/minimap sync
+- [x] Local mesh feedback, direction-only fallback, completion notification; browser checks verify blocked tracked object isn't highlighted
 
 ## Gate F — Systemic mission
-- [ ] Tech Fest notice at 11:30, three distinct volunteer/fast/social routes, lunch variation
-- [ ] Cargo, schedule, inventory, reputation, Coins/Cred, Heat/context/crowd/AI and marker integration
-- [ ] Full/partial/abandoned/optional bonus/fail-forward results, complete tested playthrough
+- [x] Tech Fest notice at 11:30, volunteer/fast/social choices, lunch crowd cover and congestion
+- [x] Cargo state and visible props, timing, reputation/rewards, Heat/context/crowd/AI and marker integration
+- [x] Full fast playthrough and restored rewards in browser; simulation covers partial/abandoned/optional/social and catch continuation; live volunteer cargo survived confrontation
+- [ ] Complete volunteer/social runs without seeded clearance; balance the high-Heat recovery loop before tuning broader content
 
 ## Gate G — Camera and game feel
-- [ ] Shoulder, sprint, normal and reduced motion; relative controls, no clipping, wall/ramp/stair/corridor tests
-- [ ] Sensitivity and physical controller pending evidence
+- [x] Relative controls, shoulder/sprint, restrained trailing bias, wall retraction and reduced-motion path tested; actual rear ramp traversed
+- [ ] Broad clipping sweep in the new gallery and narrow corners; physical controller and sensitivity review
 
 ## Gate H — Connected visual route
-- [ ] Block/Lawn → Library or Canteen → outdoors with architecture, ground, foliage, prop depth and lighting
-- [ ] Meshopt/KTX2, instancing/LOD/batching and measured drawing-cost review
+- [x] Dressed rear circulation/library-canteen approach and Block 1–outdoor gallery with wayfinding, window returns, railing, display, fixtures and material transitions; removed overhanging tree clipping from the gallery sample
+- [x] Evaluated Meshopt/KTX2 (not adopted), atlas batching and existing instancing/LOD with measured draw results
+- [ ] Opening courtyard ≤250 draws; final environmental art acceptance across the connected route
 
 ## Gate I — Final evidence and quality
-- [ ] Unit/simulation/browser/build/asset/license validation
-- [ ] Actual manual sequence, saves, recovered confrontation, one uninterrupted full shift
-- [ ] Requested gameplay captures 01–15 and short clip
-- [ ] M3 1080p Medium FPS/frame time/draws/triangles/NPC count and available memory evidence
-- [ ] Final batch checkpoint
+- [x] Unit/simulation/browser/build/asset/license checks passed at the implementation checkpoint
+- [x] One uninterrupted live Express Shift reached 16:00 using normal input and no clock stepping; completed a legacy job, recovered from confrontations, Tech Fest expired after a volunteer attempt. Successful Tech Fest and save/reload verified separately in browser.
+- [x] Captures 01–15 plus Block 1 transition; short staged 26 s OhMyGame recording saved in project media
+- [x] Apple M3 1080p Medium FPS, frame time, draws, triangles, simulated NPC count and Chromium JS heap reported
+- [ ] Full 30-minute mode uninterrupted; independent player balance and recognition; physical input checks
+- [ ] Final batch sign-off after remaining gates. The working implementation checkpoint is not a final acceptance.
