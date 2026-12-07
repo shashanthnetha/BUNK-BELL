@@ -12,24 +12,28 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { angleDifference, mix } from "./controller.ts";
 import { floor, type Point } from "./site.ts";
+import { fabricTiles, rosterModels, wardrobeAccent, type StudentProfile } from './data/roster.ts';
+import { crowdMotion, type CrowdGesture } from './crowd-motion.ts';
 
 const skins=["#aa775b","#875638","#ac7754","#76503d","#9b6747","#b18a6a"];
 const shirts=["#537776","#9b5341","#656b8a","#cec39c","#556b54","#865469","#62788d","#b2a381"];
 const bags=["#504055","#3a4f57","#64543e","#644c4a","#4b5845"];
 const pants=["#383f48","#535451","#3a4650","#625750"];
 const dcShirts=["#5a6470","#715747","#465562","#686b5d"];
-type StudentAssets={models:AssetContainer[]; hero:AssetContainer|null; shadow:StandardMaterial};
+type StudentAssets={models:AssetContainer[]; hero:AssetContainer|null; roster:(AssetContainer|null)[]; shadow:StandardMaterial};
 const assets=new WeakMap<Scene,StudentAssets>();
 export async function prepareStudents(scene:Scene) {
-  const [models,hero]=await Promise.all([
+  const [models,hero,roster]=await Promise.all([
     Promise.all(["short","tied"].map(name=>LoadAssetContainerAsync(`${import.meta.env.BASE_URL}assets/student-${name}.glb`,scene))),
     LoadAssetContainerAsync(`${import.meta.env.BASE_URL}assets/production/student-hero.glb`,scene)
-      .catch(error=>{console.warn("Production student unavailable; using the original rig.",error);return null;})
+      .catch(error=>{console.warn("Production student unavailable; using the original rig.",error);return null;}),
+    Promise.all(rosterModels.map(model=>LoadAssetContainerAsync(`${import.meta.env.BASE_URL}assets/roster/${model}.glb`,scene)
+      .catch(error=>{console.warn(`Roster ${model} unavailable; using the original rig.`,error);return null;})))
   ]);
   // Full textured glTF + two cascades + four direct lights exceeds the
   // 16 fragment inputs on some WebGPU devices. The hero uses sun + sky;
   // area point fills stay on the legacy environment/props.
-  for(const m of hero?.materials??[])if(m instanceof PBRMaterial){
+  for(const m of [hero,...roster].flatMap(model=>model?.materials??[]))if(m instanceof PBRMaterial){
     m.maxSimultaneousLights=2;
     m.forceIrradianceInFragment=true;
     m.backFaceCulling=true;
@@ -50,16 +54,17 @@ export async function prepareStudents(scene:Scene) {
   shadow.disableLighting=true;
   shadow.emissiveColor=Color3.White();
   shadow.backFaceCulling=false;
-  assets.set(scene,{models,hero,shadow});
+  assets.set(scene,{models,hero,roster,shadow});
 }
 
-export function person(scene:Scene,name:string,variant:number,dc=false,player=false) {
+export function person(scene:Scene,name:string,variant:number,dc=false,player=false,profile?:StudentProfile) {
   const data=assets.get(scene);
   if(!data)throw new Error("Student assets must be prepared first.");
   const root=new TransformNode(name,scene);
   const hero=player&&variant===8?data.hero:null;
   const palette=variant%8;
-  const model=hero??data.models[!dc&&palette%4>=2?1:0];
+  const npc=profile?data.roster[profile.bodyVariant]:null;
+  const model=hero??npc??data.models[!dc&&palette%4>=2?1:0];
   const modelNodes=model.instantiateModelsToScene(source=>name+"::"+source,false,{doNotInstantiate:true});
   const visual=new TransformNode(name+" pose",scene);
   visual.parent=root;
@@ -76,9 +81,11 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
     if(hero||!(mesh instanceof Mesh))continue;
     const uv=mesh.getVerticesData(VertexBuffer.UVKind);
     if(!uv?.length)continue;
+    if(npc&&profile?.outfitSet===0)continue;
     const colors=new Float32Array(uv.length*2);
+    const accent=Color3.FromHexString(wardrobeAccent[profile?.outfitSet??0]);
     for(let i=0;i<uv.length/2;i++){
-      const color=wardrobe[Math.round(uv[i*2]*16)];
+      const color=npc&&profile?(Math.floor(uv[i*2]*4)+4*Math.floor(uv[i*2+1]*4)===fabricTiles[profile.bodyVariant]?accent:Color3.White()):wardrobe[Math.round(uv[i*2]*16)];
       colors.set([color.r,color.g,color.b,1],i*4);
     }
     mesh.makeGeometryUnique();
@@ -86,7 +93,17 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
   }
   const shadow=CreateGround("contact shadow",{width:hero?.94:1.26,height:hero?.65:.88},scene);
   shadow.parent=root;shadow.position.y=.016;shadow.material=data.shadow;shadow.isPickable=false;
-  const clips=new Map(modelNodes.animationGroups.map(clip=>[clip.name.slice(name.length+2),{clip,weight:0}]));
+  const clips=new Map(modelNodes.animationGroups.map(clip=>[clip.name.slice(name.length+2).toLowerCase(),{clip,weight:0}]));
+  const derived:AnimationGroup[]=[];
+  let midClock=0,mid=false,wasFar=false;
+  function gestureClip(mode:CrowdGesture,moving:boolean){
+    const id=mode==='carry'&&moving?'carry-walk':mode;
+    if(clips.has(id))return id;
+    const source=clips.get(moving?'walk':'idle');
+    if(!source)return 'idle';
+    const clip=crowdMotion(source.clip,`${name}::${id}`,mode,scene);
+    derived.push(clip);clips.set(id,{clip,weight:0});return id;
+  }
   let initial=true;
   let height=0;
   let interaction=0;
@@ -95,7 +112,7 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
   function play(next:AnimationGroup,loop:boolean) {
     if(!next.isStarted)next.start(loop,1,next.from,next.to);
   }
-  function pose(dt:number,p:Point,heading:number,speed:number,crouch=false,gesture=0,showDetail=true) {
+  function pose(dt:number,p:Point,heading:number,speed:number,crouch=false,gesture=0,showDetail=true,lod:'near'|'mid'|'far'='near',activity?:CrowdGesture) {
     const ground=floor(p);
     if(initial||Math.abs(height-ground)>.26)height=ground;
     else height=mix(height,ground,21,dt);
@@ -115,20 +132,40 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
     else if(speed<.89&&Math.abs(angle)>.65)next="turn";
     else if(gesture>.05&&speed<.3)next="chat";
     if(!showDetail && next==="chat")next="idle";
+    if(npc){
+      const far=lod==='far';
+      if(far!==wasFar){visual.setEnabled(!far);shadow.setEnabled(!far);wasFar=far;}
+      if(far){for(const state of clips.values())if(state.clip.isStarted)state.clip.stop();initial=false;return;}
+      if(!clips.has(next))next=gaitSpeed<.24?'idle':gaitSpeed<2.65?'walk':'run';
+      if(lod==='near'&&showDetail&&activity&&(next==='idle'||activity==='carry'))next=gestureClip(activity,next!=='idle');
+    }
     activeClip=next;
     const cadence=hero
       ? next==="walk"?Math.max(.4,gaitSpeed/1.58):next==="jog"?gaitSpeed/3.2:next==="sprint"?gaitSpeed/5.2:next==="crouch"?Math.max(.4,gaitSpeed/1.32):1
       : next==="walk"?Math.max(.48,gaitSpeed/2.35):next==="jog"?gaitSpeed/3.85:next==="sprint"?gaitSpeed/5.54:next==="crouch"?Math.max(.48,gaitSpeed/1.58):1;
+    const nearRate=npc?((next==='walk'||next==='carry-walk')?Math.max(.44,gaitSpeed/1.3):next==='run'?Math.max(.65,gaitSpeed/3.1):1):cadence;
+    const lowRate=!!npc&&lod==='mid';
+    midClock+=dt;
     for(const [id,state] of clips){
       const desired=id===next?1:0;
       state.weight=initial?desired:mix(state.weight,desired,13.5,dt);
       if(state.weight>=.014){
         play(state.clip,id!=="interact");
-        if(id===next)state.clip.speedRatio=cadence;
+        if(id===next)state.clip.speedRatio=nearRate;
+        if(lowRate){
+          if(state.clip.isPlaying)state.clip.pause();
+          const a=state.clip.animatables[0];
+          if(a&&midClock>=.1){
+            const span=state.clip.to-state.clip.from;
+            if(span>0)state.clip.goToFrame(state.clip.from+(a.masterFrame-state.clip.from+midClock*30*nearRate)%span);
+          }
+        } else if(mid&&state.clip.isStarted&&!state.clip.isPlaying)state.clip.play(true);
         state.clip.setWeightForAllAnimatables(state.weight);
       } else if(state.clip.isStarted)state.clip.stop();
     }
+    if(midClock>=.1||!lowRate)midClock=0;
+    mid=lowRate;
     initial=false;
   }
-  return {root,pose,hero:!!hero,get motion(){return clips.get(activeClip)?.clip.isStarted?activeClip:"bind";},interact:()=>{interaction=.77;},dispose:()=>{modelNodes.dispose();root.dispose();}};
+  return {root,pose,hero:!!hero,roster:!!npc,get motion(){return clips.get(activeClip)?.clip.isStarted?activeClip:"bind";},interact:()=>{interaction=.77;},dispose:()=>{for(const clip of derived)clip.dispose();modelNodes.dispose();root.dispose();}};
 }

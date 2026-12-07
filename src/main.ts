@@ -11,12 +11,16 @@ import { population } from "./actors.ts";
 import { person, prepareStudents } from "./student.ts";
 import { soundscape } from "./audio.ts";
 import { defaults, keyName, settings, settingsKey, type Action, type Settings } from "./settings.ts";
-import { distance, distraction, floor, spawn, zone } from "./site.ts";
+import { atEye, cameraSolids, distance, distraction, floor, segmentHit, spawn, zone } from "./site.ts";
+import { spatialHUD } from './spatial-hud.ts';
+import { questMarkers } from './quest-markers.ts';
+import { abandonFest, actFest, beginFest, fest, festClock, festSpeed, festTargetAt, markShortcut, routesFest, type FestRoute } from './tech-fest.ts';
+import { festProps } from './fest-props.ts';
 import { buy, checkIn, clock, collect, confront, createRun, effectOn, loadRun, nextBell, phase, runKey, tickRun, useItem, workQuest, type Pace, type Run } from "./rules.ts";
 import { views } from "./data/views.ts";
 import { tuning, type Item } from "./data/tuning.ts";
 import { doneScreen, itemName, jobsScreen, mountUI, nearby, pauseScreen, settingsScreen, shopScreen, startScreen, type Panel } from "./ui.ts";
-import { angleDifference, cameraRig, cameraSafe, drive, mix } from "./controller.ts";
+import { angleDifference, cameraRig, cameraSafe, drive, mix, trailingYaw } from "./controller.ts";
 import type { Stimulus } from "./stealth.ts";
 import "./style.css";
 
@@ -71,6 +75,17 @@ async function boot() {
   for(const m of runner.root.getChildMeshes()) if(m.name!=="contact shadow")campus.shadows.addShadowCaster(m);
   let people=population(scene,6627);
   let run=createRun(6627);
+  const cues=spatialHUD(ui.select('spatial-cues'));
+  const cargoProps=festProps(scene);
+  let lastCues:ReturnType<typeof cues.update>=[];
+  function updateSpatial(){
+    const jobs=questMarkers(run);
+    const show=activeRun&&!ui.panel&&!artView?.overhead;
+    lastCues=cues.update(camera,run.player,run.elapsed,people.guards.map(n=>({id:n.name,p:n.p,memory:n.memory,active:n.active})),jobs,options,show);
+    const localJobs=jobs.map(m=>m.near&&m.state!=='COMPLETED'&&segmentHit(atEye(run.player,1.46),atEye(m.p,.55),cameraSolids)>=1);
+    campus.animate(run.elapsed,run.quest,run.nodes.map(n=>n.stock),localJobs,options.reducedHudMotion||options.reducedMotion);
+    cargoProps.update(run,runner.root,people.crowd[11].rig.root,crouched);
+  }
   let activeRun=false;
   let settingsOrigin:Panel="start";
   let binding:Action|null=null;
@@ -133,7 +148,7 @@ async function boot() {
   function panel(next:Panel) {
     clearInputs(); velocity={x:0,z:0};
     if (next && document.pointerLockElement===canvas) { hasPointerLock=false; document.exitPointerLock(); }
-    if(next)audio.pause();
+    if(next){audio.pause();ui.select('spatial-cues').hidden=true;}
     if(next==="start") ui.setPanel(next,startScreen(saved));
     else if(next==="pause") ui.setPanel(next,pauseScreen(run));
     else if(next==="settings") ui.setPanel(next,settingsScreen(options,binding,ui.select("sheet").querySelector("details")?.open??false));
@@ -144,12 +159,13 @@ async function boot() {
     else ui.setPanel(null);
   }
   function start(next:Run) {
+    cargoProps.detach();
     people.dispose();
     people=population(scene,next.seed);
     run=next;
     activeRun=true;
     yaw=run.heading; pitch=.055; crouched=false; sound=null; velocity={x:0,z:0}; readyCamera=false;
-    stepAccumulator=0; lastAutoSave=run.elapsed; nextFoot=run.elapsed; danger=0;
+    stepAccumulator=0; lastAutoSave=run.elapsed; nextFoot=run.elapsed; danger=0;lastLook=run.elapsed;travelForward=0;
     ui.showHUD(); ui.select("perf").hidden=!profile; panel(null); audio.unlock();
     ui.caption("[ First bell · classes are in session ]");
     audio.cue("bell");
@@ -189,6 +205,12 @@ async function boot() {
       return;
     }
     runner.interact();
+    if(target.type==='fest-offer'){panel('jobs');return;}
+    if(target.type==='fest'){
+      const objective=festTargetAt(run);
+      const message=objective?actFest(run,objective.action):'';
+      if(message){ui.tell(message,7);audio.cue('reward');save();}return;
+    }
     if(target.type==="shop"){panel("shop");return;}
     if(target.type==="distraction"){toss();return;}
     if(target.type==="job"){
@@ -275,7 +297,9 @@ async function boot() {
     held.add(code);
     if(!event.repeat){audio.unlock(); if(command)action(command); else if(code==="ControlLeft")action("crouch");}
   }
+  let lastLook=-1,travelForward=0;
   function look(dx:number,dy:number,multiplier=1) {
+    if(Math.abs(dx)+Math.abs(dy)>.01)lastLook=run.elapsed;
     yaw+=dx*.004*options.sensitivity*multiplier*(options.invertX?-1:1);
     pitch=Math.max(-.45,Math.min(.77,pitch+dy*.0036*options.sensitivity*multiplier*(options.invertY?-1:1)));
   }
@@ -297,7 +321,7 @@ async function boot() {
     return {x:axis(0),z:-axis(1),sprint:button(10)};
   }
   function placeCamera(dt:number) {
-    if(artView) {
+    if(artView&&!artView.liveCamera) {
       camera.position.set(...artView.camera);
       if(artView.overhead){
         camera.mode=Camera.ORTHOGRAPHIC_CAMERA;
@@ -320,11 +344,13 @@ async function boot() {
       orbitYaw=yaw;orbitPitch=pitch;cameraGround=height;shoulderOffset=desiredSide;
     }
     const rate=options.reducedMotion?30:19;
-    orbitYaw+=angleDifference(orbitYaw,yaw)*(1-Math.exp(-rate*dt));
+    const speed=Math.hypot(velocity.x,velocity.z);
+    const travelHeading=speed>.7?Math.atan2(velocity.x,velocity.z):yaw;
+    const preferredYaw=trailingYaw(yaw,travelHeading,speed,travelForward,run.elapsed-lastLook,!options.reducedMotion);
+    orbitYaw+=angleDifference(orbitYaw,preferredYaw)*(1-Math.exp(-rate*dt));
     orbitPitch=mix(orbitPitch,pitch,rate,dt);
     cameraGround=mix(cameraGround,height,options.reducedMotion?28:13,dt);
     shoulderOffset=mix(shoulderOffset,desiredSide,9,dt);
-    const speed=Math.hypot(velocity.x,velocity.z);
     const lead=options.reducedMotion?0:tuning.locomotion.cameraLead*Math.min(1,speed/tuning.sprint);
     const {anchor,goal,target}=cameraRig(p,cameraGround,orbitYaw,orbitPitch,shoulderOffset,crouched,lead);
     const clear=cameraSafe(anchor,goal);
@@ -348,8 +374,9 @@ async function boot() {
     const sprinting=(pressed("sprint")||padInput.sprint)&&!crouched;
     const walking=pressed("walk");
     const maxSpeed=crouched?tuning.crouch:sprinting?tuning.sprint:walking?tuning.walk:tuning.run;
-    const max=maxSpeed*(effectOn(run,"chai")?1.15:1);
+    const max=maxSpeed*(effectOn(run,"chai")?1.15:1)*festSpeed(run,nearbyCrowd);
     const previous=run.player;
+    travelForward=forward;
     const motion=drive(previous,velocity,{x:side,z:forward},yaw,max,dt);
     velocity=motion.velocity;
     const p=motion.position;
@@ -358,25 +385,36 @@ async function boot() {
     const hasDirection=Math.hypot(side,forward)>.12;
     const intent=yaw+Math.atan2(side,forward);
     const dir=movingSpeed>.89?Math.atan2(velocity.x,velocity.z):hasDirection?intent:crouched?yaw:runner.root.rotation.y;
+    const oldMinute=run.minute;
     let bell=tickRun(run,dt,p,moved).includes("BELL");
+    if(oldMinute<fest.opens&&run.minute>=fest.opens){ui.tell('Tech Club message · Last-Minute Setup is on the Jobs board.',7);audio.cue('tap');}
+    const closing=festClock(run);
+    if(closing){ui.tell(closing,7);save();}
+    if(markShortcut(run)){
+      sound={id:++soundId,position:{...p},radius:15,expires:run.elapsed+.65,strength:36};
+      ui.tell('Service ramp · wheels rattle, +6 Heat. Keep moving.');audio.cue('tap');save();
+    }
     run.heading=yaw;
     if(movingSpeed>.25 && run.elapsed>=nextFoot){
       const radius=(crouched?tuning.hearing.crouch:sprinting?tuning.hearing.sprint:walking?tuning.hearing.walk:tuning.hearing.run)*(effectOn(run,"quiet")?.40:1)*(sprinting&&effectOn(run,"chai")?1.12:1);
       if(!sound || sound.expires<run.elapsed || sound.strength<20)sound={id:++soundId,position:{...p},radius,expires:run.elapsed+.32,strength:sprinting?11:walking||crouched?2.1:5.3};
       nextFoot=run.elapsed+(sprinting?.35:.52);
     }
-    const result=people.tick(run,dt,crouched,sprinting,sound);
+    const result=people.tick(run,dt,crouched,sprinting,sound,!!(testMode&&artView?.cueGuards));
     nearbyCrowd=result.crowd;
+    if(result.festMessage){ui.tell(result.festMessage,7);audio.cue('reward');save();}
     if(result.danger>=22 && danger<22 && run.elapsed-noticeAt>3){
-      noticeAt=run.elapsed; audio.cue("notice"); ui.caption("[ A DC agent is watching ]");
+      noticeAt=run.elapsed; audio.cue("notice"); ui.caption(result.heardOnly?'[ A DC agent heard a sound ]':'[ A DC agent noticed something ]');
     }
     danger=result.danger;
     if(result.caught && run.elapsed>=run.graceUntil && phase(run.minute)!=="Done"){
       const boundary=nextBell(run.minute);
       const loss=confront(run);
       bell ||= run.minute>=boundary;
+      const expired=festClock(run);
+      if(expired)ui.caption(expired);
       audio.cue("caught");
-      ui.tell(`${result.caught}: “Excellent attendance. Wrong venue.” −${loss} score · +35 Heat.`,7);
+      ui.tell(`CONFRONTED · ${result.caught}: “Excellent attendance. Wrong venue.” −${loss} score · +35 Heat.`,7);
       ui.caption("[ Returned to Seminar 01 · your shift continues ]");
       yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; readyCamera=false; sound=null; danger=0; velocity={x:0,z:0};
       if(phase(run.minute)==="Done") panel("done");
@@ -446,6 +484,12 @@ async function boot() {
     const button=(event.target as HTMLElement).closest<HTMLButtonElement>("button");
     if(!button)return;
     audio.unlock();
+    if(button.dataset.fest&&ui.panel==='jobs'){
+      const route=button.dataset.fest;
+      if(route==='abandon'){const msg=abandonFest(run);if(msg){save();panel(null);ui.tell(msg);}}
+      else if(beginFest(run,route as FestRoute)){save();panel(null);ui.tell(`${routesFest[route as FestRoute]} · Tech Fest tracked on the map.`);}
+      return;
+    }
     if(button.dataset.menu){menu(button.dataset.menu);return;}
     if(button.dataset.action){action(button.dataset.action as Action);return;}
     if(button.dataset.bind){binding=button.dataset.bind as Action;panel("settings");return;}
@@ -470,6 +514,7 @@ async function boot() {
       typeof defaults[key]==="number"?Number(node.value):node.value;
     Object.assign(options,{[key]:value});
     if(key==="outfit"){
+      cargoProps.detach();
       runner.dispose();runner=person(scene,"student",options.outfit,false,true);
       for(const m of runner.root.getChildMeshes())if(m.name!=="contact shadow")campus.shadows.addShadowCaster(m);
       runner.pose(1,run.player,yaw,0);
@@ -498,8 +543,15 @@ async function boot() {
     const staged=createRun(13571,"express");
     staged.player={...artView.actor};
     staged.heading=artView.heading??0;
-    staged.graceUntil=20;
+    if(testMode&&artView.festStart){staged.minute=artView.festStart;staged.cred=10;}
+    staged.graceUntil=testMode&&artView.cueGuards?0:20;
     start(staged);
+    if(testMode&&artView.cueGuards)people.guards.forEach((n,i)=>{
+      const spot=artView.cueGuards?.[i];
+      n.active=!!spot;
+      n.rig.root.setEnabled(n.active);
+      if(spot){n.p={...spot};n.heading=Math.atan2(staged.player.x-spot.x,staged.player.z-spot.z);}
+    });
     runner.pose(1,run.player,run.heading,0);
     if(artView.overhead){
       ui.select("hud").hidden=true;
@@ -513,7 +565,7 @@ async function boot() {
     ready:readyPreview, animation:runner.motion, panel:ui.panel, area:ui.select("area").textContent, backend:engine instanceof Engine?"WebGL":"WebGPU",
     run:structuredClone(run), danger:Math.round(danger), crowdNear:nearbyCrowd, fps:Math.round(fps), worstFrameMs:Math.round(worstMs),
     crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount, skinnedStudents:people.crowd.length+1,
-    hero:runner.hero, productionStage:!!campus.showcase, meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
+    hero:runner.hero, productionStage:!!campus.showcase, roster:[...people.crowd,...people.guards,...people.support].filter(n=>n.rig.roster).length, rosterBodies:new Set(people.crowd.filter(n=>n.rig.roster).map(n=>n.profile.bodyVariant)).size, wardrobeCombinations:new Set(people.crowd.map(n=>`${n.profile.bodyVariant}:${n.profile.outfitSet}`)).size, crowdLOD:people.crowd.reduce((counts,n)=>{const d=distance(n.p,run.player);counts[d<21?'near':d<45?'mid':'far']++;return counts;},{near:0,mid:0,far:0}), awareness:lastCues, meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
     ...(profile?{renderBatches:scene.getActiveMeshes().data.slice(0,scene.getActiveMeshes().length).map(m=>({name:m.name,triangles:Math.round(m.getTotalIndices()/3)})).filter(m=>m.triangles>0)}:{}),
     agents:people.guards.filter(n=>n.active).map(n=>({name:n.name,state:n.memory.state,p:n.p,seen:n.memory.lastSeen}))
   });
@@ -523,7 +575,7 @@ async function boot() {
       setSeed:(seed:number)=>{start(createRun(seed,"express"));return snapshot();},
       step:(milliseconds:number)=>{
         for(let i=0;i<Math.floor(Math.min(60000,Math.max(0,milliseconds))/(1000/60));i++)step(1/60);
-        placeCamera(1);campus.showcase?.view(camera.position,options.quality,artView?.overhead);ui.update(run,danger,people.guards,options,nearbyCrowd);
+        placeCamera(1);campus.showcase?.view(camera.position,options.quality,artView?.overhead);updateSpatial();ui.update(run,danger,people.guards,options,nearbyCrowd);
         // Only the engine loop should submit a frame to the WebGPU swap chain.
         return snapshot();
       }
@@ -542,7 +594,7 @@ async function boot() {
         step(1/60);stepAccumulator-=1/60;
       }
       placeCamera(dt);
-      campus.animate(run.elapsed,run.quest,run.nodes.map(n=>n.stock));
+      updateSpatial();
       if(performance.now()-lastHUD>=110){ui.update(run,danger,people.guards,options,nearbyCrowd);
         if(profile)ui.select("perf").textContent=`${Math.round(fps)} FPS · ${Math.round(1000/Math.max(1,fps))} ms · ${metrics?.drawCallsCounter.current} draws · ${Math.round(scene.getActiveIndices()/3)} tris · ${people.crowd.length+people.guards.filter(n=>n.active).length} NPCs`;
         lastHUD=performance.now();}

@@ -8,12 +8,148 @@
     "hud-reference": {
       "x": -60,
       "y": 560
+    },
+    "ref-main-facade": {
+      "x": 656,
+      "y": 96
+    },
+    "ref-gate": {
+      "x": 656,
+      "y": 576
+    },
+    "ref-lunch": {
+      "x": 656,
+      "y": 1056
+    },
+    "ref-courts": {
+      "x": 1216,
+      "y": 96
+    },
+    "ref-touch": {
+      "x": 1216,
+      "y": 576
+    },
+    "pulse-prop": {
+      "x": 1216,
+      "y": 1056
+    },
+    "p2-facade": {
+      "x": 1776,
+      "y": 96
+    },
+    "p2-courtyard": {
+      "x": 1776,
+      "y": 576
+    },
+    "p2-library": {
+      "x": 1776,
+      "y": 1056
+    },
+    "p2-canteen": {
+      "x": 2336,
+      "y": 96
+    },
+    "p2-character": {
+      "x": 2336,
+      "y": 576
+    },
+    "p2-overview": {
+      "x": 2336,
+      "y": 1056
+    },
+    "p2-title": {
+      "x": 2896,
+      "y": 96
+    },
+    "p2-touch": {
+      "x": 2896,
+      "y": 576
+    },
+    "p2-student-short": {
+      "x": 2896,
+      "y": 1056
+    },
+    "p2-student-tied": {
+      "x": 3456,
+      "y": 96
+    },
+    "p2-map-source": {
+      "x": 3456,
+      "y": 576
+    },
+    "audit-before-facade": {
+      "x": 4016,
+      "y": 96
+    },
+    "audit-after-facade": {
+      "x": 4016,
+      "y": 576
+    },
+    "map-pass-before": {
+      "x": 4576,
+      "y": 96
+    },
+    "map-pass-after": {
+      "x": 4576,
+      "y": 576
+    },
+    "map-pass-atlas": {
+      "x": 4576,
+      "y": 1056
+    },
+    "commons-before": {
+      "x": 5136,
+      "y": 96
+    },
+    "commons-after": {
+      "x": 5136,
+      "y": 576
+    },
+    "commons-check-in": {
+      "x": 5136,
+      "y": 1056
+    },
+    "commons-overhead": {
+      "x": 5696,
+      "y": 96
+    },
+    "commons-atlas": {
+      "x": 5696,
+      "y": 576
+    },
+    "production-matched": {
+      "x": 5696,
+      "y": 1056
+    },
+    "production-library": {
+      "x": 6256,
+      "y": 96
+    },
+    "production-overhead": {
+      "x": 6256,
+      "y": 576
+    },
+    "production-atlas": {
+      "x": 6256,
+      "y": 1056
+    },
+    "world-systems-overhead": {
+      "x": 6816,
+      "y": 96
+    },
+    "world-systems-atlas": {
+      "x": 6816,
+      "y": 576
+    },
+    "world-systems-blocks": {
+      "x": 6816,
+      "y": 1056
     }
   },
   "viewport": {
-    "x": 89,
-    "y": -411.5,
-    "zoom": 1
+    "x": -3812.4568076273627,
+    "y": -242.9016968419569,
+    "zoom": 0.630004331722925
   },
   "view": "canvas"
 }

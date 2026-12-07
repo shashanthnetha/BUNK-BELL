@@ -296,22 +296,27 @@ export async function makeCampus(scene: Scene) {
   block("portico canopy",0,3.83,21.43,8.35,0.46,4.7,trim);
   block("portico fascia",0,4.08,19.05,8.52,0.28,0.53,concrete);
   block("portico placard",0,4.34,19.0,8.16,0.48,0.13,red);
-  function sign(name:string,text:string,x:number,y:number,z:number,w:number,h:number,bg:string,ink:string) {
-    const mesh=CreatePlane(name,{width:w,height:h,sideOrientation:Mesh.DOUBLESIDE},scene);
+  const signSize=2048,signTex=new DynamicTexture('Campus wayfinding atlas',{width:signSize,height:signSize},scene,true);
+  const signInk=signTex.getContext() as unknown as CanvasRenderingContext2D;
+  const signSurface=new StandardMaterial('Campus wayfinding print',scene);
+  signSurface.diffuseTexture=signTex;signSurface.emissiveColor.set(.27,.26,.23);signSurface.specularColor=Color3.Black();
+  signTex.wrapU=signTex.wrapV=Texture.CLAMP_ADDRESSMODE;
+  let signCount=0;
+  function sign(name:string,text:string,x:number,y:number,z:number,w:number,h:number,bg:string,ink:string,oneSide=false) {
+    const mesh=CreatePlane(name,{width:w,height:h,sideOrientation:oneSide?Mesh.FRONTSIDE:Mesh.DOUBLESIDE},scene);
     mesh.position.set(x,y,z);
-    const tex=new DynamicTexture(name,{width:1024,height:Math.max(64,Math.round(1024*h/w))},scene,true);
-    const {width,height}=tex.getSize();
-    const c=tex.getContext() as unknown as CanvasRenderingContext2D;
-    c.fillStyle=bg; c.fillRect(0,0,width,height);
-    c.fillStyle=ink; c.textAlign="center"; c.textBaseline="middle";
-    c.font=`bold ${Math.min(height*.61,width/text.length*1.49)}px Arial`;
-    c.fillText(text,width/2,height/2,width*.94);
-    tex.update();
-    const material=new StandardMaterial(name,scene);
-    material.diffuseTexture=tex;
-    material.emissiveColor=new Color3(.27,.26,.23);
-    material.specularColor=Color3.Black();
-    return add(mesh,material,"sign",false);
+    const index=signCount++;
+    if(index>=32)throw new Error('Campus wayfinding atlas exceeds 32 tiles.');
+    const cx=index%4*512,cy=Math.floor(index/4)*256;
+    signInk.fillStyle=bg;signInk.fillRect(cx,cy,512,256);
+    const width=492,height=Math.max(32,Math.min(236,Math.round(width*h/w)));
+    signInk.fillStyle=ink;signInk.textAlign='center';signInk.textBaseline='middle';
+    signInk.font=`bold ${Math.min(height*.60,width/text.length*1.49)}px Arial`;
+    signInk.fillText(text,cx+256,cy+128,width*.94);
+    const uv=mesh.getVerticesData(VertexBuffer.UVKind)!;
+    for(let i=0;i<uv.length;i+=2){uv[i]=(cx+256+(uv[i]-.5)*width)/signSize;uv[i+1]=1-(cy+128+(.5-uv[i+1])*height)/signSize;}
+    mesh.setVerticesData(VertexBuffer.UVKind,uv);
+    return add(mesh,signSurface,z>40?'sign-rear':z>22?'sign-academic':'sign-forecourt');
   }
   sign("campus roof lettering","CMR COLLEGE OF ENGINEERING & TECHNOLOGY",-15.05,15.22,23.12,16.3,.53,"#d7c9a3","#584034");
   sign("tower lettering","C . M . R . C . E . T",0,15.56,22.60,4.0,0.59,"#b58c35","#342e22");
@@ -549,7 +554,7 @@ export async function makeCampus(scene: Scene) {
     const a=i*Math.PI/14;
     block("field centre circle",field.x+3.6*Math.cos(a),.01,field.z+3.6*Math.sin(a),.83,.012,.07,white,"grounds",-a-Math.PI/2);
   }
-  for(const [x,z] of [[37,22],[37,32],[40,65],[47,68],[69,66],[74,51],[74,20],[44,11]])tree(x,z,4.9+random()*1.15);
+  for(const [x,z] of [[37,22],[37,32],[44.7,63],[47,68],[69,66],[74,51],[74,20],[44,11]])tree(x,z,4.9+random()*1.15);
   sign("grounds orientation","LARGE GROUND",41,1.95,18.02,4.7,.56,"#324a40","#f6e8bf");
   block("grounds orientation post",41,1,18.12,.14,2,.14,metal,"grounds");
   function desk(x:number,z:number) {
@@ -603,13 +608,45 @@ export async function makeCampus(scene: Scene) {
   }
   for(const f of [-1,1])block("Block 1 entrance pier trim",bx+f*3.04,2,bz-bd*.5-.075,.23,4,.22,yellow,"block-one");
   block("Block 1 portico",bx,3.71,bz-bd*.5-.58,7.6,.27,1.55,concrete,"block-one");
-  sign("Block 1 ID","BLOCK 1  /  ACADEMIC GALLERY",bx,3.27,bz-bd*.5-.69,5.15,.61,"#35534b","#f8edc8");
+  sign("Block 1 ID","BLOCK 1  /  ACADEMIC GALLERY",bx,3.27,bz-bd*.5-.69,5.15,.61,"#35534b","#f8edc8",true);
+  // Fictional student-event fitout; align fixtures to the walls, keep the gallery opening clear.
+  const eventOak=mat('#b77c4d'),eventGreen=mat('#35534b'),eventCloth=mat('#a34d37');
+  sign('tech fest gallery board','TECH FEST  /  SETUP DESK',34.1,2.06,60.03,3.75,.56,'#35534b','#ffe9ba');
+  block('event wall display backing',34.1,1.85,60.22,4.3,1.23,.12,eventOak,'block-one');
+  block('event wall display ledge',34.1,1.24,60.34,4.2,.12,.39,eventGreen,'block-one');
+  for(const x of [32.7,33.65,34.6,35.55]){
+    block('folded event stock',x,1.38,60.35,.61,.13,.24,eventCloth,'block-one');
+    block('event poster pin board',x,2.46,60.13,.67,.34,.09,trim,'block-one');
+  }
+  for(const side of [-1,1]){
+    const x=bx+side*1.15;
+    block('level entrance inlay',x,.019,59.68,.11,.021,4.05,eventGreen,'block-one');
+    block('gallery roof light channels',x,3.82,66,.10,.05,10.9,trim,'block-one');
+  }
+  for(const side of [-1,1]){
+    const x=bx+side*3.06;
+    block('gallery reveal pilaster',x,1.91,59.91,.29,3.82,.58,trim,'block-one');
+    block('gallery rail bedded into jamb',x,1.01,60.31,.13,.105,1.25,eventGreen,'block-one');
+    for(const z of [59.9,60.85])block('gallery rail pin',x,.53,z,.085,1.06,.085,eventGreen,'block-one');
+  }
+  for(const z of [62.4,65.6,68.8,72])block('gallery opal diffuser',bx,3.76,z,1.34,.081,.21,trim,'block-one');
+  sign('lawn fork wayfinding','←  LIBRARY   |   BLOCK 1  ↑',24.9,1.59,57.95,2.96,.40,'#35534b','#ffe9ba');
+  block('route index post',24.9,.69,58.05,.11,1.38,.11,eventGreen,'block-one');
   sign("Block 2 ID","BLOCK 2",-20,3.4,23.62,2.7,.53,"#35534b","#f8edc8");
   const libraryApproach=ground("library approach",8,.003,50,18,10,true);
   ground("garden cross lane",-7,.001,50,33,2.6,true);
   ground("garden promenade",-19,.003,48,2.7,21,true);
   const libraryFloor=ground("library floor",8,.006,59,16.8,8.8,true);
   ground("cafeteria terrazzo",22,.008,48,13.8,11.8,true);
+  // Flush tactile/color transitions carry the route from the courtyard to the gallery and outdoor spine.
+  for(const x of [21.25,23.0,27.3,30.8,34.05])for(const z of [55.42,57.32]){
+    block('fired clay route tile',x,.025,z,1.15,.026,.10,eventCloth,'block-one');
+  }
+  for(const x of [19.03,34.17])block('link paving border',x,.017,56.42,.11,.026,3.25,eventGreen,'block-one');
+  for(const x of [16.8,27.3]){
+    block('canteen fascia trim',x,3.15,53.43,2.15,.11,.12,eventOak,'canteen');
+    for(let i=0;i<5;i++)block('canteen wall batten',x+(i-2)*.28,1.76,53.48,.09,2.53,.12,eventOak,'canteen');
+  }
   for(const x of rearEntrances){
     const ramp=block("rear entry ramp",x,.31,35.44,3.5,.11,3.38,concrete,"rear");
     ramp.rotation.x=.193;
@@ -745,7 +782,7 @@ export async function makeCampus(scene: Scene) {
   sign("commons identity","STUDENT COMMONS",cx,3.17,cz-3.286,5.75,.32,"#234941","#f7e3a6");
   sign("commons check-in","CHECK-IN  /  CLUB VOLUNTEERS",checkIn.x,.77,checkIn.z-.409,2.68,.27,"#254a44","#fff0cc");
   hedge(-11,46,6.2,2.7);hedge(1,48,4.75,2.18);hedge(5,43,5.1,1.75);
-  for(const [x,z] of [[-13,42],[-20.2,54],[-2,53],[13,43],[-28,37],[-29,59],[19,60],[28,59]])tree(x,z,5.4+random()*2);
+  for(const [x,z] of [[-13,42],[-20.2,54],[-2,53],[13,43],[-28,37],[-29,59],[18.45,60],[37,54.9]])tree(x,z,5.4+random()*2);
   for(const [x,z] of [[3,52],[13,47],[-4,40]]){
     block("garden bench seat",x,.46,z,1.74,.09,.44,wood,"rear");
     block("garden bench back",x,.80,z+.21,1.74,.33,.075,wood,"rear");
@@ -818,6 +855,7 @@ export async function makeCampus(scene: Scene) {
     mesh.position.set(p.x,floor(p)+(i===1?.10:.025),p.z);
     return add(mesh,m,"signal",false);
   }));
+  signTex.update();
   for(const [key,meshes] of groups) {
     const merged=Mesh.MergeMeshes(meshes,true,true,undefined,false,false);
     if (!merged) continue;
@@ -828,7 +866,7 @@ export async function makeCampus(scene: Scene) {
     merged.freezeWorldMatrix();
   }
 
-  function animate(elapsed:number,progress:number[],stocks:number[]) {
+  function animate(elapsed:number,progress:number[],stocks:number[],localJobs:readonly boolean[]=[],still=false) {
     fans.forEach((fan,i)=>fan.rotation.y=elapsed*(i<2?5.4:4.1)+i);
     pulseMeshes.forEach((m,i)=>{
       m.rotation.x=elapsed*.95+i;
@@ -837,10 +875,10 @@ export async function makeCampus(scene: Scene) {
       m.setEnabled(stocks[i]>0);
     });
     markers.forEach((list,q)=>list.forEach((m,i)=>{
-      m.setEnabled(progress[q]===i);
-      if(i===1)m.rotation.y=elapsed*.7;
+      m.setEnabled(progress[q]===i&&!!localJobs[q]);
+      if(i===1)m.rotation.y=still?0:elapsed*.7;
       const p=[quests[q].start,quests[q].pickup,quests[q].end][i] as Point;
-      m.position.y=floor(p)+(i===1?.13+Math.sin(elapsed*2+q)*.04:.026);
+      m.position.y=floor(p)+(i===1?.13+(still?0:Math.sin(elapsed*2+q)*.04):.026);
     }));
   }
   return {shadows,animate,showcase,pedestalCount:pedestals.filter(Boolean).length};

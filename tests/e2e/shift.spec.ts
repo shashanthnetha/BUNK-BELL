@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createRun, type Run } from "../../src/rules.ts";
+import { fest } from '../../src/tech-fest.ts';
 
-type Snapshot={ready:boolean;hero:boolean;productionStage:boolean;panel:string|null; run:Run; danger:number; crowdNear:number; crowdAtCanteen:number; pulseModels:number; backend:string; fps:number; worstFrameMs:number; activeFaces:number; agents:{p:{x:number;z:number};state:string}[]};
+type Snapshot={ready:boolean;hero:boolean;productionStage:boolean;roster:number;rosterBodies:number;wardrobeCombinations:number;crowdLOD:{near:number;mid:number;far:number};awareness:{id:string;mode:string;screen:boolean;x:number;y:number}[];panel:string|null; run:Run; danger:number; crowdNear:number; crowdAtCanteen:number; pulseModels:number; backend:string; fps:number; worstFrameMs:number; activeFaces:number; agents:{p:{x:number;z:number};state:string}[]};
 type Bridge={snapshot():Snapshot;step(ms:number):Snapshot};
 declare global {interface Window {__OHMYGAME_PLAYTEST__:Bridge}}
 const get=(page:Page)=>page.evaluate(()=>window.__OHMYGAME_PLAYTEST__.snapshot());
@@ -39,6 +40,12 @@ test("loads the production showcase and preserves legacy outfit indices",async({
   const start=await openShift(page);
   expect(start.hero).toBe(true);
   expect(start.productionStage).toBe(true);
+  expect(start.rosterBodies).toBe(6);
+  expect(start.roster).toBe(22);
+  expect(start.wardrobeCombinations).toBeGreaterThanOrEqual(12);
+  expect(start.crowdLOD.near).toBeGreaterThan(0);
+  expect(start.crowdLOD.mid).toBeGreaterThan(0);
+  expect(start.crowdLOD.far).toBeGreaterThan(0);
   await page.evaluate(()=>localStorage.setItem('bunk-bell.settings.v1',JSON.stringify({outfit:0})));
   await page.reload();
   await page.getByRole('button',{name:'Settings',exact:true}).click();
@@ -48,6 +55,57 @@ test("loads the production showcase and preserves legacy outfit indices",async({
   expect((await get(page)).hero).toBe(false);
   await outfit.selectOption('8');
   expect((await get(page)).hero).toBe(true);
+});
+
+test('renders separate near and behind-camera DC cues from live perception',async({page})=>{
+  await page.goto('/?playtest&manual&renderer=webgl&shot=cue-multiple');
+  await page.waitForFunction(()=>window.__OHMYGAME_PLAYTEST__?.snapshot().ready);
+  const view=await tick(page,2800);
+  expect(view.awareness).toHaveLength(2);
+  expect(view.awareness.map(a=>a.screen).sort()).toEqual([false,true]);
+  expect(view.awareness.every(a=>a.mode==='SIGHT')).toBe(true);
+  await expect(page.locator('.dc-signal[data-edge="true"] .dc-chip:visible')).toHaveCount(1);
+  await expect(page.locator('.dc-signal[data-edge="false"] .dc-chip:visible')).toHaveCount(1);
+});
+
+test('guides toward a tracked job behind the academic wall without highlighting it',async({page})=>{
+  await page.goto('/?playtest&manual&renderer=webgl&shot=quest-start');
+  await expect(page.locator('.world-job[data-state="AVAILABLE"]:visible').first()).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(page.locator('.world-job[data-state="TRACKED"][data-direction="true"]:visible')).toContainText('Find HDMI adapter');
+  await expect(page.locator('.world-job[data-state="TRACKED"][data-near="true"]:visible')).toHaveCount(0);
+  await page.keyboard.press('m');
+  await expect(page.getByRole('dialog',{name:'Campus map'})).toContainText('Tracked · Find HDMI adapter');
+});
+
+test('walks the Tech Fest fast route, delivers both props and restores the result',async({page})=>{
+  const initial=createRun(13571,'standard');
+  initial.minute=fest.opens;initial.player={...fest.serviceAdapter};initial.lastAnchor=initial.player;
+  initial.graceUntil=120;
+  await page.goto('/?playtest&manual&renderer=webgl');
+  await page.evaluate(run=>localStorage.setItem('bunk-bell.run.v1.test',JSON.stringify(run)),initial);
+  await page.reload();
+  await page.getByRole('button',{name:/Continue shift/}).click();
+  await page.keyboard.press('Tab');
+  await page.getByRole('button',{name:'Fast · noisy service ramp'}).click();
+  await tick(page,100);
+  await expect(page.locator('#objective')).toContainText('Collect pre-staged adapter');
+  await page.keyboard.press('e');
+  expect((await get(page)).run.fest?.cargo).toBe('adapter');
+  const walk=async(...waypoints:['x'|'z',number][])=>{
+    for(const [axis,coordinate] of waypoints){await walkAxis(page,axis,coordinate);await tick(page,200);}
+  };
+  await walk(['z',39.5]);
+  expect((await get(page)).run.fest?.shortcut).toBe(true);
+  await walk(['x',30],['z',62.9]);
+  await page.keyboard.press('e');expect((await get(page)).run.fest?.delivered).toBe(1);
+  await walk(['z',40.9],['x',26],['z',47.35],['x',23.35]);
+  await page.keyboard.press('e');expect((await get(page)).run.fest?.cargo).toBe('poster');
+  await walk(['x',26],['z',40.9],['x',30],['z',62.9]);
+  await page.keyboard.press('e');
+  expect((await get(page)).run.fest?.result).toBe('full');
+  await page.reload();await page.getByRole('button',{name:/Continue shift/}).click();
+  expect((await get(page)).run.techRep).toBe(2);
 });
 
 test("opens a live campus, completes a job, earns Pulse, buys and uses a boost, and restores the run",async({page})=>{

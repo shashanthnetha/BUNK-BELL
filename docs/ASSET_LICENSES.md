@@ -30,6 +30,10 @@ The double-slash favicon is original project artwork.
 
 Pavilion, desk, benches, fascia, signs and club displays are original project geometry and generated-in-engine lettering in [campus.ts](../src/campus.ts). Reused the shipped materials and original student rigs above. No third-party media, real staff likeness, or reference image was imported in this milestone. [Gameplay evidence](screenshots/commons/after.png) was captured from the project's own runtime.
 
+## World + systems roster
+
+Ten rigged models from [Casual People by vinish.dev](https://vinish.dev/free-3d-models/casual-people) ship under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The publisher lists the same license in each source GLB and permits adaptation and commercial redistribution with attribution. Sources are the individually named GLBs linked on the pack page; no account or paid download was used. See the [published credit and complete titles](../public/notices/Vinish-Casual-People-CC-BY-4.0.txt) and the in-game Settings credit. The [Blender bake](../scripts/production-assets/crowd.py) atlases/resizes textures and decimates the meshes to roughly 9.8k triangles in one primitive per rig, preserving the embedded credits and locomotion. The game recolors selected fabrics and adds upper-body variations. No character represents a real CMRCET student or staff member. Route dressing, wayfinding atlas and Tech Fest equipment are original project art.
+
 ## Visual foundation
 
 | Runtime asset | Verified source and allowed use | Changes |

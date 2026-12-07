@@ -1,11 +1,12 @@
 import { items, tuning, type Item } from "./data/tuning.ts";
 import { clock, commonsStatus, effectOn, multiplier, nextBell, phase, questPosition, scored, type Run } from "./rules.ts";
 import { bindAtlas, drawMinimap } from './campus-map.ts';
+import { allowSocial, fest, festTarget, festTargetAt, routesFest } from './tech-fest.ts';
 import { commonsCheckIn, diningShop, distance, distraction, pulses, quests, shop, zone, type Point } from "./site.ts";
 import { keyName, labels, type Action, type Settings } from "./settings.ts";
 
 export type Panel="start"|"pause"|"settings"|"jobs"|"shop"|"map"|"done"|null;
-export type Target={name:string; type:"job"|"pulse"|"shop"|"distraction"|"commons"; index:number; distance:number};
+export type Target={name:string; type:"job"|"pulse"|"shop"|"distraction"|"commons"|"fest"|"fest-offer"; index:number; distance:number};
 
 export function nearby(run:Run,awareness=0):Target|null {
   const targets:Target[]=[];
@@ -17,6 +18,9 @@ export function nearby(run:Run,awareness=0):Target|null {
   targets.push({name:"Browse chai kiosk",type:"shop",index:0,distance:distance(run.player,shop)});
   targets.push({name:"Browse cafeteria counter",type:"shop",index:0,distance:distance(run.player,diningShop)});
   targets.push({name:"Tap loose tin · distraction",type:"distraction",index:0,distance:distance(run.player,distraction)});
+  const tech=festTargetAt(run);
+  if(tech)targets.push({name:tech.label,type:'fest',index:0,distance:distance(run.player,tech.p)});
+  if(!run.fest&&run.minute>=fest.opens&&run.minute<fest.ends)targets.push({name:'Discuss Tech Fest routes',type:'fest-offer',index:0,distance:distance(run.player,fest.helper)});
   const checkInDistance=distance(run.player,commonsCheckIn);
   if(checkInDistance<=tuning.commons.range)targets.push({name:commonsStatus(run,awareness).label,type:"commons",index:0,distance:checkInDistance});
   return targets.filter(t=>t.distance<=2.5).sort((a,b)=>a.distance-b.distance)[0]??null;
@@ -29,6 +33,7 @@ export function mountUI(root:HTMLElement) {
       <header class="top-left"><div class="clock-paper"><span id="time">09:10</span><span id="phase">CLASS</span></div><div class="next-bell" id="bell">Next bell 10:10</div></header>
       <div class="top-right"><div class="score-paper"><span>BUNK SCORE<strong id="score">0</strong></span><span>COINS<strong id="coins">20</strong></span><span>CRED<strong id="cred">0</strong></span></div><div class="heat" id="heat">HEAT 0 · ×1.00</div></div>
       <div id="awareness" hidden><div><strong id="aware-text">NOTICED</strong><b id="aware-number">0</b></div><progress id="aware-meter" max="100"></progress></div>
+      <div id="spatial-cues" aria-label="World cues" hidden></div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
       <aside class="objective"><small id="area">COURTYARD</small><p id="objective"></p></aside>
       <div id="map-box"><button type="button" class="map-title" data-menu="map" aria-label="Open campus map">CAMPUS MAP <kbd id="map-key">M</kbd></button><canvas id="map" width="224" height="167" aria-label="Campus map"></canvas></div>
@@ -63,13 +68,14 @@ export function mountUI(root:HTMLElement) {
     select("cred").textContent=String(run.cred);
     select("heat").textContent=`HEAT ${Math.floor(run.heat)} · ×${multiplier(run).toFixed(2)}`;
     select("area").textContent=zone(run.player).toUpperCase();
-    select("awareness").hidden=danger<8;
+    select("awareness").hidden=danger<70;
     select("aware-text").textContent=danger>=70?"!  DC APPROACHING":danger>=45?"?  DC INVESTIGATING":"•  DC SUSPICION";
     select("aware-number").textContent=String(Math.floor(danger));
     select<HTMLProgressElement>("aware-meter").value=danger;
     const active=run.trackedQuest??run.quest.findIndex(p=>p===1||p===2);
     const target=nearby(run,danger);
-    select("objective").textContent=active>=0 ? `${quests[active].title} · ${run.quest[active]===1?"Find":"Deliver"} ${quests[active].prop}`
+    const tech=festTarget(run);
+    select("objective").textContent=tech ? `${tech.label}${run.fest?.cargo?' · Carrying':''}` : active>=0 ? `${quests[active].title} · ${run.quest[active]===1?"Find":"Deliver"} ${quests[active].prop}`
       : target?.type==="commons" ? "Student Commons · Club volunteers"
       : run.cred>=tuning.commons.cred && run.heat>=1 && commonsStatus(run,danger).available ? "Student Commons: check in to lower Heat."
       : run.elapsed<22 && run.cred===0 ? "Meet the event crew near the approach."
@@ -118,7 +124,10 @@ export function shopScreen(run:Run) {
   return `<p class="eyebrow">CANTEEN · ${run.coins} COINS</p><h2>Chai counter</h2><p>Pick up a boost. Use items in the order you bought them. Bag ${run.inventory.length}/4.</p><div class="shop-grid">${buttons}</div><button data-menu="close" class="primary">Back to campus</button>`;
 }
 export function jobsScreen(run:Run) {
-  return `<p class="eyebrow">JOBS · ${run.cred} CAMPUS CRED</p><h2>Crew noticeboard</h2><div class="jobs">${quests.map((q,i)=>`<article><strong>${q.title}</strong><small>${["Available","Find the item","Deliver the item","Complete"][run.quest[i]]} · ${q.reward} coins</small><p>${q.instruction}</p>${run.quest[i]===1||run.quest[i]===2?`<button data-track="${i}" ${run.trackedQuest===i?'disabled':''}>${run.trackedQuest===i?'Tracking':'Track on map'}</button>`:''}</article>`).join("")}</div><button class="primary" data-menu="close">Back to campus</button>`;
+  const f=run.fest;
+  const tech=f?`<article class="fest-card"><strong>${fest.title}</strong><small>${routesFest[f.route]} · Tech Club rep ${run.techRep??0}</small><p>${f.result==='active'?`${festTarget(run)?.label??'Set-up in progress'} · ${[1,2].filter(bit=>!!(f.delivered&bit)).length}/2 delivered. Early bonus before 13:00; doors close at 14:00. Optional spare cable in the library.`:f.result==='full'?'Setup complete. Thanks for helping the club.':f.result==='partial'?'The club used what arrived. Partial reward recorded.':f.result==='expired'?'Setup window closed.':'You left the setup. No penalty.'}</p>${f.result==='active'?'<button data-fest="abandon">Leave setup</button>':''}</article>`:
+    run.minute>=fest.opens&&run.minute<fest.ends?`<article class="fest-card"><strong>${fest.title}</strong><small>11:30 club message</small><p>Block 1 needs a projector adapter and poster roll. Early bonus before 13:00, doors close at 14:00.</p><div class="fest-choices"><button data-fest="volunteer">Volunteer · lower attention</button><button data-fest="fast">Fast · noisy service ramp</button><button data-fest="social" ${allowSocial(run)?'':'disabled'}>Social · ${allowSocial(run)?'ask a friend':'needs 10 Cred or Tech Club rep'}</button></div></article>`:'';
+  return `<p class="eyebrow">JOBS · ${run.cred} CAMPUS CRED</p><h2>Crew noticeboard</h2><div class="jobs">${tech}${quests.map((q,i)=>`<article><strong>${q.title}</strong><small>${["Available","Find the item","Deliver the item","Complete"][run.quest[i]]} · ${q.reward} coins</small><p>${q.instruction}</p>${run.quest[i]===1||run.quest[i]===2?`<button data-track="${i}" ${run.trackedQuest===i?'disabled':''}>${run.trackedQuest===i?'Tracking':'Track on map'}</button>`:''}</article>`).join("")}</div><button class="primary" data-menu="close">Back to campus</button>`;
 }
 export function doneScreen(run:Run) {
   return `<p class="eyebrow">16:00 · LAST BELL</p><h2>Shift complete</h2><div class="results"><strong>${scored(run)}</strong><span>Bunk Score</span></div>
@@ -131,10 +140,10 @@ export function settingsScreen(s:Settings,waiting:Action|null,remapping=false) {
   return `<p class="eyebrow">CAMPUS SHIFT</p><h2>Settings</h2><div class="settings">
   ${range("sensitivity","Mouse sensitivity",.3,2.8)}${range("fov","Field of view",51,78)}${range("padSensitivity","Gamepad look sensitivity",.3,2.8)}
   ${check("lookLock","Click to lock mouse")}${check("invertX","Invert horizontal view")}${check("invertY","Invert vertical view")}${check("crouchToggle","Toggle crouch")}
-  ${check("captions","Sound captions")}${check("reducedMotion","Reduce camera motion")}${check("rotateMinimap","Rotate minimap with player")}${check("contrast","High contrast HUD")}${range("scale","UI text scale",.85,1.35)}
+  ${check("captions","Sound captions")}${check("reducedMotion","Reduce camera motion")}${check("rotateMinimap","Rotate minimap with player")}${check('reducedHudMotion','Reduce HUD motion')}${range('awarenessScale','Awareness cue size',.8,1.5)}${check("contrast","High contrast HUD")}${range("scale","UI text scale",.85,1.35)}
   ${range("master","Master volume",0,1)}${range("effects","Effects volume",0,1)}${range("ambience","Ambience volume",0,1)}
   <label class="setting"><span>Render quality</span><select data-setting="quality">${["low","medium","high"].map(q=>`<option ${q===s.quality?"selected":""}>${q}</option>`).join("")}</select></label>
   <label class="setting"><span>Student outfit</span><select data-setting="outfit">${["Classic teal / plum","Brick / navy","Slate / tan","Sand / maroon","Pine / olive","Berry / plum","Blue / navy","Cream / tan","Campus hoodie / backpack"].map((q,i)=>`<option value="${i}" ${i===s.outfit?"selected":""}>${q}</option>`).join("")}</select></label>
-  </div><details ${waiting||remapping?"open":""}><summary>Keyboard remapping</summary><div class="settings">${(Object.keys(labels) as Action[]).map(key=>`<div class="setting"><span>${labels[key]}</span><button data-bind="${key}" aria-label="Remap ${labels[key]}">${waiting===key?"Press a key":keyName(s.keys[key])}</button></div>`).join("")}</div></details><button class="primary" data-menu="settings-back">Back</button>`;
+  </div><details ${waiting||remapping?"open":""}><summary>Keyboard remapping</summary><div class="settings">${(Object.keys(labels) as Action[]).map(key=>`<div class="setting"><span>${labels[key]}</span><button data-bind="${key}" aria-label="Remap ${labels[key]}">${waiting===key?"Press a key":keyName(s.keys[key])}</button></div>`).join("")}</div></details><p class="asset-credit">Crowd art: <a href="https://vinish.dev/free-3d-models/casual-people" target="_blank" rel="noopener noreferrer">Casual People by vinish.dev</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Atlased, simplified and recolored for this game.</p><button class="primary" data-menu="settings-back">Back</button>`;
 }
 export function itemName(id:Item) {return items.find(item=>item.id===id)?.name;}

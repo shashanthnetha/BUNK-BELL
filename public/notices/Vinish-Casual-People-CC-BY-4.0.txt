@@ -1,0 +1,7 @@
+Casual People, by vinish.dev
+Source: https://vinish.dev/free-3d-models/casual-people
+Licensed under Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+
+Adapted in BUNK//BELL: textures atlased and resized; meshes decimated; selected fabrics recoloured at runtime; additional upper-body motion authored for the shared rig. Characters are fictional and are not intended to depict any actual student or staff member.
+
+Man with Backpack; Woman in Denim Jacket; Man in Shorts and Cap; Woman in Dungarees; Man in Flannel Shirt; Woman in Tracksuit; Man in Polo Shirt; Older Man in Cardigan; Woman in Oversized Sweater; Man in Hoodie.

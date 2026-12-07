@@ -26,6 +26,21 @@ Apple M3 MacBook Air, Chrome WebGL2, 1920×1080 viewport, Medium preset. Each ro
 
 The frame-rate target passed in both scenarios. Submissions exceeded the Medium budget by 8–10 and active triangles exceeded it by 38,960–48,298. These are opening courtyard samples with the 3D scene and running simulation active. They do not measure peak load along every route, high/low settings, or cold shader setup. Low disables dynamic shadows and renders at a reduced internal resolution. High uses the denser display scaling and higher-quality shadow filtering. The debug overlay in development is available with `?perf`.
 
+## World Systems — expanded playable macro-layout
+
+Apple M3 / 16 GB, Chrome on macOS, WebGPU, 1920×1080 CSS pixels, Medium, 180 warmed display frames per sample. Class/lunch sample the opening camera; routes are fixed 3D views. `performance.memory` is Chromium's JavaScript heap estimate, not total process/GPU memory. Active roster counts include simulated agents culled from rendering.
+
+| View | FPS | p95 | Draws | Active triangles | Simulated NPCs | JS heap MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Opening class | 60.0 | 16.7 ms | 290 | 631,277 | 21 | 196.7 |
+| Lunch from opening view | 60.0 | 16.8 ms | 278 | 572,468 | 21 | 286.5 |
+| Academic façade | 60.0 | 16.8 ms | 288 | 621,476 | 21 | 176.2 |
+| Library entry | 60.0 | 16.7 ms | 219 | 634,509 | 21 | 273.8 |
+| Reading room | 60.0 | 16.7 ms | 187 | 611,813 | 21 | 453.9 |
+| Block 1 transition | 60.0 | 16.7 ms | 172 | 545,593 | 21 | 153.4 |
+
+The same script sampled opening class at 316 draws before the wayfinding atlas and foliage clearance edits. The post-pass opening has 26 fewer submissions vs that intermediate build and 4 fewer than base `24d2bc4`. Do not infer faster GPU execution from the 60 Hz-capped sample; the opening still misses 250 draws. The library and Block 1 sample meet the draw/triangle targets. Class LOD counts were 7 full, 2 reduced, 5 culled among the 14 moving students. The ten one-primitive rigs total 5.61 MB on disk. Meshopt (geometry) and KTX2/Basis (textures and texture memory) are candidates after cold startup profiling; no decoder added and no compression gain claimed. Existing shelf instancing, distance LOD and static mergers remain. Cold, thermal, mobile and GPU memory measurements remain open.
+
 ## Visual foundation — library benchmark
 
 Apple M3, 16 GB, macOS, Chrome 158.0.8127.108, WebGPU, 1920×1080 CSS px, Medium render quality. [Profile script](../scripts/profile-campus.mjs): 180 warmed-up requestAnimationFrame intervals per sample, then read draw/active-face counters. Class and lunch sample the starting route view; façade/library positions are fixed composition checks, not a route-wide performance trace. The 60 Hz ceiling does not establish spare GPU capacity.

@@ -93,102 +93,102 @@
     {
       "id": "p2-facade",
       "type": "asset",
-      "title": "Phase 2 · Academic façade",
-      "description": "Opening viewpoint for comparison with the Phase 1 capture.",
       "data": {
         "assetId": "p2-facade",
         "mediaType": "image"
-      }
+      },
+      "title": "Phase 2 · Academic façade",
+      "description": "Opening viewpoint for comparison with the Phase 1 capture."
     },
     {
       "id": "p2-courtyard",
       "type": "asset",
-      "title": "Phase 2 · Inner court",
-      "description": "Walkable rear garden with academic wings and planters.",
       "data": {
         "assetId": "p2-courtyard",
         "mediaType": "image"
-      }
+      },
+      "title": "Phase 2 · Inner court",
+      "description": "Walkable rear garden with academic wings and planters."
     },
     {
       "id": "p2-library",
       "type": "asset",
-      "title": "Phase 2 · Reading room",
-      "description": "Fictional library interior and its new visual fittings.",
       "data": {
         "assetId": "p2-library",
         "mediaType": "image"
-      }
+      },
+      "title": "Phase 2 · Reading room",
+      "description": "Fictional library interior and its new visual fittings."
     },
     {
       "id": "p2-canteen",
       "type": "asset",
-      "title": "Phase 2 · Lunch crowd",
-      "description": "Schedule-driven students inside the rear cafeteria.",
       "data": {
         "assetId": "p2-canteen",
         "mediaType": "image"
-      }
+      },
+      "title": "Phase 2 · Lunch crowd",
+      "description": "Schedule-driven students inside the rear cafeteria."
     },
     {
       "id": "p2-character",
       "type": "asset",
-      "title": "Phase 2 · Character close-up",
-      "description": "In-engine view of the skinned student and wardrobe.",
       "data": {
         "assetId": "p2-character",
         "mediaType": "image"
-      }
+      },
+      "title": "Phase 2 · Character close-up",
+      "description": "In-engine view of the skinned student and wardrobe."
     },
     {
       "id": "p2-overview",
       "type": "asset",
-      "title": "Phase 2 · Orthographic campus",
-      "description": "Development camera showing the reconstructed campus layout.",
       "data": {
         "assetId": "p2-overview",
         "mediaType": "image"
-      }
+      },
+      "title": "Phase 2 · Orthographic campus",
+      "description": "Development camera showing the reconstructed campus layout."
     },
     {
       "id": "p2-title",
       "type": "asset",
-      "title": "Phase 2 · Main menu",
-      "description": "Title screen captured from the live game.",
       "data": {
         "assetId": "p2-title",
         "mediaType": "image"
-      }
+      },
+      "title": "Phase 2 · Main menu",
+      "description": "Title screen captured from the live game."
     },
     {
       "id": "p2-touch",
       "type": "asset",
-      "title": "Phase 2 · Touch HUD",
-      "description": "Narrow touch viewport captured during browser checks.",
       "data": {
         "assetId": "p2-touch",
         "mediaType": "image"
-      }
+      },
+      "title": "Phase 2 · Touch HUD",
+      "description": "Narrow touch viewport captured during browser checks."
     },
     {
       "id": "p2-student-short",
       "type": "asset",
-      "title": "Phase 2 · Student rig (short hair)",
-      "description": "Original production GLB with skinning and authored motion clips.",
       "data": {
         "assetId": "p2-student-short",
         "mediaType": "model"
-      }
+      },
+      "title": "Phase 2 · Student rig (short hair)",
+      "description": "Original production GLB with skinning and authored motion clips."
     },
     {
       "id": "p2-student-tied",
       "type": "asset",
-      "title": "Phase 2 · Student rig (tied hair)",
-      "description": "Original production GLB with skinning and authored motion clips.",
       "data": {
         "assetId": "p2-student-tied",
         "mediaType": "model"
-      }
+      },
+      "title": "Phase 2 · Student rig (tied hair)",
+      "description": "Original production GLB with skinning and authored motion clips."
     },
     {
       "id": "p2-map-source",
@@ -202,30 +202,158 @@
     {
       "id": "audit-before-facade",
       "type": "asset",
-      "data": { "assetId": "audit-before-facade", "mediaType": "image" },
+      "data": {
+        "assetId": "audit-before-facade",
+        "mediaType": "image"
+      },
       "title": "Preview audit · Before daylight fix"
     },
     {
       "id": "audit-after-facade",
       "type": "asset",
-      "data": { "assetId": "audit-after-facade", "mediaType": "image" },
+      "data": {
+        "assetId": "audit-after-facade",
+        "mediaType": "image"
+      },
       "title": "Preview audit · After daylight fix"
     },
-    {"id":"map-pass-before","type":"asset","title":"Campus map pass · Before","data":{"assetId":"map-pass-before","mediaType":"image"}},
-    {"id":"map-pass-after","type":"asset","title":"Campus map pass · Landscaped approach","data":{"assetId":"map-pass-after","mediaType":"image"}},
-    {"id":"map-pass-atlas","type":"asset","title":"Campus map pass · Full-size map","data":{"assetId":"map-pass-atlas","mediaType":"image"}},
-    {"id":"commons-before","type":"asset","title":"Commons · Before the pavilion","data":{"assetId":"commons-before","mediaType":"image"}},
-    {"id":"commons-after","type":"asset","title":"Commons · Matched after capture","data":{"assetId":"commons-after","mediaType":"image"}},
-    {"id":"commons-check-in","type":"asset","title":"Commons · Check-in gameplay","data":{"assetId":"commons-check-in","mediaType":"image"}},
-    {"id":"commons-overhead","type":"asset","title":"Commons · In-engine overhead for layout review","data":{"assetId":"commons-overhead","mediaType":"image"}},
-    {"id":"commons-atlas","type":"asset","title":"Commons · Layout review map","data":{"assetId":"commons-atlas","mediaType":"image"}},
-    {"id":"production-matched","type":"asset","title":"Visual foundation · Matched views","description":"Before at left and after at right, captured from gameplay on WebGL.","data":{"assetId":"production-matched","mediaType":"image"}},
-    {"id":"production-library","type":"asset","title":"Visual foundation · Playable library entrance","description":"WebGPU runtime capture of the rigged hoodie student, façade, plaster, paving and plants.","data":{"assetId":"production-library","mediaType":"image"}},
-    {"id":"production-overhead","type":"asset","title":"Layout review · In-engine overhead (unapproved)","data":{"assetId":"production-overhead","mediaType":"image"}},
-    {"id":"production-atlas","type":"asset","title":"Layout review · In-game atlas (unapproved)","data":{"assetId":"production-atlas","mediaType":"image"}},
-    {"id":"world-systems-overhead","type":"asset","title":"World Systems · Live overhead (original approximate blockout)","data":{"assetId":"world-systems-overhead","mediaType":"image"}},
-    {"id":"world-systems-atlas","type":"asset","title":"World Systems · Shared-data atlas","data":{"assetId":"world-systems-atlas","mediaType":"image"}},
-    {"id":"world-systems-blocks","type":"asset","title":"World Systems · Block 1 / Block 2 and rear connection","data":{"assetId":"world-systems-blocks","mediaType":"image"}}
+    {
+      "id": "map-pass-before",
+      "type": "asset",
+      "data": {
+        "assetId": "map-pass-before",
+        "mediaType": "image"
+      },
+      "title": "Campus map pass · Before"
+    },
+    {
+      "id": "map-pass-after",
+      "type": "asset",
+      "data": {
+        "assetId": "map-pass-after",
+        "mediaType": "image"
+      },
+      "title": "Campus map pass · Landscaped approach"
+    },
+    {
+      "id": "map-pass-atlas",
+      "type": "asset",
+      "data": {
+        "assetId": "map-pass-atlas",
+        "mediaType": "image"
+      },
+      "title": "Campus map pass · Full-size map"
+    },
+    {
+      "id": "commons-before",
+      "type": "asset",
+      "data": {
+        "assetId": "commons-before",
+        "mediaType": "image"
+      },
+      "title": "Commons · Before the pavilion"
+    },
+    {
+      "id": "commons-after",
+      "type": "asset",
+      "data": {
+        "assetId": "commons-after",
+        "mediaType": "image"
+      },
+      "title": "Commons · Matched after capture"
+    },
+    {
+      "id": "commons-check-in",
+      "type": "asset",
+      "data": {
+        "assetId": "commons-check-in",
+        "mediaType": "image"
+      },
+      "title": "Commons · Check-in gameplay"
+    },
+    {
+      "id": "commons-overhead",
+      "type": "asset",
+      "data": {
+        "assetId": "commons-overhead",
+        "mediaType": "image"
+      },
+      "title": "Commons · In-engine overhead for layout review"
+    },
+    {
+      "id": "commons-atlas",
+      "type": "asset",
+      "data": {
+        "assetId": "commons-atlas",
+        "mediaType": "image"
+      },
+      "title": "Commons · Layout review map"
+    },
+    {
+      "id": "production-matched",
+      "type": "asset",
+      "data": {
+        "assetId": "production-matched",
+        "mediaType": "image"
+      },
+      "title": "Visual foundation · Matched views",
+      "description": "Before at left and after at right, captured from gameplay on WebGL."
+    },
+    {
+      "id": "production-library",
+      "type": "asset",
+      "data": {
+        "assetId": "production-library",
+        "mediaType": "image"
+      },
+      "title": "Visual foundation · Playable library entrance",
+      "description": "WebGPU runtime capture of the rigged hoodie student, façade, plaster, paving and plants."
+    },
+    {
+      "id": "production-overhead",
+      "type": "asset",
+      "data": {
+        "assetId": "production-overhead",
+        "mediaType": "image"
+      },
+      "title": "Layout review · In-engine overhead (unapproved)"
+    },
+    {
+      "id": "production-atlas",
+      "type": "asset",
+      "data": {
+        "assetId": "production-atlas",
+        "mediaType": "image"
+      },
+      "title": "Layout review · In-game atlas (unapproved)"
+    },
+    {
+      "id": "world-systems-overhead",
+      "type": "asset",
+      "data": {
+        "assetId": "world-systems-overhead",
+        "mediaType": "image"
+      },
+      "title": "World Systems · Live overhead (original approximate blockout)"
+    },
+    {
+      "id": "world-systems-atlas",
+      "type": "asset",
+      "data": {
+        "assetId": "world-systems-atlas",
+        "mediaType": "image"
+      },
+      "title": "World Systems · Shared-data atlas"
+    },
+    {
+      "id": "world-systems-blocks",
+      "type": "asset",
+      "data": {
+        "assetId": "world-systems-blocks",
+        "mediaType": "image"
+      },
+      "title": "World Systems · Block 1 / Block 2 and rear connection"
+    }
   ],
   "edges": [],
   "id": "f9ff4bfb-c53f-4d46-aa7e-9194fbe14902"

@@ -5,8 +5,8 @@ const occluders=solids.filter(block=>block.low===0);
 
 export type Awareness = "ROUTINE" | "NOTICE" | "VERIFY" | "APPROACH" | "SEARCH" | "CONFRONT" | "COOLDOWN" | "RETURN_ROUTE";
 export interface Stimulus { position: Point; radius: number; expires: number; id: number; strength: number }
-export interface Memory { suspicion:number; state:Awareness; lastSeen:Point|null; lastHeard:Point|null; target:Point|null; lastStimulus:number; lastSound:number }
-export const freshMemory = (): Memory => ({suspicion:0,state:"ROUTINE",lastSeen:null,lastHeard:null,target:null,lastStimulus:-100,lastSound:-1});
+export interface Memory { suspicion:number; state:Awareness; lastSeen:Point|null; lastHeard:Point|null; target:Point|null; lastStimulus:number; lastSound:number; liveSight:boolean; sense:'sight'|'hearing'|null; lastReactedAt:Point|null }
+export const freshMemory = (): Memory => ({suspicion:0,state:"ROUTINE",lastSeen:null,lastHeard:null,target:null,lastStimulus:-100,lastSound:-1,liveSight:false,sense:null,lastReactedAt:null});
 
 export function perceive(
   memory: Memory, observer: Point, heading: number, player: Point, time: number, dt: number,
@@ -22,7 +22,10 @@ export function perceive(
   const sound = options.sound;
   const audible = sound && sound.expires >= time && sound.id !== memory.lastSound && distance(observer,sound.position) <= sound.radius *
     (segmentHit(atEye(observer),atEye(sound.position,0.75),occluders)<1 ? 0.55 : 1);
+  memory.liveSight=visible;
   if (visible) {
+    memory.sense='sight';
+    memory.lastReactedAt={...observer};
     const rate = (gap<5 ? vision.closeGain : vision.gain)*(direction>=inner || gap<1.25 ? 1 : vision.peripheralGain);
     memory.suspicion += rate*options.multiplier*(options.crouched ? 0.62 : 1)*dt;
     memory.lastSeen = {...player};
@@ -33,6 +36,8 @@ export function perceive(
     memory.lastSound=sound.id;
     memory.lastHeard={...sound.position};
     if (!visible) {
+      memory.sense='hearing';
+      memory.lastReactedAt={...observer};
       memory.target=memory.lastHeard;
       memory.lastStimulus=time;
       memory.suspicion=Math.min(83,memory.suspicion+sound.strength);

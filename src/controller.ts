@@ -22,14 +22,20 @@ export function drive(
   return {position:next,velocity:realized,speed:Math.hypot(realized.x,realized.z)};
 }
 
+export function trailingYaw(view:number,facing:number,speed:number,forward:number,lookIdle:number,enabled=true){
+  if(!enabled||speed<.7||forward<.36||lookIdle<.85)return view;
+  const follow=Math.min(1,(lookIdle-.85)/.75)*Math.min(1,speed/3)*.42;
+  return view+Math.max(-.52,Math.min(.52,angleDifference(view,facing)))*follow;
+}
+
 export function cameraRig(p:Point,ground:number,heading:number,pitch:number,side:number,crouched:boolean,lead=0) {
   const forward={x:Math.sin(heading),z:Math.cos(heading)};
   const across={x:Math.cos(heading),z:-Math.sin(heading)};
   const anchor={x:p.x,y:ground+(crouched?1.04:1.48),z:p.z};
-  const distance=(3.72+lead)*Math.cos(pitch);
+  const distance=(3.86+lead-(crouched?.38:0))*Math.cos(pitch);
   const goal={
     x:anchor.x-forward.x*distance+across.x*side,
-    y:Math.max(ground+.53,anchor.y+Math.sin(pitch)*3.72+.43),
+    y:Math.max(ground+.53,anchor.y+Math.sin(pitch)*3.72+(crouched?.40:.52)),
     z:anchor.z-forward.z*distance+across.z*side
   };
   const target={
