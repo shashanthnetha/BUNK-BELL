@@ -148,7 +148,10 @@ async function boot() {
   function panel(next:Panel) {
     clearInputs(); velocity={x:0,z:0};
     if (next && document.pointerLockElement===canvas) { hasPointerLock=false; document.exitPointerLock(); }
-    if(next){audio.pause();ui.select('spatial-cues').hidden=true;}
+    if(next){
+      audio.pause();ui.select('spatial-cues').hidden=true;
+      if(activeRun)ui.update(run,danger,people.guards,options,nearbyCrowd);
+    }
     if(next==="start") ui.setPanel(next,startScreen(saved));
     else if(next==="pause") ui.setPanel(next,pauseScreen(run));
     else if(next==="settings") ui.setPanel(next,settingsScreen(options,binding,ui.select("sheet").querySelector("details")?.open??false));

@@ -87,9 +87,11 @@ test('walks the Tech Fest fast route, delivers both props and restores the resul
   await page.reload();
   await page.getByRole('button',{name:/Continue shift/}).click();
   await page.keyboard.press('Tab');
-  await page.getByRole('button',{name:'Fast · noisy service ramp'}).click();
+  const fast=page.getByRole('button',{name:/Fast · noisy service ramp/});
+  await expect(fast).toContainText('due 14:00');
+  await fast.click();
   await tick(page,100);
-  await expect(page.locator('#objective')).toContainText('Collect pre-staged adapter');
+  await expect(page.locator('#objective')).toHaveText(/Collect pre-staged adapter.*Due 14:00/);
   await page.keyboard.press('e');
   expect((await get(page)).run.fest?.cargo).toBe('adapter');
   const walk=async(...waypoints:['x'|'z',number][])=>{

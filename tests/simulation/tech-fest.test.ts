@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRun, confront, loadRun } from '../../src/rules.ts';
 import { findPath } from '../../src/navigation.ts';
 import { distance, open, zone } from '../../src/site.ts';
-import { abandonFest, actFest, arriveFestHelper, beginFest, fest, festClock, festExposure, festSpeed, festTarget, markShortcut, type FestAction } from '../../src/tech-fest.ts';
+import { abandonFest, actFest, arriveFestHelper, beginFest, fest, festClock, festDeadline, festOffer, proposedFestDeadline, festExposure, festSpeed, festTarget, markShortcut, type FestAction } from '../../src/tech-fest.ts';
 const start=()=>{const r=createRun(12);r.minute=fest.opens;return r;};
 function perform(r:ReturnType<typeof start>,action:FestAction){
   const target=action==='cable'?fest.cable:festTarget(r)?.p;
@@ -39,6 +39,32 @@ test('fast setup has a noisy ramp, survives confrontation, and pays partial at 1
   assert.equal(zone(r.player),'Canteen');assert.equal(festSpeed(r,3),.82);
   r.minute=840;assert.match(festClock(r),/partial delivery/);assert.equal(r.fest?.result,'partial');assert.equal(r.coins,28);
 });
+test('late Express offers price each route by a minimum play window and persist the agreed deadline',()=>{
+  const r=createRun(4,'express');r.minute=809.99;r.cred=10;
+  assert.ok(festOffer(r));
+  assert.equal(proposedFestDeadline(r,'volunteer'),940);
+  assert.equal(proposedFestDeadline(r,'fast'),905);
+  assert.equal(proposedFestDeadline(r,'social'),915);
+  assert.ok(beginFest(r,'volunteer'));perform(r,'adapter');
+  const restored=loadRun(JSON.stringify(r))!;
+  assert.equal(festDeadline(restored),940);
+  restored.minute=fest.ends;assert.equal(festClock(restored),'');
+  assert.equal(restored.fest?.cargo,'adapter');
+  restored.minute=939;restored.elapsed=14;confront(restored);
+  assert.equal(restored.fest?.cargo,'adapter');
+  assert.match(festClock(restored),/no deliveries/);
+  assert.equal(restored.fest?.cargo,null);assert.equal(festClock(restored),'');
+  const tooLate=createRun(4,'express');tooLate.minute=810;
+  assert.equal(beginFest(tooLate,'fast'),false);
+});
+
+test('legacy active job keeps the original deadline rather than gaining extra time on load',()=>{
+  const r=start();beginFest(r,'volunteer');delete r.fest!.deadline;
+  const restored=loadRun(JSON.stringify(r))!;
+  assert.equal(festDeadline(restored),840);
+  restored.minute=840;assert.match(festClock(restored),/no deliveries/);
+});
+
 test('social requires Cred, waits for helper arrival, and abandon is free',()=>{
   const r=start();assert.equal(beginFest(r,'social'),false);r.cred=10;assert.equal(beginFest(r,'social'),true);
   perform(r,'helper');perform(r,'poster');perform(r,'deliver');

@@ -1,18 +1,28 @@
 import type { Run } from './rules.ts';
 import { commons } from './data/plan.ts';
+import schedule from './data/schedule.json' with { type:'json' };
+import { tuning } from './data/tuning.ts';
 import { distance, point, zone, type Point } from './site.ts';
 
 export type FestRoute='volunteer'|'fast'|'social';
 export type FestAction='adapter'|'poster'|'deliver'|'helper'|'cable';
-export type FestState={route:FestRoute;result:'active'|'full'|'partial'|'abandoned'|'expired';cargo:'adapter'|'poster'|null;delivered:number;cable:boolean;helper:'idle'|'going'|'arrived';startCatches:number;shortcut:boolean;rewarded:boolean};
+export type FestState={route:FestRoute;result:'active'|'full'|'partial'|'abandoned'|'expired';cargo:'adapter'|'poster'|null;delivered:number;cable:boolean;helper:'idle'|'going'|'arrived';startCatches:number;shortcut:boolean;rewarded:boolean;deadline?:number};
 export const fest={title:'Tech Fest · Last-Minute Setup',opens:690,early:780,ends:840,adapter:point(-10,31.15),serviceAdapter:point(22,31.7),serviceRamp:point(22,35.95),poster:point(22.8,47.25),delivery:point(29.5,63.4),helper:{...commons.gathering[0]},cable:point(11.4,56.9)} as const;
 export const routesFest={volunteer:'Volunteer route',fast:'Fast route',social:'Social route'} as const;
 const bits={adapter:1,poster:2};
 const near=(a:Point,b:Point)=>distance(a,b)<=2.35;
 export function allowSocial(run:Run){return run.cred>=10||(run.techRep??0)>0;}
+export function festOffer(run:Run){return !run.fest&&run.minute>=fest.opens&&run.minute<tuning.techFest.offerUntil;}
+export function proposedFestDeadline(run:Run,route:FestRoute){
+  const seconds=run.pace==='express'?schedule.expressDaySeconds:schedule.realDaySeconds;
+  const window=tuning.techFest.minimumSeconds[route]*(schedule.dayEnd-schedule.dayStart)/seconds;
+  return Math.min(tuning.techFest.latestDelivery,Math.max(fest.ends,Math.ceil((run.minute+window)/5)*5));
+}
+// v1 saves already on a route keep the 14:00 deadline they originally accepted.
+export function festDeadline(run:Run){return run.fest?.deadline??fest.ends;}
 export function beginFest(run:Run,route:FestRoute){
-  if(run.minute<fest.opens||run.minute>=fest.ends||run.fest||!(route in routesFest)||route==='social'&&!allowSocial(run))return false;
-  run.fest={route,result:'active',cargo:null,delivered:0,cable:false,helper:'idle',startCatches:run.catches,shortcut:false,rewarded:false};return true;
+  if(!festOffer(run)||!Object.hasOwn(routesFest,route)||route==='social'&&!allowSocial(run))return false;
+  run.fest={route,result:'active',cargo:null,delivered:0,cable:false,helper:'idle',startCatches:run.catches,shortcut:false,rewarded:false,deadline:proposedFestDeadline(run,route)};return true;
 }
 export function festTarget(run:Run):{p:Point;action:FestAction;label:string}|null{
   const f=run.fest;
@@ -47,7 +57,7 @@ function settle(run:Run,result:FestState['result']){
 }
 export function abandonFest(run:Run){return settle(run,'abandoned');}
 export function festClock(run:Run){
-  return run.minute>=fest.ends&&run.fest?.result==='active'?settle(run,run.fest.delivered?'partial':'expired'):'';
+  return run.minute>=festDeadline(run)&&run.fest?.result==='active'?settle(run,run.fest.delivered?'partial':'expired'):'';
 }
 export function actFest(run:Run,action:FestAction){
   const f=run.fest;const target=festTargetAt(run);
@@ -91,5 +101,6 @@ export function validFest(f:unknown):f is FestState{
   const s=f as FestState;
   return ['volunteer','fast','social'].includes(s.route)&&['active','full','partial','abandoned','expired'].includes(s.result)&&
     [null,'adapter','poster'].includes(s.cargo)&&[0,1,2,3].includes(s.delivered)&&['idle','going','arrived'].includes(s.helper)&&Number.isInteger(s.startCatches)&&s.startCatches>=0&&
+    (s.deadline===undefined||Number.isInteger(s.deadline)&&s.deadline>=fest.ends&&s.deadline<=tuning.techFest.latestDelivery)&&
     typeof s.cable==='boolean'&&typeof s.shortcut==='boolean'&&s.rewarded===(s.result!=='active');
 }

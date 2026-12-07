@@ -1,7 +1,7 @@
 import { items, tuning, type Item } from "./data/tuning.ts";
 import { clock, commonsStatus, effectOn, multiplier, nextBell, phase, questPosition, scored, type Run } from "./rules.ts";
 import { bindAtlas, drawMinimap } from './campus-map.ts';
-import { allowSocial, fest, festTarget, festTargetAt, routesFest } from './tech-fest.ts';
+import { allowSocial, fest, festDeadline, festOffer, festTarget, festTargetAt, proposedFestDeadline, routesFest } from './tech-fest.ts';
 import { commonsCheckIn, diningShop, distance, distraction, pulses, quests, shop, zone, type Point } from "./site.ts";
 import { keyName, labels, type Action, type Settings } from "./settings.ts";
 
@@ -20,7 +20,7 @@ export function nearby(run:Run,awareness=0):Target|null {
   targets.push({name:"Tap loose tin · distraction",type:"distraction",index:0,distance:distance(run.player,distraction)});
   const tech=festTargetAt(run);
   if(tech)targets.push({name:tech.label,type:'fest',index:0,distance:distance(run.player,tech.p)});
-  if(!run.fest&&run.minute>=fest.opens&&run.minute<fest.ends)targets.push({name:'Discuss Tech Fest routes',type:'fest-offer',index:0,distance:distance(run.player,fest.helper)});
+  if(festOffer(run))targets.push({name:'Discuss Tech Fest routes',type:'fest-offer',index:0,distance:distance(run.player,fest.helper)});
   const checkInDistance=distance(run.player,commonsCheckIn);
   if(checkInDistance<=tuning.commons.range)targets.push({name:commonsStatus(run,awareness).label,type:"commons",index:0,distance:checkInDistance});
   return targets.filter(t=>t.distance<=2.5).sort((a,b)=>a.distance-b.distance)[0]??null;
@@ -75,7 +75,7 @@ export function mountUI(root:HTMLElement) {
     const active=run.trackedQuest??run.quest.findIndex(p=>p===1||p===2);
     const target=nearby(run,danger);
     const tech=festTarget(run);
-    select("objective").textContent=tech ? `${tech.label}${run.fest?.cargo?' · Carrying':''}` : active>=0 ? `${quests[active].title} · ${run.quest[active]===1?"Find":"Deliver"} ${quests[active].prop}`
+    select("objective").textContent=tech ? `${tech.label} · Due ${clock(festDeadline(run))}` : active>=0 ? `${quests[active].title} · ${run.quest[active]===1?"Find":"Deliver"} ${quests[active].prop}`
       : target?.type==="commons" ? "Student Commons · Club volunteers"
       : run.cred>=tuning.commons.cred && run.heat>=1 && commonsStatus(run,danger).available ? "Student Commons: check in to lower Heat."
       : run.elapsed<22 && run.cred===0 ? "Meet the event crew near the approach."
@@ -125,8 +125,8 @@ export function shopScreen(run:Run) {
 }
 export function jobsScreen(run:Run) {
   const f=run.fest;
-  const tech=f?`<article class="fest-card"><strong>${fest.title}</strong><small>${routesFest[f.route]} · Tech Club rep ${run.techRep??0}</small><p>${f.result==='active'?`${festTarget(run)?.label??'Set-up in progress'} · ${[1,2].filter(bit=>!!(f.delivered&bit)).length}/2 delivered. Early bonus before 13:00; doors close at 14:00. Optional spare cable in the library.`:f.result==='full'?'Setup complete. Thanks for helping the club.':f.result==='partial'?'The club used what arrived. Partial reward recorded.':f.result==='expired'?'Setup window closed.':'You left the setup. No penalty.'}</p>${f.result==='active'?'<button data-fest="abandon">Leave setup</button>':''}</article>`:
-    run.minute>=fest.opens&&run.minute<fest.ends?`<article class="fest-card"><strong>${fest.title}</strong><small>11:30 club message</small><p>Block 1 needs a projector adapter and poster roll. Early bonus before 13:00, doors close at 14:00.</p><div class="fest-choices"><button data-fest="volunteer">Volunteer · lower attention</button><button data-fest="fast">Fast · noisy service ramp</button><button data-fest="social" ${allowSocial(run)?'':'disabled'}>Social · ${allowSocial(run)?'ask a friend':'needs 10 Cred or Tech Club rep'}</button></div></article>`:'';
+  const tech=f?`<article class="fest-card"><strong>${fest.title}</strong><small>${routesFest[f.route]} · Tech Club rep ${run.techRep??0}</small><p>${f.result==='active'?`${festTarget(run)?.label??'Set-up in progress'} · ${[1,2].filter(bit=>!!(f.delivered&bit)).length}/2 delivered. Due ${clock(festDeadline(run))}. Early bonus before 13:00. Optional spare cable in the library.`:f.result==='full'?'Setup complete. Thanks for helping the club.':f.result==='partial'?'The club used what arrived. Partial reward recorded.':f.result==='expired'?'Setup window closed.':'You left the setup. No penalty.'}</p>${f.result==='active'?'<button data-fest="abandon">Leave setup</button>':''}</article>`:
+    festOffer(run)?`<article class="fest-card"><strong>${fest.title}</strong><small>Routes available until ${clock(tuning.techFest.offerUntil)}</small><p>Block 1 needs an adapter and a poster roll. Choose a route to lock in its deadline. Early bonus before 13:00.</p><div class="fest-choices"><button data-fest="volunteer">Volunteer · lower attention · due ${clock(proposedFestDeadline(run,'volunteer'))}</button><button data-fest="fast">Fast · noisy service ramp · due ${clock(proposedFestDeadline(run,'fast'))}</button><button data-fest="social" ${allowSocial(run)?'':'disabled'}>Social · ${allowSocial(run)?`ask a friend · due ${clock(proposedFestDeadline(run,'social'))}`:'needs 10 Cred or Tech Club rep'}</button></div></article>`:'';
   return `<p class="eyebrow">JOBS · ${run.cred} CAMPUS CRED</p><h2>Crew noticeboard</h2><div class="jobs">${tech}${quests.map((q,i)=>`<article><strong>${q.title}</strong><small>${["Available","Find the item","Deliver the item","Complete"][run.quest[i]]} · ${q.reward} coins</small><p>${q.instruction}</p>${run.quest[i]===1||run.quest[i]===2?`<button data-track="${i}" ${run.trackedQuest===i?'disabled':''}>${run.trackedQuest===i?'Tracking':'Track on map'}</button>`:''}</article>`).join("")}</div><button class="primary" data-menu="close">Back to campus</button>`;
 }
 export function doneScreen(run:Run) {
