@@ -29,7 +29,7 @@ try{
   if(kind==='stealth'){
     const samples=[];
     let running=true;
-    const sample=(async()=>{while(running){const s=await snap();samples.push({t:s.run.elapsed,p:s.run.player,catches:s.run.catches,heat:s.run.heat,agents:s.agents,cues:s.awareness});await pause(44);}})();
+    const sample=(async()=>{while(running){const s=await snap();samples.push({t:s.run.elapsed,p:s.run.player,catches:s.run.catches,heat:s.run.heat,agents:s.agents,cues:s.awareness,...(process.env.BUNK_RC_JUMP==='1'?{jump:s.jump,stimulus:s.stimulus}:{})});await pause(44);}})();
     try{
       await axis('x',-1.7);await axis('z',9.65);
       const awaitState=(state,timeout)=>page.waitForFunction(s=>window.__OHMYGAME_PLAYTEST__.snapshot().agents.some(a=>a.state===s&&a.liveSight),state,{timeout,polling:30});
@@ -38,8 +38,10 @@ try{
       await awaitState('APPROACH',9000);await shot('approach');
       await page.keyboard.down('Shift');
       try{
+        if(process.env.BUNK_RC_JUMP==='1')await page.keyboard.press('Space');
         await axis('z',2.8);await axis('x',-18);await axis('z',13.2);await axis('x',-26.4);
-        await shot('hidden');await axis('z',18.2);await axis('x',-1.6);
+        await shot('hidden');
+        await axis('z',18.2);await axis('x',-1.6);
         await axis('z',26.2);await axis('x',22);await axis('z',38.4);await axis('x',-16.5);
       }finally{await page.keyboard.up('Shift');}
       await page.keyboard.press('c');await shot('retreat');await pause(10500);await shot('clear');

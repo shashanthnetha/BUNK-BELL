@@ -7,6 +7,8 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js';
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -15,6 +17,7 @@ import { floor, type Point } from "./site.ts";
 import { fabricTiles, rosterModels, wardrobeAccent, type StudentProfile } from './data/roster.ts';
 import { crowdMotion, type CrowdGesture } from './crowd-motion.ts';
 import { gaitRate } from './gait.ts';
+import type { JumpPhase } from './jump.ts';
 import { footContact } from './foot-contact.ts';
 
 // Normalized left-ankle lead from the shipped hero clip audit. The
@@ -28,6 +31,12 @@ const pants=["#383f48","#535451","#3a4650","#625750"];
 const dcShirts=["#5a6470","#715747","#465562","#686b5d"];
 type StudentAssets={models:AssetContainer[]; hero:AssetContainer|null; roster:(AssetContainer|null)[]; shadow:StandardMaterial};
 const assets=new WeakMap<Scene,StudentAssets>();
+const clothProps=new WeakMap<Scene,Map<string,StandardMaterial>>();
+function propMaterial(scene:Scene,hex:string){
+  const materials=clothProps.get(scene)??new Map<string,StandardMaterial>();clothProps.set(scene,materials);
+  const found=materials.get(hex);if(found)return found;
+  const m=new StandardMaterial(`roster fabric ${hex}`,scene);m.diffuseColor=Color3.FromHexString(hex);m.specularColor.set(.04,.04,.04);materials.set(hex,m);return m;
+}
 export async function prepareStudents(scene:Scene) {
   const [models,hero,roster]=await Promise.all([
     Promise.all(["short","tied"].map(name=>LoadAssetContainerAsync(`${import.meta.env.BASE_URL}assets/student-${name}.glb`,scene))),
@@ -100,6 +109,20 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
   const shadow=CreateGround("contact shadow",{width:hero?.94:1.26,height:hero?.65:.88},scene);
   shadow.parent=root;shadow.position.y=.016;shadow.material=data.shadow;shadow.isPickable=false;
   const clips=new Map(modelNodes.animationGroups.map(clip=>[clip.name.slice(name.length+2).toLowerCase(),{clip,weight:0}]));
+  let accessory:Mesh|undefined;
+  if(npc&&profile?.accessory){
+    const kind=profile.accessory;
+    const chest=clips.get('idle')?.clip.targetedAnimations.find(({target})=>target instanceof TransformNode&&target.name===`${name}::Chest`)?.target as TransformNode|undefined;
+    if(chest){
+      accessory=kind==='roll'?CreateCylinder('Fictional club kit roll',{height:.32,diameter:.10,tessellation:8},scene):CreateBox(`Fictional roster ${kind}`,kind==='badge'?{width:.098,height:.064,depth:.027}:kind==='tote'?{width:.22,height:.29,depth:.106}:{width:.205,height:.17,depth:.082},scene);
+      accessory.material=propMaterial(scene,kind==='badge'?['#c9a46d','#a6c8bf','#dca688','#b4bf87'][profile.bodyVariant%4]:kind==='roll'?'#52877f':kind==='tote'?'#c6a382':'#526577');
+      accessory.isPickable=false;
+      accessory.parent=visual;
+      accessory.position.set(kind==='badge'?.13:kind==='tote'?-.225:.24,kind==='badge'?1.32:kind==='roll'?1.11:.99,kind==='badge'?.118:kind==='satchel'?.10:-.085);
+      accessory.rotation.z=kind==='roll'?.26:kind==='tote'?-.13:.04;
+      accessory.setParent(chest);accessory.setEnabled(false);
+    }
+  }
   const derived:AnimationGroup[]=[];
   const feet=['LeftFoot','RightFoot'].map(joint=>clips.get('walk')?.clip.targetedAnimations.find(({target})=>target.name===`${name}::${joint}`&&target instanceof TransformNode)?.target as TransformNode|undefined);
   const contact=hero&&!gaitReference&&feet[0]&&feet[1]?footContact(scene,root,visual,[feet[0],feet[1]]):null;
@@ -120,11 +143,20 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
   function play(next:AnimationGroup,loop:boolean) {
     if(!next.isStarted)next.start(loop,1,next.from,next.to);
   }
-  function pose(dt:number,p:Point,heading:number,speed:number,crouch=false,gesture=0,showDetail=true,lod:'near'|'mid'|'far'='near',activity?:CrowdGesture) {
+  function pose(dt:number,p:Point,heading:number,speed:number,crouch=false,gesture=0,showDetail=true,lod:'near'|'mid'|'far'='near',activity?:CrowdGesture,air?:{feet:number;phase:JumpPhase;vy:number}) {
     const ground=floor(p);
     if(initial||Math.abs(height-ground)>.26)height=ground;
     else height=mix(height,ground,!gaitReference&&player&&ground>height?32:21,dt);
-    root.position.set(p.x,height,p.z);
+    const flying=air?.phase==='JUMP_START'||air?.phase==='AIRBORNE';
+    const footY=flying&&air?air.feet:height;
+    root.position.set(p.x,footY,p.z);
+    if(player){
+      shadow.position.y=ground-footY+.016;
+      // Use the authored tucked stance and directional lean as a shared pose
+      // fallback on all existing outfits, not a looping run in the air.
+      const lean=flying&&air?(air.vy>0?-.16:.14):air?.phase==='LANDING'?.19:0;
+      visual.rotation.x=mix(visual.rotation.x,lean,22,dt);
+    }
     const angle=angleDifference(root.rotation.y,heading);
     const turnRate=player?(speed>1?19:14):speed>.35?15:10;
     root.rotation.y=initial?heading:root.rotation.y+angle*(1-Math.exp(-turnRate*dt));
@@ -140,9 +172,11 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
     else if(interaction>0&&speed<.85)next="interact";
     else if(speed<.89&&Math.abs(angle)>.65)next="turn";
     else if(gesture>.05&&speed<.3)next="chat";
+    if(air&&air.phase!=='GROUNDED')next=clips.has('crouch-idle')?'crouch-idle':'idle';
     if(!showDetail && next==="chat")next="idle";
     if(npc){
       const far=lod==='far';
+      accessory?.setEnabled(lod==='near');
       if(far!==wasFar){visual.setEnabled(!far);shadow.setEnabled(!far);wasFar=far;}
       if(far){for(const state of clips.values())if(state.clip.isStarted)state.clip.stop();initial=false;return;}
       if(!clips.has(next))next=gaitSpeed<.24?'idle':gaitSpeed<2.65?'walk':'run';

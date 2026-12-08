@@ -12,6 +12,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { CubeTexture } from "@babylonjs/core/Materials/Textures/cubeTexture.js";
 import "@babylonjs/core/Materials/Textures/Loaders/envTextureLoader.js";
+import { leafMass, turfFinish } from './campus-finish.ts';
 import { libraryStage, productionURL } from "./production-stage.ts";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import type { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial.js";
@@ -41,7 +42,7 @@ export async function makeCampus(scene: Scene) {
   const daylight=CubeTexture.CreateFromPrefilteredData(productionURL("campus-daylight.env"),scene);
   daylight.rotationY=.36;
   scene.environmentTexture=daylight;
-  scene.environmentIntensity=.44;
+  scene.environmentIntensity=.48;
   scene.clearColor=new Color4(0.62,0.76,0.84,1);
   scene.imageProcessingConfiguration.toneMappingEnabled=true;
   scene.imageProcessingConfiguration.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;
@@ -176,7 +177,7 @@ export async function makeCampus(scene: Scene) {
   }
   function texture(name:string,paving:boolean) {
     const tex=new DynamicTexture(name,{width:512,height:512},scene,true);
-    const context=tex.getContext();
+    const context=tex.getContext() as unknown as CanvasRenderingContext2D;
     context.fillStyle=paving?"#957f64":"#5d7142";
     context.fillRect(0,0,512,512);
     if (paving) {
@@ -185,6 +186,11 @@ export async function makeCampus(scene: Scene) {
         context.fillStyle=`rgb(${shade+17},${shade+3},${shade-10})`;
         context.fillRect(c*32+(row%2)*16,row*32,30,30);
       }
+    }
+    if(paving)for(let i=0;i<720;i++){
+      context.fillStyle=i%3===0?'#615a482c':'#c8b29135';
+      const x=random()*512,y=random()*512;
+      context.beginPath();context.ellipse(x,y,1.4+random()*4,.5+random()*1.5,random()*Math.PI,0,Math.PI*2);context.fill();
     }
     for(let i=0;i<2900;i++) {
       context.fillStyle=random()>.5?"#ffffff13":"#1a20101c";
@@ -229,7 +235,9 @@ export async function makeCampus(scene: Scene) {
     return mesh;
   }
   const placeGround=(name:string,p:{x:number;z:number;w:number;d:number},y:number,paved:boolean)=>ground(name,p.x,y,p.z,p.w,p.d,paved);
-  ground("campus turf",22,-0.045,14,238,197,false);
+  const mown=turfFinish(scene);mown.uScale=7;mown.vScale=6;
+  const campusTurf=ground('campus turf',22,-.045,14,238,197,false).material as PBRMetallicRoughnessMaterial;
+  campusTurf.baseTexture=mown;
   placeGround("academic approach",footprints.approach,-.015,true);
   ground("canteen terrace",-23,-0.013,4,15,17,true);
   ground("court promenade",21,-0.012,12,17,6,true);
@@ -269,12 +277,16 @@ export async function makeCampus(scene: Scene) {
           block("top of open gallery",x,base+3.28,23.4,3.55,0.37,0.42,cream);
           block("inner window shade",x,base+1.97,27.57,2.5,1.49,0.11,recess);
           block("window divider",x,base+1.97,27.48,0.10,1.51,0.11,metal);
+          block('recessed gallery drip sill',x,base+1.19,27.42,2.7,.11,.29,trim);
+          if((bay+level)%4===0)for(const offset of [-.82,-.41,.41,.82])block('ventilation bay fin',x+offset,base+1.98,27.40,.035,1.50,.13,metal);
           for(let r=0;r<2;r++) block("gallery railing",x,base+1.19+r*0.22,23.51,3.53,0.042,0.052,metal);
         } else {
           block("ground floor upper wall",x,3.60,23.86,3.62,1.18,.47,cream);
           block("ground floor window",x,2.12,23.72,2.75,1.74,0.35,recess);
           block("sill",x,1.25,23.54,3,0.12,0.22,trim);
           for(let r=-1;r<=1;r++) block("ground sash",x+r*.88,2.12,23.50,0.063,1.74,0.04,metal);
+          block('transom cap',x,2.58,23.51,2.77,.042,.045,metal);
+          block('deep window jamb return',x-side*1.41,2.12,23.56,.11,1.80,.22,trim);
         }
         block("pilaster",x+side*1.8,base+1.78,23.34,cap?0.58:0.35,3.55,0.62,trim);
       }
@@ -293,6 +305,8 @@ export async function makeCampus(scene: Scene) {
   for(let row=0;row<12;row++) for(let pane=0;pane<4;pane++) {
     block("blue curtain wall pane", (pane-1.5)*0.95,3.77+row*.98,22.67,.934,.959,.20,glass[(row+Math.floor(pane/2))%3]);
   }
+  for(const x of [-1.89,-.95,0,.95,1.89])block('anodised tower mullion',x,9.17,22.554,.037,11.83,.026,metal);
+  for(const y of [4.24,7.17,10.13,13.06,15.11])block('curtain wall stack joint',0,y,22.546,3.81,.044,.028,metal);
   block("portico canopy",0,3.83,21.43,8.35,0.46,4.7,trim);
   block("portico fascia",0,4.08,19.05,8.52,0.28,0.53,concrete);
   block("portico placard",0,4.34,19.0,8.16,0.48,0.13,red);
@@ -325,8 +339,19 @@ export async function makeCampus(scene: Scene) {
   sign("classroom sign","SEMINAR  01",-8.2,2.94,27.88,2.2,0.31,"#324043","#fff0c2");
   sign("club board","CAMPUS FEST  /  NOTICEBOARD",13.4,2.25,24.04,3.1,0.69,"#3a4c64","#fff0c2");
   sign("events","TODAY  /  CLUB REHEARSAL",-4.9,2.73,23.88,2.3,.54,"#a24839","#fff0c2");
+  for(const x of [-16.5,15.4]){
+    block('corridor noticeboard backing',x,2.09,28.36,1.78,.73,.11,earth);
+    for(let i=0;i<5;i++)block('unlettered student notice',x-.67+i*.335,2.08+(i%3)*.058,28.424,.205,.37-(i%2)*.08,.016,i===1?yellow:trim);
+  }
 
   const wood=mat("#896343"), leaf=mat("#62743a");
+  const bark=mat('#6a503a');
+  bark.normalTexture=stoneNormal;
+  const shrub=(name:string,x:number,y:number,z:number,w:number,h:number,d:number,seed:number,shade:number,layer:string,detail=6)=>{
+    const crown=leafMass(scene,name,seed,detail);
+    crown.position.set(x,y,z);crown.scaling.set(w,h,d);
+    return crownBatch(crown,green[shade%green.length],layer);
+  };
   function hedge(x:number,z:number,w:number,d:number) {
     const base=cylinder("red-edged raised bed",x,0.09,z,1,1,0.19,red,"plant",30);
     base.scaling.set(w,1,d);
@@ -337,7 +362,7 @@ export async function makeCampus(scene: Scene) {
     const count=Math.round(w*6)+3;
     for(let i=0;i<count;i++) {
       const a=i/count*Math.PI*2;
-      const crown=oval("clipped hedge",x+Math.cos(a)*w*.42,.54+random()*.07,z+Math.sin(a)*d*.37,.94+random()*.18,.66+random()*.12,.75,green[i%5],"plant");
+      const crown=shrub('trimmed leaf clusters',x+Math.cos(a)*w*.42,.54+random()*.08,z+Math.sin(a)*d*.37,1.01+random()*.22,.66+random()*.15,.81,i*1.31,i%5,'plant',5);
       crown.rotation.y=Math.atan2(-d*Math.cos(a),-w*Math.sin(a));
     }
   }
@@ -377,25 +402,32 @@ export async function makeCampus(scene: Scene) {
   }
   function tree(x:number,z:number,s:number,palm=false) {
     const distant=Math.abs(x)>32||z< -31;
-    const layer=distant?`horizon${Math.sign(x)}:${z<15?0:1}:`:"plant";
-    const trunk=cylinder("trunk",x,s*0.45,z,s*.065,s*.12,s*0.9,wood,layer,distant?6:9);
-    trunk.rotation.z=-0.05;
+    const layer=distant?`horizon${Math.sign(x)}:${z<15?0:1}:`:z>34?'plant-rear':'plant-front';
+    const variation=randomFrom(Math.abs(Math.round(x*317.1+z*227.3))+19);
+    const form=Math.floor(variation()*3);
+    const trunk=cylinder('tapered tree trunk',x,s*.42,z,s*.047,s*.118,s*.84,palm?wood:bark,layer,distant?6:10);
+    trunk.rotation.z=(variation()-.5)*.12;
     if (palm) {
       for(let i=1;i<10;i++) cylinder("palm growth ring",x+i*s*.002,i*s*0.087,z,s*.11-i*.004,s*.11-i*.004,s*.013,concrete,"plant",9);
       palmCanopy(x,z,s);
     } else {
       for(let i=0;i<12;i++) {
-        const a=i*2.4,r=s*(.12+random()*.24);
-        const cx=x+Math.cos(a)*r, cz=z+Math.sin(a)*r;
-        const cy=s*(.66+random()*.26);
+        const a=i*2.4+x*.19, rr=random(), lift=random();
+        const r=s*(form===1?.065+rr*.23:form===2?.20+rr*.24:.12+rr*.28);
+        const cx=x+Math.cos(a)*r, cz=z+Math.sin(a)*r*(form===2?.68:1);
+        const cy=s*(form===1?.64+lift*.42:form===2?.66+lift*.19:.66+lift*.29);
         if(i<(distant?3:5)){
-          const branch=cylinder("shade fork",(cx+x)*.5,cy*.5+s*.25,(cz+z)*.5,s*.015,s*.055,Math.hypot(r,cy-s*.5),wood,layer,distant?5:7);
+          const branch=cylinder("shade fork",(cx+x)*.5,cy*.5+s*.25,(cz+z)*.5,s*.015,s*.055,Math.hypot(r,cy-s*.5),distant?wood:bark,layer,distant?5:7);
           branch.rotationQuaternion=Quaternion.Identity();
           Quaternion.FromUnitVectorsToRef(Vector3.Up(),new Vector3(cx-x,cy-s*.5,cz-z).normalize(),branch.rotationQuaternion);
         }
         const spread=.27+random()*.23;
         const height=s*(.21+random()*.13);
-        if(!distant||i<8)oval("shade foliage",cx,cy,cz,s*spread,height,s*spread,green[(i+2)%6],layer,distant?2:4);
+        if(distant){if(i<8)oval('distant canopy',cx,cy,cz,s*spread,height,s*spread,green[(i+2)%6],layer,2);}
+        else {
+          shrub('irregular shade crown',cx,cy,cz,s*spread*1.19,height*(form===1?1.28:1),s*spread,variation()*15,(i+2)%6,layer,5);
+          if(i<9)shrub('outer leaf spray',cx+Math.cos(a)*s*.119,cy+s*(variation()-.35)*.145,cz+Math.sin(a)*s*.12,s*.23,s*.175,s*.25,variation()*16,(i+3)%6,layer,3);
+        }
       }
     }
   }
@@ -546,7 +578,8 @@ export async function makeCampus(scene: Scene) {
     }
   }
   const field=footprints.ground;
-  const grass=[mat("#617747"),mat("#6a8050")];
+  const grass=[mat('#d1e0bd'),mat('#dbe6bf')];
+  for(const s of grass)s.baseTexture=mown;
   for(let i=0;i<8;i++)block("grounds mowing band",field.x,0,field.z+((i+.5)/8-.5)*field.d,field.w,.016,field.d/8,grass[i%2],"grounds");
   for(const f of [-1,1])block("field touchline",field.x+f*(field.w/2-1),.01,field.z,.075,.014,field.d-2,white,"grounds");
   for(const f of [-1,0,1])block("field chalk line",field.x,.01,field.z+f*(field.d/2-1),field.w-2,.014,.075,white,"grounds");
@@ -584,9 +617,17 @@ export async function makeCampus(scene: Scene) {
   // Build the additional campus depth around a court and two independently drawn public rooms.
   placeGround("rear promenade",footprints.rearWalk,.002,true);
   placeGround("garden walk",footprints.gardenWalk,.007,true);
-  const lawnGreen=mat('#748d52');
+  const lawnGreen=mat('#e9efd3');
+  lawnGreen.baseTexture=mown;
+  const lawnEdge=mat('#839461');
   for(const [i,p] of [footprints.southLawn,footprints.northLawn].entries()){
     block(i?'North Lawn turf':'South Lawn turf',p.x,-.004,p.z,p.w,.02,p.d,lawnGreen,"garden");
+    const edgeRandom=randomFrom(995+i*89);
+    for(let n=0;n<18;n++){
+      const x=p.x+(edgeRandom()-.5)*(p.w-.6),z=p.z+(n%2?1:-1)*(p.d*.5-.20-edgeRandom()*.47);
+      const sprig=block('small verge grass tuft',x,.043,z,.035,.075+edgeRandom()*.10,.16,lawnEdge,'garden',edgeRandom()*Math.PI);
+      sprig.rotation.z=.25-edgeRandom()*.5;
+    }
     for(const edge of [-1,1]){
       block("lawn flush kerb",p.x,.02,p.z+edge*p.d/2,p.w,.05,.15,sandstone,"garden");
       block("lawn flush kerb",p.x+edge*p.w/2,.02,p.z,.15,.05,p.d,sandstone,"garden");
@@ -630,6 +671,10 @@ export async function makeCampus(scene: Scene) {
     for(const z of [59.9,60.85])block('gallery rail pin',x,.53,z,.085,1.06,.085,eventGreen,'block-one');
   }
   for(const z of [62.4,65.6,68.8,72])block('gallery opal diffuser',bx,3.76,z,1.34,.081,.21,trim,'block-one');
+  for(const x of [19.2,22,24.8]){
+    block('eatery canopy ventilation fascia',x,3.28,42.31,2.45,.195,.10,recess,'rear');
+    for(const y of [3.23,3.285,3.34])block('eatery painted louvre',x,y,42.24,2.40,.035,.075,metal,'rear');
+  }
   sign('lawn fork wayfinding','←  LIBRARY   |   BLOCK 1  ↑',24.9,1.59,57.95,2.96,.40,'#35534b','#ffe9ba');
   block('route index post',24.9,.69,58.05,.11,1.38,.11,eventGreen,'block-one');
   sign("Block 2 ID","BLOCK 2",-20,3.4,23.62,2.7,.53,"#35534b","#f8edc8");

@@ -1,6 +1,6 @@
 import type { Point } from "../site.ts";
 
-type ArtView = { actor:Point; camera:[number,number,number]; target:[number,number,number]; heading?:number; overhead?:boolean; cueGuards?:Point[]; festStart?:number; liveCamera?:boolean };
+type ArtView = { actor:Point; camera:[number,number,number]; target:[number,number,number]; heading?:number; overhead?:boolean; cueGuards?:Point[]; festStart?:number; canteenJob?:boolean; liveCamera?:boolean };
 // Editor-only inspection poses. Normal gameplay follows the third-person controller.
 export const views:Record<string,ArtView> = {
   "facade":{actor:{x:0,z:-14},camera:[.64,2.12,-17.72],target:[.32,1.48,-11.72]},
@@ -9,6 +9,7 @@ export const views:Record<string,ArtView> = {
   "canteen":{actor:{x:21.6,z:43.66},camera:[23.9,2.62,40.9],target:[19.3,1.7,50.05],heading:.04},
   "lecture-hall":{actor:{x:-9.35,z:26.0},camera:[-14.2,2.72,25.9],target:[-.5,2.11,28.15],heading:1.45},
   "lunch-queue":{actor:{x:22.85,z:43.9},camera:[22.55,2.85,40.7],target:[24.5,1.85,50.2],heading:.19},
+  "mission-canteen":{actor:{x:22.85,z:43.9},camera:[22.55,2.85,40.7],target:[24.5,1.85,50.2],heading:.19,canteenJob:true},
   "lunch-ramp":{actor:{x:-18.45,z:39.75},camera:[-18.05,2.75,43.85],target:[-22.2,1.55,33.75],heading:Math.PI},
   "library-entry":{actor:{x:7.65,z:49.4},camera:[8.42,2.18,45.0],target:[7.5,1.75,54.8]},
   "library":{actor:{x:7.95,z:57.25},camera:[9.34,2.35,55.25],target:[7.4,1.48,61.9]},

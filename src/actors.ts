@@ -122,7 +122,7 @@ export function population(scene:Scene,seed:number) {
   const aide=agent(scene,'Academic aide',academicAide(0).p,4,false,supportProfiles[3]);
   questGivers.push(aide);
 
-  function tick(run:Run,dt:number,crouch:boolean,sprinting:boolean,sound:Stimulus|null,holdPatrol=false) {
+  function tick(run:Run,dt:number,crouch:boolean,sprinting:boolean,sound:Stimulus|null,holdPatrol=false,airHeight=0) {
     const lunch=phase(run.minute)==="Lunch";
     const time=run.elapsed;
     if(time>=planAt){
@@ -191,7 +191,7 @@ export function population(scene:Scene,seed:number) {
       const m=npc.memory;
       const canSense=time>=run.graceUntil;
       const visible=perceive(m,npc.p,npc.heading,run.player,time,dt,{
-        crouched:crouch,indoor:zone(npc.p)==="Academic"||zone(npc.p)==="Classroom"||zone(npc.p)==="Library",
+        crouched:crouch&&airHeight<.05,airHeight,indoor:zone(npc.p)==="Academic"||zone(npc.p)==="Classroom"||zone(npc.p)==="Library",
         multiplier:canSense?exposure(run,near,sprinting):0,sound:canSense?sound:null,cool:effectOn(run,"cool"),rangeBonus:i===1?3:0
       });
       if (!canSense) Object.assign(m,freshMemory());

@@ -1,5 +1,9 @@
 # Progress
 
+## RC1 — playable candidate (PARTIAL)
+
+Keyboard-remappable jump, three new campus favors, persistent contacts, local audio mixing and optional tips are playable from the PX-01 base. The packaged build reached Inner Court via the front stairs, gallery and east ramp and restored the same save. Read-only live observation verified the DC search and a received landing sound. Original environment dressing and roster variants leave campus geography unchanged. See [RC1 evidence and Prompt 2 handoff](docs/RC1.md); full visual, alternate-route and physical device acceptance stay open.
+
 ## PX-01 — Player Feel & Game Readability (closed)
 
 The main gameplay view now prioritizes the bell, Heat, and tracked job instead of repeating task and threat labels. The hero has bounded walk/jog stance correction and a new shoulder boom; the west ramp's wayfinder no longer covers the hero on the verified route. A fresh Cricket Rescue run and unchanged 216-draw opening are documented in [PX-01](docs/PX_01.md). [Closeout](docs/PX_01_CLOSEOUT.md) records matched normal-input gait review across turns, stairs and both ramps, and one uninterrupted DC escape with zero catches. WORLD-02 is authorized for approval-only proposal work; detailed reconstruction and long-session/device QA stay deferred.

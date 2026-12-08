@@ -1,5 +1,6 @@
 import { distance, quests, type Point } from './site.ts';
 import { questPosition, type Run } from './rules.ts';
+import { campusJobs, campusJobTarget, offered, trackedCampusJob } from './campus-jobs.ts';
 import { fest, festTarget } from './tech-fest.ts';
 
 export const questMarkerConfig={discoveryDistanceM:24,interactionGlowDistanceM:8,pulseHz:.6,showTrackedDistance:true,occlusionMode:'SOFT_DIRECTION_ONLY'} as const;
@@ -20,5 +21,14 @@ export function questMarkers(run:Run):QuestMarker[]{
     if(route)for(const m of markers)if(m.state==='TRACKED')m.state='ACTIVE';
     markers.push({index:3,title:fest.title,objective:route?.label??fest.title,p,color:'#f4cf84',state:route?'TRACKED':run.fest?.result==='expired'||run.fest?.result==='abandoned'?'FAILED':run.fest?'COMPLETED':'AVAILABLE',distance:metres,near:metres<=questMarkerConfig.interactionGlowDistanceM});
   }
+  const tracking=trackedCampusJob(run)?.job.id;
+  if(tracking)for(const m of markers)if(m.state==='TRACKED')m.state='ACTIVE';
+  campusJobs.forEach((job,i)=>{
+    const stage=run.campusJobs?.[job.id],target=campusJobTarget(run,job.id);
+    if(!stage&&!offered(run,job.id))return;
+    const p=target?.p??(stage?job.end:job.anchor),metres=distance(run.player,p);
+    markers.push({index:4+i,title:job.title,objective:target?.label??job.title,p,color:job.color,distance:metres,near:metres<=8,
+      state:!stage?'AVAILABLE':stage.outcome==='complete'?'COMPLETED':stage.outcome!=='active'?'FAILED':tracking===job.id?'TRACKED':'ACTIVE'});
+  });
   return markers;
 }

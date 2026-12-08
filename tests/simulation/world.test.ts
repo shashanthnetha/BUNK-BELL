@@ -39,6 +39,6 @@ test('discovery and job tracking round-trip without changing legacy save require
   run.quest=[1,2,3];run.trackedQuest=1;
   const restored=loadRun(JSON.stringify(run));
   assert.ok(restored);
-  assert.deepEqual(questMarkers(restored).map(m=>m.state),['ACTIVE','TRACKED','COMPLETED']);
+  assert.deepEqual(questMarkers(restored).filter(m=>m.index<3).map(m=>m.state),['ACTIVE','TRACKED','COMPLETED']);
   assert.ok(restored.discovered?.includes('LARGE_GROUND'));
 });

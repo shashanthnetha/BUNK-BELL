@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createRun, type Run } from "../../src/rules.ts";
 import { fest } from '../../src/tech-fest.ts';
 
-type Snapshot={ready:boolean;hero:boolean;productionStage:boolean;roster:number;rosterBodies:number;wardrobeCombinations:number;crowdLOD:{near:number;mid:number;far:number};awareness:{id:string;mode:string;screen:boolean;x:number;y:number}[];panel:string|null; run:Run; danger:number; crowdNear:number; crowdAtCanteen:number; pulseModels:number; backend:string; fps:number; worstFrameMs:number; activeFaces:number; agents:{p:{x:number;z:number};state:string}[]};
+type Snapshot={jump:{phase:string;feet:number;vy:number;supported:boolean;bumps:number};ready:boolean;hero:boolean;productionStage:boolean;roster:number;rosterBodies:number;wardrobeCombinations:number;crowdLOD:{near:number;mid:number;far:number};awareness:{id:string;mode:string;screen:boolean;x:number;y:number}[];panel:string|null; run:Run; danger:number; crowdNear:number; crowdAtCanteen:number; pulseModels:number; backend:string; fps:number; worstFrameMs:number; activeFaces:number; agents:{p:{x:number;z:number};state:string}[]};
 type Bridge={snapshot():Snapshot;step(ms:number):Snapshot};
 declare global {interface Window {__OHMYGAME_PLAYTEST__:Bridge}}
 const get=(page:Page)=>page.evaluate(()=>window.__OHMYGAME_PLAYTEST__.snapshot());
@@ -35,6 +35,41 @@ async function capture(page:Page,name:string) {
   const directory=process.env.BUNK_SCREENSHOTS;
   if(directory)await page.screenshot({path:`${directory}/${name}.png`});
 }
+
+test('remaps jump, restores the prompt, and resolves air input and ceiling contact',async({page})=>{
+  await page.goto('/?playtest&manual&renderer=webgl');
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.locator('summary').click();
+  await page.getByRole('button',{name:'Remap Jump'}).click();
+  await page.keyboard.press('j');
+  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await expect(page.locator('.controls')).toContainText('J Jump');
+  await page.reload();
+  await expect(page.locator('.controls')).toContainText('J Jump');
+  await page.getByRole('button',{name:'Express shift 8 min'}).click();
+  await page.keyboard.press('Space');assertState(await tick(page,180),'GROUNDED');
+  await page.keyboard.press('j');const rising=await tick(page,220);
+  expect(rising.jump.vy).toBeGreaterThan(0);assertState(rising,'AIRBORNE');
+  await page.keyboard.press('j');expect((await tick(page,100)).jump.vy).toBeLessThan(rising.jump.vy);
+  assertState(await tick(page,1200),'GROUNDED');
+  await walkAxis(page,'x',-1.95);await walkAxis(page,'z',8.25);await walkAxis(page,'x',-5.8);
+  await walkAxis(page,'z',17.7);await walkAxis(page,'x',-1.6);await walkAxis(page,'z',25.6);
+  const inside=(await get(page)).jump.bumps;
+  await page.keyboard.press('j');
+  const after=await tick(page,1500);expect(after.jump.bumps).toBeGreaterThan(inside);assertState(after,'GROUNDED');
+  function assertState(s:Snapshot,phase:string){expect(s.jump.phase).toBe(phase);}
+});
+
+test('muted play remains usable when the audio context cannot resume',async({page})=>{
+  await page.addInitScript(()=>{
+    const Native=window.AudioContext;
+    window.AudioContext=class extends Native { resume(){return Promise.reject(new Error('fixture: autoplay denied'));} };
+    localStorage.setItem('bunk-bell.settings.v1',JSON.stringify({master:0,music:0,effects:0,ambience:0}));
+  });
+  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+  await openShift(page);await page.keyboard.press('Space');expect((await tick(page,200)).jump.supported).toBe(false);
+  await tick(page,1200);await walkAxis(page,'z',-11);expect(errors).toEqual([]);
+});
 
 test("loads the production showcase and preserves legacy outfit indices",async({page})=>{
   const start=await openShift(page);

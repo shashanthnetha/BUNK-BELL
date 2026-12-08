@@ -10,14 +10,14 @@ export const freshMemory = (): Memory => ({suspicion:0,state:"ROUTINE",lastSeen:
 
 export function perceive(
   memory: Memory, observer: Point, heading: number, player: Point, time: number, dt: number,
-  options: { crouched: boolean; indoor: boolean; multiplier: number; sound: Stimulus | null; cool: boolean; rangeBonus: number }
+  options: { crouched: boolean; indoor: boolean; multiplier: number; sound: Stimulus | null; cool: boolean; rangeBonus: number; airHeight?:number }
 ) {
   const {vision} = tuning;
   const gap = distance(observer,player);
   const inner = Math.cos(vision.primary*Math.PI/360);
   const outer = Math.cos(vision.peripheral*Math.PI/360);
   const direction = ((player.x-observer.x)*Math.sin(heading)+(player.z-observer.z)*Math.cos(heading))/Math.max(gap,0.001);
-  const ray = segmentHit(atEye(observer),atEye(player,options.crouched ? 0.83 : 1.43),occluders);
+  const ray = segmentHit(atEye(observer),atEye(player,(options.crouched ? 0.83 : 1.43)+(options.airHeight??0)),occluders);
   const visible = gap < ((options.indoor ? vision.indoor : vision.outdoor)+options.rangeBonus) && (direction >= outer || gap < 1.25) && ray >= 1;
   const sound = options.sound;
   const audible = sound && sound.expires >= time && sound.id !== memory.lastSound && distance(observer,sound.position) <= sound.radius *

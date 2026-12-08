@@ -1,5 +1,7 @@
 # Implementation plan
 
+**Current execution plan:** [RC1](docs/RC1.md) records the checked playable slice, limits and exact next gate. Continue production QA in that order, keeping `pre-rc1-safety` intact and WORLD-02 excluded. The numbered foundation plan below is historical.
+
 1. Foundation. Pin Babylon.js, TypeScript, Vite and Playwright, create evidence and provenance, and establish independent rules, world and UI.
 2. Playable greybox. Exercise scaled traversal, stairs, cover, camera and a route from courtyard to the canteen.
 3. Stealth. Validate sight, hearing, remembered locations, patrol, investigation, search and recovery.

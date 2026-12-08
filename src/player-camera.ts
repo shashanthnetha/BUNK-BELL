@@ -1,5 +1,5 @@
 import { angleDifference, cameraRig, cameraSafe, mix, trailingYaw } from './controller.ts';
-import { floor, type Point, type Point3 } from './site.ts';
+import { floor, jumpOverheads, type Point, type Point3 } from './site.ts';
 
 // An orbit arm, not a world-space position lerp: the previous frame's
 // position is never dragged through a doorway or around the far side of a post.
@@ -7,9 +7,15 @@ export function playerCamera(){
   let initial=true,yaw=0,pitch=0,height=0,side=0,arm=1,tuck=0,lookAhead=2.28,posture=0;
   return {
     reset(){initial=true;},
-    update(input:{p:Point;dt:number;yaw:number;pitch:number;shoulder:number;crouched:boolean;speed:number;velocity:Point;forward:number;lookIdle:number;reduced:boolean;lead:number}){
+    update(input:{p:Point;feet?:number;dt:number;yaw:number;pitch:number;shoulder:number;crouched:boolean;speed:number;velocity:Point;forward:number;lookIdle:number;reduced:boolean;lead:number}){
       const {p,dt,speed,reduced}=input;
-      const ground=floor(p);
+      const support=floor(p);
+      const rise=Math.max(0,(input.feet??support)-support);
+      let cap=support+rise*.82;
+      if(rise>.001)for(const b of jumpOverheads){
+        if(b.low>support&&Math.abs(p.x-b.x)<b.w/2+.65&&Math.abs(p.z-b.z)<b.d/2+.65)cap=Math.min(cap,b.low-2.38);
+      }
+      const ground=Math.max(support,cap);
       const preferred=trailingYaw(input.yaw,speed>.7?Math.atan2(input.velocity.x,input.velocity.z):input.yaw,speed,input.forward,input.lookIdle,!reduced);
       if(initial){yaw=preferred;pitch=input.pitch;height=ground;side=input.shoulder;arm=1;tuck=0;lookAhead=2.28;posture=Number(input.crouched);}
       yaw+=angleDifference(yaw,preferred)*(1-Math.exp(-(reduced?36:23)*dt));

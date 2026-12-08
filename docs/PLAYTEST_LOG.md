@@ -1,5 +1,10 @@
 # Playtest log
 
+## RC1 candidate
+
+- **NORMAL_PLAY:** packaged east-ramp jump route saved and restored Inner Court with zero catches. Separate normal-input runs verified all three new missions once each and a zero-catch DC escape with logged landing-sound receipt.
+- **AUTOMATED / STAGED / VISUAL_REVIEW / PERFORMANCE_SAMPLE:** see the [RC1 report](RC1.md) for test counts, inspected screenshots and per-view M3 measurements. No device acceptance is inferred from the narrow emulated viewport.
+
 ## PX-01 — player feel
 
 - **Closeout — NORMAL_PLAY + VISUAL_REVIEW:** matched gait A/B traversed front stairs and both rear ramps; one separate uninterrupted DC run returned all three to Routine with no Heat, catches or remaining cues. See [closeout sheets, trace and measured regressions](PX_01_CLOSEOUT.md). The following entries describe earlier passes.

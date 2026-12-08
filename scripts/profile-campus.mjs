@@ -42,10 +42,10 @@ try {
   }
   await sample("lunch");
   if(process.env.BUNK_PRODUCTION==='1'){
-    for(const shot of ['facade','library-entry','library','route-gallery','lunch-queue','cue-multiple']){
+    for(const shot of ['facade','library-entry','library','route-gallery','courtyard','sports','world-ground','lunch-queue','cue-multiple','mission-canteen']){
       await page.goto(new URL(`/?playtest&manual&shot=${shot}${renderer}`,preview).href);
       await page.waitForFunction(()=>window.__OHMYGAME_PLAYTEST__?.snapshot().ready);
-      if(shot==='lunch-queue'){
+      if(shot==='lunch-queue'||shot==='mission-canteen'){
         for(let i=0;i<6;i++){
           const minute=await page.evaluate(()=>globalThis.__OHMYGAME_PLAYTEST__.snapshot().run.minute);
           if(minute>=814.97)break;
@@ -56,6 +56,13 @@ try {
       await page.waitForTimeout(1100);
       await sample(shot);
     }
+    await page.goto(new URL('/?playtest&perf'+renderer,preview).href);
+    await page.getByRole('button',{name:'Express shift 8 min'}).click();
+    await page.waitForTimeout(1300);
+    await Promise.all([sample('jump-heavy'),(async()=>{
+      await page.keyboard.down('w');
+      try{for(let i=0;i<3;i++){await page.keyboard.press('Space');await page.waitForTimeout(940);}}finally{await page.keyboard.up('w');}
+    })()]);
   }
 } finally {
   await browser.close();

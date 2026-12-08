@@ -5,6 +5,7 @@ export const tuning = {
   pulse: { interval: 45, capacity: 3, dormancy: 90 },
   commons: { range:2.1, cred:10, breakHeat:8, lunchHeat:14, awarenessLimit:22 },
   locomotion: { start:13, stop:23, turn:10, cameraLead:.24 },
+  jump:{ impulse:5.5, gravity:12.8, buffer:.115, body:1.72, landing:.17, hardSpeed:6.1, hardTravel:4.85, takeoffRadius:5, softRadius:6, hardRadius:10 },
   techFest: { offerUntil:810, latestDelivery:950, minimumSeconds:{ volunteer:150, fast:110, social:120 } },
   idleAfter: 24, baseScore: 2, confrontationHeat: 35, lostWindowFraction: 0.25
 };

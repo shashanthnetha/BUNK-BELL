@@ -2,12 +2,26 @@
 
 | Package | Status | Primary lane / outcome |
 | --- | --- | --- |
+| RC1 — Playable release candidate | ACTIVE (PARTIAL) | PLAYER-FACING; secondary: scoped acceptance QA. [RC1 report](docs/RC1.md) |
 | PX-01 — Player Feel & Game Readability | VERIFIED (CLOSED) | PLAYER-FACING; secondary: only PX-01 regressions |
 | WORLD-02 — CMRCET Recognition | DEFERRED | CONTENT; authorized references, shared model and user-approved blockout before dressing |
 | GAMEPLAY-03 — Systemic Mission Slice | DEFERRED | CONTENT; three deep missions with at least two distinct strategies each |
 | SOCIAL-04 — Campus Life & Progression | DEFERRED | PLAYER-FACING; relationships, reputation and persistent progression |
 | ART-05 — Character & Environment | DEFERRED | CONTENT; original/licensed rigs, animation and environment art |
 | RELEASE-06 — Long-run QA & Devices | DEFERRED | QA; full 30-minute shift, touch, controller, accessibility, thermals and memory |
+
+## RC1 acceptance — `release/rc1`, base `854532d`
+
+| Criterion | Status | Evidence |
+| --- | --- | --- |
+| Jump, remapped keyboard prompts, existing controller/save safety | VERIFIED | NORMAL_PLAY production east ramp and Inner Court restore; AUTOMATED jump, ceiling and input regressions. |
+| Fictional DC live detection, broken sight, search and escape, landing sound receipt | VERIFIED | NORMAL_PLAY [trace and checkpoints](docs/RC1.md#evidence); visual contact still led the landing response. |
+| Three missions, restored completions, contacts and shared route markers | VERIFIED | NORMAL_PLAY one route each and reward restore; AUTOMATED one-time payout. Alternate paths have limited or simulation-only evidence. |
+| Asset-safe dressing and recognizable fictional roster overhaul | ACTIVE | STAGED / VISUAL_REVIEW dressing and palette pass only. Dedicated motion, distinct silhouettes and visual acceptance remain open. |
+| Audio settings, optional tips and narrow layout | VERIFIED | AUTOMATED runtime audio fallback, accessible labels, narrow touch layout; physical and independent checks not implied. |
+| Representative warmed M3 draw and frame pacing budget | VERIFIED | PERFORMANCE_SAMPLE opening 230 draws, 13 views, 16.7–16.8 ms p95. |
+| Physical-device controls, long-run/thermal/cold tests, independent acceptance | DEFERRED | Prompt 2 QA; no device or uninterrupted Standard claim. |
+| Proposed WORLD-02 geography in production | BLOCKED | User approval absent; proposal untouched and unmerged. |
 
 ## PX-01 acceptance — base `9f9f382`, branch `campus-life-02`
 

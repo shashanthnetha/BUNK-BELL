@@ -59,6 +59,8 @@ const cameraDisplays=[-1,0,1].map(i=>box(commons.x+i*display.spacing,display.z,d
 // boom and gameplay cues but don't add an invisible barrier to navigation.
 export const courtWayfinders=[point(-18.9,37.3),point(19.9,37.3),point(8,53),point(-19.2,50)];
 const cameraWayfinders=courtWayfinders.map(({x,z})=>box(x,z-.058,2.4,.10,2.015,1.705));
+// Existing overhead geometry; no change to floor plan or navigation.
+export const jumpOverheads = [...cameraCeilings,...cameraDisplays,...cameraWayfinders];
 export const cameraSolids = [...solids, ...cameraCeilings, ...cameraDisplays, ...cameraWayfinders];
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);

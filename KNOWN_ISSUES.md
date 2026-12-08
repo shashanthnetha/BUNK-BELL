@@ -1,5 +1,11 @@
 # Known issues and remaining acceptance gates
 
+## RC1 — current
+
+- Existing rigs are still reused: limited distinct silhouettes, no dedicated airborne/landing or seated set, and no terrain foot IK. Environment and character changes are a dressing/variant pass, not final art or campus recognition approval.
+- Some low-roof angles and tight corners after a confrontation can obscure the view. The verified east-ramp route and automated ceiling contact do not cover extreme pitch, every corner, or repeated high-Heat recovery.
+- Alternate live strategies, audio listening/accessibility review, physical touch/controller, cold startup, thermals and an uninterrupted Standard shift are outstanding. See [measured evidence and P0 handoff](docs/RC1.md).
+
 ## PX-01
 
 - Matched flat gait and traversal review is closed, but render-only correction is not a terrain foot-placement system. Sharp reversals, stairs and crouch can still slide or clip; the correction does not control leg joints or support every classic outfit.

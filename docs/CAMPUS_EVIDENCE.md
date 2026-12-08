@@ -1,5 +1,7 @@
 # Campus evidence
 
+**RC1 scope:** dressing, fictional jobs and vertical player motion use the accepted PX-01 game layout. Façade treatment is a `REFERENCE_ESTIMATE`; turf, props, interiors, mission objects and all DC characters and procedures are `FICTIONAL_GAMEPLAY`; the distant backdrop remains `TEMPORARY`. `VERIFIED` institutional and source identity does not make the game plan a survey. No new reference material was imported, no Google imagery was used to derive geometry, and the unapproved WORLD-02 relationships #1–#10 were not adopted.
+
 | Element | Confidence | Observation and source |
 | --- | --- | --- |
 | Institution | VERIFIED | CMR College of Engineering & Technology, Kandlakoya, Medchal Road, Telangana 501401. [Official contact](https://cmrcet.ac.in/page/contact) |

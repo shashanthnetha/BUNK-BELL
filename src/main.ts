@@ -19,8 +19,11 @@ import { festProps } from './fest-props.ts';
 import { buy, checkIn, clock, collect, confront, createRun, effectOn, loadRun, nextBell, phase, runKey, tickRun, useItem, workQuest, type Pace, type Run } from "./rules.ts";
 import { views } from "./data/views.ts";
 import { tuning, type Item } from "./data/tuning.ts";
-import { doneScreen, itemName, jobsScreen, mountUI, nearby, pauseScreen, settingsScreen, shopScreen, startScreen, type Panel } from "./ui.ts";
+import { contractScreen, doneScreen, itemName, jobsScreen, mountUI, nearby, pauseScreen, settingsScreen, shopScreen, startScreen, type Panel } from "./ui.ts";
 import { drive } from "./controller.ts";
+import { jumper, jumpNoise } from './jump.ts';
+import { beginCampusJob, campusJobAction, campusJobs, cleanContacts, expireCampusJobs, leaveCampusJob, profileKey, type CampusJobId } from './campus-jobs.ts';
+import { keyboardCode, mappedAction, padActions, promptKey, rebind, type Device } from './input.ts';
 import { playerCamera } from './player-camera.ts';
 import type { Stimulus } from "./stealth.ts";
 import "./style.css";
@@ -36,6 +39,7 @@ const artView=import.meta.env.DEV?views[search.get("shot")??search.get("view")??
 const storageKey=testMode?runKey+".test":runKey;
 function readSave() { try{return loadRun(localStorage.getItem(storageKey));}catch{return null;} }
 let saved=readSave();
+const readContacts=()=>{try{return cleanContacts(JSON.parse(localStorage.getItem(profileKey+(testMode?'.test':''))??'{}'));}catch{return {};}};
 
 function capturePointer(element:HTMLElement,id:number) {
   try {
@@ -90,10 +94,29 @@ async function boot() {
   let activeRun=false;
   let settingsOrigin:Panel="start";
   let binding:Action|null=null;
+  let contract:CampusJobId='relay';
+  let guideStart=0,guideTime=0;
+  const guideFlag=(bit:number)=>!testMode&&!artView&&!(options.guide&bit);
+  function guideDone(bit:number){if(guideFlag(bit)){options.guide|=bit;persistSettings();}}
+  function guideEvent(bit:number,text:string){if(guideFlag(bit)){ui.tell(text,6);guideDone(bit);}}
+  function updateGuide(){
+    let hint='';
+    if(!ui.panel&&activeRun&&run.elapsed-guideTime<25){
+      if(guideFlag(1))hint=device==='touch'?'Move with the arrows. Drag the view to look.':device==='gamepad'?'Left stick to move · right stick to look':`${['forward','left','backward','right'].map(a=>promptKey(device,options,a as Action)).join(' / ')} to move · drag to look`;
+      else if(guideFlag(2))hint=`${promptKey(device,options,'jump')} · Jump, then land before jumping again.`;
+      else if(guideFlag(4)&&nearby(run,danger))hint=`${promptKey(device,options,'interact')} · Use the nearby prompt to interact.`;
+    }
+    ui.select('onboard').hidden=!hint;ui.select('onboard-text').textContent=hint;
+  }
   let yaw=0;
   let pitch=.055;
   let crouched=false;
   let velocity={x:0,z:0};
+  const jump=jumper();
+  let bumps=0;
+  let device:Device=matchMedia('(pointer: coarse)').matches?'touch':'keyboard';
+  function inputDevice(next:Device){device=next; document.body.dataset.input=next;}
+  inputDevice(device);
   let shoulder=1;
   const rigCamera=playerCamera();
   let hasPointerLock=false;
@@ -122,13 +145,12 @@ async function boot() {
     for(const action of touch.values())if(action===key)return true;
     return false;
   };
-  const pressed=(key:Action)=>held.has(options.keys[key]) || touchHeld(key)
-    || (key==="crouch" && (held.has("ControlLeft")||held.has("ControlRight"))) || (key==="sprint"&&held.has("ShiftRight"));
+  const pressed=(key:Action)=>touchHeld(key)||held.has(options.keys[key])||[...held].some(code=>mappedAction(options.keys,code)===key);
   campus.shadows.getShadowMap()!.refreshRate=1;
 
   function save(automatic=false) {
     if(!activeRun||artView) return;
-    try { localStorage.setItem(storageKey,JSON.stringify(run)); saved=readSave(); }
+    try { localStorage.setItem(storageKey,JSON.stringify({...run,player:jump.safePosition(run.player)})); saved=readSave(); }
     catch { if(!automatic)ui.tell("Device storage is unavailable. Keep this tab open to continue."); }
   }
 
@@ -139,7 +161,7 @@ async function boot() {
     engine.setHardwareScalingLevel(options.quality==="low"?1.5:options.quality==="high"?Math.max(.65,1/ratio):1);
     scene.shadowsEnabled=options.quality!=="low"&&!artView?.overhead;
     campus.shadows.filteringQuality=options.quality==="high"?ShadowGenerator.QUALITY_MEDIUM:ShadowGenerator.QUALITY_LOW;
-    audio.volume(options.master,options.effects);
+    audio.volume(options.master,options.effects,options.music);
     camera.fov=Math.max(51,Math.min(78,options.fov))*Math.PI/180;
     engine.resize();
   }
@@ -147,16 +169,18 @@ async function boot() {
     try{localStorage.setItem(settingsKey,JSON.stringify(options));}catch{/* In-memory settings still apply. */}
   }
   function panel(next:Panel) {
+    ui.select('onboard').hidden=true;
     clearInputs(); velocity={x:0,z:0};
     if (next && document.pointerLockElement===canvas) { hasPointerLock=false; document.exitPointerLock(); }
     if(next){
       audio.pause();ui.select('spatial-cues').hidden=true;
-      if(activeRun)ui.update(run,danger,people.guards,options,nearbyCrowd);
+      if(activeRun)ui.update(run,danger,people.guards,options,nearbyCrowd,device);
     }
-    if(next==="start") ui.setPanel(next,startScreen(saved));
+    if(next==="start") ui.setPanel(next,startScreen(saved,options));
     else if(next==="pause") ui.setPanel(next,pauseScreen(run));
     else if(next==="settings") ui.setPanel(next,settingsScreen(options,binding,ui.select("sheet").querySelector("details")?.open??false));
     else if(next==="shop") ui.setPanel(next,shopScreen(run));
+    else if(next==='contract')ui.setPanel(next,contractScreen(run,contract));
     else if(next==="jobs") ui.setPanel(next,jobsScreen(run));
     else if(next==="map") ui.setPanel(next,mapScreen(run,people.guards,options.keys.map));
     else if(next==="done") ui.setPanel(next,doneScreen(run));
@@ -167,6 +191,9 @@ async function boot() {
     people.dispose();
     people=population(scene,next.seed);
     run=next;
+    run.contacts={...readContacts(),...saved?.contacts,...run.contacts};
+    guideStart=run.distance;guideTime=run.elapsed;
+    jump.reset(run.player);bumps=0;
     activeRun=true;
     yaw=run.heading; pitch=.055; crouched=false; sound=null; velocity={x:0,z:0}; rigCamera.reset();
     stepAccumulator=0; lastAutoSave=run.elapsed; nextFoot=run.elapsed; danger=0;lastLook=run.elapsed;travelForward=0;
@@ -199,9 +226,22 @@ async function boot() {
     audio.cue("tap"); ui.caption("[ A tin rattles across the path ]"); save(true);
   }
   function interact() {
-    if(ui.panel) return;
+    if(ui.panel||!jump.supported) return;
     const target=nearby(run,danger);
     if(!target) return;
+    guideDone(4);
+    if(target.type==='campus-offer'){
+      contract=campusJobs[target.index].id;audio.cue('discover');panel('contract');return;
+    }
+    if(target.type==='campus-job'){
+      const job=campusJobs[target.index],result=campusJobAction(run,job.id,nearbyCrowd);
+      if(result){
+        runner.interact();ui.tell(result.message,7);audio.cue(result.cue);save();
+        try{localStorage.setItem(profileKey+(testMode?'.test':''),JSON.stringify({...readContacts(),...run.contacts}));}catch{/* Run save still stores contact stamps. */}
+        if('noise' in result&&result.noise)sound={id:++soundId,position:{...run.player},radius:8,strength:18,expires:run.elapsed+.35};
+      }
+      return;
+    }
     if(target.type==="commons"){
       const result=checkIn(run,danger);
       if(result.cooled){runner.interact();audio.cue("reward");save();}
@@ -215,7 +255,7 @@ async function boot() {
       const message=objective?actFest(run,objective.action):'';
       if(message){ui.tell(message,7);audio.cue('reward');save();}return;
     }
-    if(target.type==="shop"){panel("shop");return;}
+    if(target.type==="shop"){guideEvent(64,'Spend coins on short-lived boosts. Your bag keeps purchases in order.');panel("shop");return;}
     if(target.type==="distraction"){toss();return;}
     if(target.type==="job"){
       const message=workQuest(run,target.index);
@@ -227,13 +267,20 @@ async function boot() {
     }
   }
   function action(command:Action) {
+    if(command==='pause'){
+      if(!ui.panel&&activeRun)panel('pause');
+      else if(ui.panel==='settings')menu('settings-back');
+      else if(['pause','jobs','shop','map','contract'].includes(ui.panel??''))panel(null);
+      return;
+    }
     if(command==="map") {
       if(ui.panel==="map")panel(null);
       else if(activeRun&&!ui.panel)panel("map");
       return;
     }
     if(ui.panel) return;
-    if(command==="interact")interact();
+    if(command==='jump')jump.request();
+    else if(command==="interact")interact();
     else if(command==="crouch"&&options.crouchToggle)crouched=!crouched;
     else if(command==="shoulder")shoulder=-shoulder;
     else if(command==="quests")panel("jobs");
@@ -254,34 +301,22 @@ async function boot() {
     else if(command==="close")panel(null);
     else if(command==="jobs")panel("jobs");
     else if(command==="save-exit"){save();activeRun=false;ui.select("hud").hidden=true;panel("start");}
+    else if(command==='guide-skip'){options.guide=255;persistSettings();updateGuide();}
+    else if(command==='guide-replay'){options.guide=0;guideStart=run.distance;guideTime=run.elapsed;persistSettings();panel(null);}
     else if(command==="settings"){settingsOrigin=ui.panel;panel("settings");}
     else if(command==="settings-back"){binding=null;panel(settingsOrigin);}
   }
-  function keyboardCode(event:KeyboardEvent) {
-    if(event.code && event.code!=="Unidentified" && event.code.length>1)return event.code;
-    const key=event.key;
-    if(/^[a-z]$/i.test(key))return "Key"+key.toUpperCase();
-    if(/^[0-9]$/.test(key))return "Digit"+key;
-    if(key==="Shift"||key==="Control"||key==="Alt")return key+"Left";
-    return key;
-  }
   function keyboard(event:KeyboardEvent) {
     const code=keyboardCode(event);
+    inputDevice('keyboard');
     if(binding && ui.panel==="settings") {
       event.preventDefault();
-      if(code!=="Escape") {
-        const existing=(Object.keys(options.keys) as Action[]).find(key=>options.keys[key]===code);
-        if(existing)options.keys[existing]=options.keys[binding];
-        options.keys[binding]=code; persistSettings();
-      }
+      if(rebind(options.keys,binding,code))persistSettings();
       binding=null;panel("settings");
       return;
     }
-    if(code==="Escape"){
-      if(event.repeat)return;
-      if(!ui.panel)panel("pause");
-      else if(ui.panel==="settings")menu("settings-back");
-      else if(["pause","jobs","shop","map"].includes(ui.panel))panel(null);
+    if(code==='Escape'||(code===options.keys.pause&&ui.panel!=='start'&&ui.panel!=='settings')){
+      if(!event.repeat)action('pause');
       return;
     }
     if(ui.panel==="map") {
@@ -296,10 +331,10 @@ async function boot() {
       return;
     }
     if(ui.panel)return;
-    const command=(Object.keys(options.keys) as Action[]).find(key=>options.keys[key]===code);
+    const command=mappedAction(options.keys,code);
     if(command||code.startsWith("Arrow"))event.preventDefault();
     held.add(code);
-    if(!event.repeat){audio.unlock(); if(command)action(command); else if(code==="ControlLeft")action("crouch");}
+    if(!event.repeat){audio.unlock(); if(command)action(command);}
   }
   let lastLook=-1,travelForward=0;
   function look(dx:number,dy:number,multiplier=1) {
@@ -309,16 +344,12 @@ async function boot() {
   }
   function pad(dt:number) {
     const p=Array.from(navigator.getGamepads?.()??[]).find(Boolean);
-    if(!p) return {x:0,z:0,sprint:false};
+    if(!p){padCrouch=false;gamepadButtons=[];return {x:0,z:0,sprint:false};}
     const axis=(i:number)=>Math.abs(p.axes[i]??0)>.16?p.axes[i]:0;
     const button=(i:number)=>p.buttons[i]?.pressed??false;
     const fresh=(i:number)=>button(i)&&!gamepadButtons[i];
-    if(fresh(9)&&activeRun&&ui.panel!=="done")menu(ui.panel?"close":"pause");
-    if(fresh(2))action("interact");
-    if(fresh(5))action("item");
-    if(fresh(12))action("quests");
-    if(fresh(8))action("map");
-    if(fresh(1)&&options.crouchToggle)action("crouch");
+    if(p.buttons.some(b=>b.pressed)||[0,1,2,3].some(i=>axis(i)!==0))inputDevice('gamepad');
+    for(const [key,index] of Object.entries(padActions))if(fresh(index))action(key as Action);
     padCrouch=button(1);
     gamepadButtons=p.buttons.map(b=>b.pressed);
     if(!ui.panel)look(axis(2)*dt*560,axis(3)*dt*560,options.padSensitivity);
@@ -341,7 +372,7 @@ async function boot() {
       return;
     }
     const speed=Math.hypot(velocity.x,velocity.z);
-    const {position,target,arm}=rigCamera.update({p:run.player,dt,yaw,pitch,shoulder:shoulder*(canvas.clientWidth<600?.37:.64),crouched,speed,velocity,forward:travelForward,lookIdle:run.elapsed-lastLook,reduced:options.reducedMotion,lead:options.reducedMotion?0:tuning.locomotion.cameraLead*Math.min(1,speed/tuning.sprint)});
+    const {position,target,arm}=rigCamera.update({p:run.player,feet:jump.feet,dt,yaw,pitch,shoulder:shoulder*(canvas.clientWidth<600?.37:.64),crouched,speed,velocity,forward:travelForward,lookIdle:run.elapsed-lastLook,reduced:options.reducedMotion,lead:options.reducedMotion?0:tuning.locomotion.cameraLead*Math.min(1,speed/tuning.sprint)});
     boomFraction=arm;
     camera.position.set(position.x,position.y,position.z);
     camera.setTarget(new Vector3(target.x,target.y,target.z));
@@ -349,8 +380,8 @@ async function boot() {
   function step(dt:number) {
     const padInput=pad(dt);
     if(!activeRun || ui.panel || phase(run.minute)==="Done")return;
-    const side=Number(pressed("right")||held.has("ArrowRight"))-Number(pressed("left")||held.has("ArrowLeft"))+padInput.x;
-    const forward=Number(pressed("forward")||held.has("ArrowUp"))-Number(pressed("backward")||held.has("ArrowDown"))+padInput.z;
+    const side=Number(pressed('right'))-Number(pressed('left'))+padInput.x;
+    const forward=Number(pressed('forward'))-Number(pressed('backward'))+padInput.z;
     crouched=options.crouchToggle?crouched:pressed("crouch")||padCrouch;
     const sprinting=(pressed("sprint")||padInput.sprint)&&!crouched;
     const walking=pressed("walk");
@@ -359,9 +390,11 @@ async function boot() {
     const previous=run.player;
     travelForward=forward;
     const motion=drive(previous,velocity,{x:side,z:forward},yaw,max,dt);
-    velocity=motion.velocity;
-    const p=motion.position;
-    const movingSpeed=motion.speed;
+    const vertical=jump.step(previous,motion.position,dt);
+    const p=vertical.position;
+    velocity={x:(p.x-previous.x)/dt,z:(p.z-previous.z)/dt};
+    const movingSpeed=Math.hypot(velocity.x,velocity.z);
+    if(vertical.headBump)bumps++;
     const moved=movingSpeed*dt;
     const hasDirection=Math.hypot(side,forward)>.12;
     const intent=yaw+Math.atan2(side,forward);
@@ -369,6 +402,10 @@ async function boot() {
     const oldMinute=run.minute;
     let bell=tickRun(run,dt,p,moved).includes("BELL");
     if(oldMinute<fest.opens&&run.minute>=fest.opens){ui.tell('Tech Club message · Last-Minute Setup is on the Jobs board.',7);audio.cue('tap');}
+    if(run.distance-guideStart>=2.1)guideDone(1);
+    if(run.elapsed>=14)guideEvent(8,'Use the next bell to plan a detour. Lunch changes where students gather.');
+    const expiry=expireCampusJobs(run);
+    if(expiry.length){ui.tell(expiry.join(' '),7);audio.cue('fail');save();}
     const closing=festClock(run);
     if(closing){ui.tell(closing,7);save();}
     if(markShortcut(run)){
@@ -376,39 +413,49 @@ async function boot() {
       ui.tell('Service ramp · wheels rattle, +6 Heat. Keep moving.');audio.cue('tap');save();
     }
     run.heading=yaw;
-    if(movingSpeed>.25 && run.elapsed>=nextFoot){
+    if(vertical.event){
+      if(vertical.event==='takeoff')guideDone(2);
+      const noise=jumpNoise(vertical.event,p,run.elapsed,++soundId,effectOn(run,'quiet'));
+      if(!sound||sound.expires<run.elapsed||sound.strength<=noise.strength)sound=noise;
+      audio.cue(vertical.event==='takeoff'?'jump':vertical.event==='hard'?'land-hard':'land');
+      if(vertical.event==='hard')ui.caption('[ A firm landing carries sound ]');
+      nextFoot=run.elapsed+.20;
+    }
+    if(jump.supported&&movingSpeed>.25 && run.elapsed>=nextFoot){
       const radius=(crouched?tuning.hearing.crouch:sprinting?tuning.hearing.sprint:walking?tuning.hearing.walk:tuning.hearing.run)*(effectOn(run,"quiet")?.40:1)*(sprinting&&effectOn(run,"chai")?1.12:1);
       if(!sound || sound.expires<run.elapsed || sound.strength<20)sound={id:++soundId,position:{...p},radius,expires:run.elapsed+.32,strength:sprinting?11:walking||crouched?2.1:5.3};
       nextFoot=run.elapsed+(sprinting?.35:.52);
     }
-    const result=people.tick(run,dt,crouched,sprinting,sound,!!(testMode&&artView?.cueGuards));
+    const result=people.tick(run,dt,crouched,sprinting,sound,!!(testMode&&artView?.cueGuards),Math.max(0,jump.feet-floor(run.player)));
     nearbyCrowd=result.crowd;
     if(result.festMessage){ui.tell(result.festMessage,7);audio.cue('reward');save();}
     if(result.danger>=22 && danger<22 && run.elapsed-noticeAt>3){
-      noticeAt=run.elapsed; audio.cue("notice"); ui.caption(result.heardOnly?'[ A DC agent heard a sound ]':'[ A DC agent noticed something ]');
+      noticeAt=run.elapsed;guideEvent(16,'The direction cue shows attention. Break sight before they approach.'); audio.cue("notice"); ui.caption(result.heardOnly?'[ A DC agent heard a sound ]':'[ A DC agent noticed something ]');
     }
     danger=result.danger;
     if(result.caught && run.elapsed>=run.graceUntil && phase(run.minute)!=="Done"){
       const boundary=nextBell(run.minute);
       const loss=confront(run);
       bell ||= run.minute>=boundary;
+      expireCampusJobs(run).forEach(msg=>ui.caption(msg));
       const expired=festClock(run);
       if(expired)ui.caption(expired);
-      audio.cue("caught");
+      audio.cue("caught");guideDone(128);
       ui.tell(`CONFRONTED · ${result.caught}: “Excellent attendance. Wrong venue.” −${loss} score · +35 Heat.`,7);
       ui.caption("[ Returned to Seminar 01 · your shift continues ]");
-      yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; rigCamera.reset(); sound=null; danger=0; velocity={x:0,z:0};
+      jump.reset(run.player);yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; rigCamera.reset(); sound=null; danger=0; velocity={x:0,z:0};
       if(phase(run.minute)==="Done") panel("done");
       save();
     }
-    runner.pose(dt,run.player,dir,movingSpeed,crouched,run.quest.includes(2)?.4:0);
-    audio.tick(run.elapsed,movingSpeed,options.ambience,phase(run.minute)==="Lunch",zone(run.player));
+    runner.pose(dt,run.player,dir,movingSpeed,crouched,run.quest.includes(2)?.4:0,true,'near',undefined,jump);
+    audio.tick(run.elapsed,jump.supported?movingSpeed:0,options.ambience,phase(run.minute)==="Lunch",zone(run.player));
     if(bell)ring();
     if(run.elapsed-lastAutoSave>=5){lastAutoSave=run.elapsed;save(true);}
   }
 
   function clearInputs() {
     held.clear();
+    jump.clear();
     touch.clear();
     drag=null;
   }
@@ -426,6 +473,7 @@ async function boot() {
     if(document.hidden){save(true);clearInputs();if(activeRun&&!ui.panel)panel("pause");}
   });
   canvas.addEventListener("pointerdown",event=>{
+    inputDevice(event.pointerType==='touch'?'touch':'keyboard');
     if(ui.panel||event.button!==0||drag!==null||document.pointerLockElement===canvas)return;
     audio.unlock();
     drag=event.pointerId;
@@ -461,10 +509,30 @@ async function boot() {
   window.addEventListener("pointercancel",releasePointer);
   canvas.addEventListener("lostpointercapture",releasePointer);
   canvas.addEventListener("auxclick",event=>{if(event.button===1){event.preventDefault();action("distract");}});
+  ui.select('app').addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch')inputDevice('touch');
+    else if(matchMedia('(any-pointer: fine)').matches)inputDevice('keyboard');
+  });
   ui.select("app").addEventListener("click",event=>{
     const button=(event.target as HTMLElement).closest<HTMLButtonElement>("button");
     if(!button)return;
     audio.unlock();
+    if(button.dataset.contract&&ui.panel==='contract'){
+      const [id,route]=button.dataset.contract.split(':');
+      if(id===contract&&(route==='0'||route==='1')&&beginCampusJob(run,contract,Number(route) as 0|1)){
+        save();panel(null);audio.cue('discover');guideDone(32);
+        ui.tell(`${campusJobs.find(j=>j.id===id)?.title} accepted · follow the tracked marker.`,6);
+      }
+      return;
+    }
+    if(ui.panel==='jobs'&&(button.dataset.campusTrack||button.dataset.campusLeave)){
+      const j=campusJobs.find(x=>x.id===(button.dataset.campusTrack??button.dataset.campusLeave));
+      if(j&&run.campusJobs?.[j.id]?.outcome==='active'){
+        if(button.dataset.campusLeave)leaveCampusJob(run,j.id);else run.trackedCampus=j.id;
+        save();panel('jobs');
+      }
+      return;
+    }
     if(button.dataset.fest&&ui.panel==='jobs'){
       const route=button.dataset.fest;
       if(route==='abandon'){const msg=abandonFest(run);if(msg){save();panel(null);ui.tell(msg);}}
@@ -533,6 +601,10 @@ async function boot() {
       n.rig.root.setEnabled(n.active);
       if(spot){n.p={...spot};n.heading=Math.atan2(staged.player.x-spot.x,staged.player.z-spot.z);}
     });
+    if(testMode&&artView.canteenJob){
+      run.campusJobs={rush:{stage:1,route:0,due:600,outcome:'active',lunch:true,startedCatches:0}};
+      run.trackedCampus='rush';
+    }
     runner.pose(1,run.player,run.heading,0);
     if(artView.overhead){
       ui.select("hud").hidden=true;
@@ -548,8 +620,8 @@ async function boot() {
     crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount, skinnedStudents:people.crowd.length+1,
     hero:runner.hero, productionStage:!!campus.showcase, roster:[...people.crowd,...people.guards,...people.support].filter(n=>n.rig.roster).length, rosterBodies:new Set(people.crowd.filter(n=>n.rig.roster).map(n=>n.profile.bodyVariant)).size, wardrobeCombinations:new Set(people.crowd.map(n=>`${n.profile.bodyVariant}:${n.profile.outfitSet}`)).size, crowdLOD:people.crowd.reduce((counts,n)=>{const d=distance(n.p,run.player);counts[d<21?'near':d<45?'mid':'far']++;return counts;},{near:0,mid:0,far:0}), awareness:lastCues, meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
     ...(profile?{students:people.crowd.map(n=>({p:n.p,heading:n.heading,speed:n.speed,goal:n.destination,path:n.path.length,activity:n.activity,reservation:n.reservation})),renderBatches:scene.getActiveMeshes().data.slice(0,scene.getActiveMeshes().length).map(m=>({name:m.name,triangles:Math.round(m.getTotalIndices()/3)})).filter(m=>m.triangles>0)}:{}),
-    agents:people.guards.filter(n=>n.active).map(n=>({name:n.name,state:n.memory.state,p:n.p,seen:n.memory.lastSeen,heading:n.heading,target:n.memory.target,suspicion:n.memory.suspicion,liveSight:n.memory.liveSight,reactedAt:n.memory.lastReactedAt,stimulusAt:n.memory.lastStimulus})),
-    speed:Math.hypot(velocity.x,velocity.z),crouched
+    agents:people.guards.filter(n=>n.active).map(n=>({name:n.name,state:n.memory.state,p:n.p,seen:n.memory.lastSeen,heading:n.heading,target:n.memory.target,suspicion:n.memory.suspicion,liveSight:n.memory.liveSight,reactedAt:n.memory.lastReactedAt,stimulusAt:n.memory.lastStimulus,heard:n.memory.lastHeard,lastSound:n.memory.lastSound,sense:n.memory.sense})),
+    speed:Math.hypot(velocity.x,velocity.z),crouched,jump:{phase:jump.phase,feet:jump.feet,vy:jump.vy,supported:jump.supported,bumps},device,stimulus:sound
   });
   // Read-only live observation: do not use the fixed seed or clock controls of playtest mode.
   if(import.meta.env.DEV&&search.has('observe')&&!testMode&&!artView) Object.assign(globalThis,{__OHMYGAME_PLAYTEST__:{snapshot:()=>structuredClone(snapshot())}});
@@ -559,7 +631,7 @@ async function boot() {
       setSeed:(seed:number)=>{start(createRun(seed,"express"));return snapshot();},
       step:(milliseconds:number)=>{
         for(let i=0;i<Math.floor(Math.min(60000,Math.max(0,milliseconds))/(1000/60));i++)step(1/60);
-        placeCamera(1);campus.showcase?.view(camera.position,options.quality,artView?.overhead);updateSpatial();ui.update(run,danger,people.guards,options,nearbyCrowd);
+        placeCamera(1);campus.showcase?.view(camera.position,options.quality,artView?.overhead);updateSpatial();ui.update(run,danger,people.guards,options,nearbyCrowd,device);
         // Only the engine loop should submit a frame to the WebGPU swap chain.
         return snapshot();
       }
@@ -579,10 +651,11 @@ async function boot() {
       }
       placeCamera(dt);
       updateSpatial();
-      if(performance.now()-lastHUD>=110){ui.update(run,danger,people.guards,options,nearbyCrowd);
+      if(performance.now()-lastHUD>=110){ui.update(run,danger,people.guards,options,nearbyCrowd,device);updateGuide();
         if(profile)ui.select("perf").textContent=`${Math.round(fps)} FPS · ${Math.round(1000/Math.max(1,fps))} ms · ${metrics?.drawCallsCounter.current} draws · ${Math.round(scene.getActiveIndices()/3)} tris · ${people.crowd.length+people.guards.filter(n=>n.active).length} NPCs`;
         lastHUD=performance.now();}
     }
+    if(ui.panel)pad(0);
     campus.showcase?.view(camera.position,options.quality,artView?.overhead);
     scene.render();
     if(!readyPreview&&scene.isReady()){

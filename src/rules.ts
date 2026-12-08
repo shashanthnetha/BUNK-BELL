@@ -1,6 +1,7 @@
 import config from "./data/schedule.json" with { type:"json" };
 import { items, tuning, type Item } from "./data/tuning.ts";
 import { inside, worldLandmarks } from './data/world.ts';
+import { campusJobExposure, cleanContacts, validateCampusJobs, type CampusJobId, type CampusJobState, type CampusProfile } from './campus-jobs.ts';
 import { festExposure, validFest, type FestState } from './tech-fest.ts';
 import { commonsCheckIn, distance, pulses, quests, recovery, restorePosition, spawn, zone, type Point } from "./site.ts";
 
@@ -13,6 +14,7 @@ export interface Run {
   heat:number; catches:number; graceUntil:number; visited:string[];
   quest:number[]; nodes:Pulse[]; inventory:Item[]; effect:{id:Item; expires:number}|null;
   commonsWindow?:number; discovered?:string[]; trackedQuest?:number; fest?:FestState; techRep?:number;
+  campusJobs?:Partial<Record<CampusJobId,CampusJobState>>; trackedCampus?:CampusJobId; contacts?:CampusProfile;
   lastAnchor:Point; lastActive:number; lastDistraction:number; distance:number; windows:number; bestHeat:number;
 }
 export const runKey="bunk-bell.run.v1";
@@ -147,7 +149,7 @@ export function exposure(run:Run,crowd:number,sprinting:boolean) {
   if (zone(run.player)==="Classroom" && !sprinting) return 0;
   const social = phase(run.minute)==="Lunch" ? (crowd>=2 ? 0.48 : 0.68) : 1;
   const role = roleAt(run) ? 0.57 : run.quest.includes(2) ? 1.12 : 1;
-  return social*role*festExposure(run,crowd)*(1+run.heat/180)*(sprinting ? 1.3 : 1);
+  return social*role*festExposure(run,crowd)*campusJobExposure(run,crowd)*(1+run.heat/180)*(sprinting ? 1.3 : 1);
 }
 
 export function collect(run:Run,index:number) {
@@ -214,6 +216,9 @@ export function loadRun(raw:string|null):Run|null {
     if(r.trackedQuest!==undefined&&(!Number.isInteger(r.trackedQuest)||![1,2].includes(r.quest[r.trackedQuest])))delete r.trackedQuest;
     if(r.fest!==undefined&&!validFest(r.fest))delete r.fest;
     if(r.techRep!==undefined&&(!Number.isInteger(r.techRep)||r.techRep<0))delete r.techRep;
+    if(r.campusJobs!==undefined)r.campusJobs=validateCampusJobs(r.campusJobs);
+    if(r.contacts!==undefined)r.contacts=cleanContacts(r.contacts);
+    if(r.trackedCampus!==undefined&&r.campusJobs?.[r.trackedCampus]?.outcome!=='active')delete r.trackedCampus;
     const player=restorePosition(r.player),lastAnchor=restorePosition(r.lastAnchor);
     return player&&lastAnchor?{...r,player,lastAnchor}:null;
   } catch { return null; }
