@@ -548,8 +548,11 @@ async function boot() {
     crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount, skinnedStudents:people.crowd.length+1,
     hero:runner.hero, productionStage:!!campus.showcase, roster:[...people.crowd,...people.guards,...people.support].filter(n=>n.rig.roster).length, rosterBodies:new Set(people.crowd.filter(n=>n.rig.roster).map(n=>n.profile.bodyVariant)).size, wardrobeCombinations:new Set(people.crowd.map(n=>`${n.profile.bodyVariant}:${n.profile.outfitSet}`)).size, crowdLOD:people.crowd.reduce((counts,n)=>{const d=distance(n.p,run.player);counts[d<21?'near':d<45?'mid':'far']++;return counts;},{near:0,mid:0,far:0}), awareness:lastCues, meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
     ...(profile?{students:people.crowd.map(n=>({p:n.p,heading:n.heading,speed:n.speed,goal:n.destination,path:n.path.length,activity:n.activity,reservation:n.reservation})),renderBatches:scene.getActiveMeshes().data.slice(0,scene.getActiveMeshes().length).map(m=>({name:m.name,triangles:Math.round(m.getTotalIndices()/3)})).filter(m=>m.triangles>0)}:{}),
-    agents:people.guards.filter(n=>n.active).map(n=>({name:n.name,state:n.memory.state,p:n.p,seen:n.memory.lastSeen}))
+    agents:people.guards.filter(n=>n.active).map(n=>({name:n.name,state:n.memory.state,p:n.p,seen:n.memory.lastSeen,heading:n.heading,target:n.memory.target,suspicion:n.memory.suspicion,liveSight:n.memory.liveSight,reactedAt:n.memory.lastReactedAt,stimulusAt:n.memory.lastStimulus})),
+    speed:Math.hypot(velocity.x,velocity.z),crouched
   });
+  // Read-only live observation: do not use the fixed seed or clock controls of playtest mode.
+  if(import.meta.env.DEV&&search.has('observe')&&!testMode&&!artView) Object.assign(globalThis,{__OHMYGAME_PLAYTEST__:{snapshot:()=>structuredClone(snapshot())}});
   if(testMode) Object.assign(globalThis,{
     __OHMYGAME_PLAYTEST__:{
       snapshot,reset:()=>{start(createRun(13571,"express"));return snapshot();},

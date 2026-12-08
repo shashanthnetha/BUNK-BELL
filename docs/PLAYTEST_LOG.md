@@ -2,6 +2,8 @@
 
 ## PX-01 — player feel
 
+- **Closeout — NORMAL_PLAY + VISUAL_REVIEW:** matched gait A/B traversed front stairs and both rear ramps; one separate uninterrupted DC run returned all three to Routine with no Heat, catches or remaining cues. See [closeout sheets, trace and measured regressions](PX_01_CLOSEOUT.md). The following entries describe earlier passes.
+
 - **NORMAL_PLAY:** Fresh production Express, WebGPU at 1440×900. Completed Cricket Rescue from its beacon before opening the atlas; +26 coins/+10 Cred. Separate uninterrupted Block 2 run went from the exterior up the front stairs through the hall and down the west ramp to the Inner Court (−20.77, 38.68), zero catches on that pass.
 - **VISUAL_REVIEW:** Compared the matched HUD, job flow and ramp exit. The first ramp review caught a wayfinder obscuring the hero; offset it and inspected the corrected route. Reviewed the revised narrow HUD frame before updating that baseline.
 - **STAGED / AUTOMATED:** Read-only ankle-travel diagnostics on a fixed start, stepped front/rear DC screenshot and browser perception/fade regressions are not normal-play escape evidence. Notice, Checking, and Approaching were seen in separate normal moments; no uninterrupted clean search/escape proof yet. See the [PX-01 evidence](PX_01.md).

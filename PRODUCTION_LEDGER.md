@@ -2,7 +2,7 @@
 
 | Package | Status | Primary lane / outcome |
 | --- | --- | --- |
-| PX-01 — Player Feel & Game Readability | ACTIVE | PLAYER-FACING; secondary: only PX-01 regressions |
+| PX-01 — Player Feel & Game Readability | VERIFIED (CLOSED) | PLAYER-FACING; secondary: only PX-01 regressions |
 | WORLD-02 — CMRCET Recognition | DEFERRED | CONTENT; authorized references, shared model and user-approved blockout before dressing |
 | GAMEPLAY-03 — Systemic Mission Slice | DEFERRED | CONTENT; three deep missions with at least two distinct strategies each |
 | SOCIAL-04 — Campus Life & Progression | DEFERRED | PLAYER-FACING; relationships, reputation and persistent progression |
@@ -13,10 +13,10 @@
 
 | Criterion | Status | Evidence type and path |
 | --- | --- | --- |
-| Locomotion transitions and sustained foot contact in core gaits | ACTIVE | STAGED/diagnostic: [walk and jog ankle travel](docs/PX_01.md#changes-and-evidence). Complete matched NORMAL_PLAY + VISUAL_REVIEW including reverse and slopes. |
+| Locomotion transitions and sustained foot contact in core gaits | VERIFIED | NORMAL_PLAY + VISUAL_REVIEW: [matched gait reference and current](docs/PX_01_CLOSEOUT.md#a1--default-hero-normal-input-comparison); residual pivot and slope slip recorded. |
 | Continuous exterior / approach / corridor / stairs and ramp / exterior camera run | VERIFIED | NORMAL_PLAY + VISUAL_REVIEW: [hall](docs/screenshots/px-01/after-hall.png), [ramp](docs/screenshots/px-01/after-ramp.png), [exit before](docs/screenshots/px-01/before-rear.png) → [after](docs/screenshots/px-01/after-rear.png). Block 2 route, not every corner of campus. |
 | Notice, verify, approach, information-safe direction | VERIFIED | NORMAL_PLAY: [notice](docs/screenshots/px-01/after-hall.png), [verify](docs/screenshots/px-01/after-verify.png), [approach](docs/screenshots/px-01/after-rear.png); STAGED + VISUAL_REVIEW: [front and rear](docs/screenshots/px-01/after-threat-staged.png); AUTOMATED: [fade and occlusion](tests/unit/awareness.test.ts). |
-| One full normal-play detect → lost sight → search → escape sequence | ACTIVE | NORMAL_PLAY: distinct cues observed, but no full clean escape captured in one sequence. |
+| One full normal-play detect → lost sight → search → escape sequence | VERIFIED | NORMAL_PLAY + VISUAL_REVIEW: [one uninterrupted escape](docs/PX_01_CLOSEOUT.md#a2--one-uninterrupted-fictional-dc-escape), no Heat or catches; regression covers opaque wall and cue expiry. |
 | Side task discoverable, accepted, tracked across world/minimap/atlas, completed | VERIFIED | NORMAL_PLAY + VISUAL_REVIEW: [discover](docs/screenshots/px-01/after-discovery.png), [track](docs/screenshots/px-01/after-tracked.png), [complete](docs/screenshots/px-01/after-complete.png), [atlas](docs/screenshots/px-01/after-atlas.png). |
 | Clearer HUD hierarchy and accessible cues | VERIFIED | VISUAL_REVIEW: [before](docs/screenshots/px-01/before-courtyard.png) → [after](docs/screenshots/px-01/after-courtyard.png); AUTOMATED: layout and occlusion. Independent accessibility sign-off deferred. |
 | Existing saves and essential behavior | VERIFIED | AUTOMATED: 34 unit/simulation, 14 browser; production build/release. [Checks](docs/PX_01.md#guardrails). |

@@ -17,6 +17,10 @@ import { crowdMotion, type CrowdGesture } from './crowd-motion.ts';
 import { gaitRate } from './gait.ts';
 import { footContact } from './foot-contact.ts';
 
+// Normalized left-ankle lead from the shipped hero clip audit. The
+// collision controller still owns displacement; this aligns only poses.
+const heroPhase:Readonly<Partial<Record<string,number>>>={walk:0,jog:0,sprint:.85,crouch:.133};
+const gaitReference=import.meta.env.DEV&&new URLSearchParams(location.search).has('gaitReference');
 const skins=["#aa775b","#875638","#ac7754","#76503d","#9b6747","#b18a6a"];
 const shirts=["#537776","#9b5341","#656b8a","#cec39c","#556b54","#865469","#62788d","#b2a381"];
 const bags=["#504055","#3a4f57","#64543e","#644c4a","#4b5845"];
@@ -98,7 +102,7 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
   const clips=new Map(modelNodes.animationGroups.map(clip=>[clip.name.slice(name.length+2).toLowerCase(),{clip,weight:0}]));
   const derived:AnimationGroup[]=[];
   const feet=['LeftFoot','RightFoot'].map(joint=>clips.get('walk')?.clip.targetedAnimations.find(({target})=>target.name===`${name}::${joint}`&&target instanceof TransformNode)?.target as TransformNode|undefined);
-  const contact=hero&&feet[0]&&feet[1]?footContact(scene,root,visual,[feet[0],feet[1]]):null;
+  const contact=hero&&!gaitReference&&feet[0]&&feet[1]?footContact(scene,root,visual,[feet[0],feet[1]]):null;
   let midClock=0,mid=false,wasFar=false;
   function gestureClip(mode:CrowdGesture,moving:boolean){
     const id=mode==='carry'&&moving?'carry-walk':mode;
@@ -119,7 +123,7 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
   function pose(dt:number,p:Point,heading:number,speed:number,crouch=false,gesture=0,showDetail=true,lod:'near'|'mid'|'far'='near',activity?:CrowdGesture) {
     const ground=floor(p);
     if(initial||Math.abs(height-ground)>.26)height=ground;
-    else height=mix(height,ground,21,dt);
+    else height=mix(height,ground,!gaitReference&&player&&ground>height?32:21,dt);
     root.position.set(p.x,height,p.z);
     const angle=angleDifference(root.rotation.y,heading);
     const turnRate=player?(speed>1?19:14):speed>.35?15:10;
@@ -144,8 +148,19 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
       if(!clips.has(next))next=gaitSpeed<.24?'idle':gaitSpeed<2.65?'walk':'run';
       if(lod==='near'&&showDetail&&activity&&(next==='idle'||activity==='carry'))next=gestureClip(activity,next!=='idle');
     }
+    const outgoing=clips.get(activeClip)?.clip;
+    const incoming=clips.get(next)?.clip;
+    const fromPhase=heroPhase[activeClip],toPhase=heroPhase[next];
+    if(hero&&!gaitReference&&next!==activeClip&&outgoing&&incoming&&fromPhase!==undefined&&toPhase!==undefined){
+      const frame=outgoing.animatables[0]?.masterFrame;
+      if(frame!==undefined&&outgoing.to>outgoing.from&&incoming.to>incoming.from){
+        const phase=((frame-outgoing.from)/(outgoing.to-outgoing.from)-fromPhase+toPhase+1)%1;
+        play(incoming,true);
+        incoming.goToFrame(incoming.from+phase*(incoming.to-incoming.from));
+      }
+    }
     activeClip=next;
-    const nearRate=gaitRate(next,gaitSpeed,!!hero,npc?profile?.bodyVariant:undefined);
+    const nearRate=gaitRate(next,gaitSpeed,!!hero,npc?profile?.bodyVariant:undefined,gaitReference);
     const lowRate=!!npc&&lod==='mid';
     midClock+=dt;
     for(const [id,state] of clips){
@@ -153,7 +168,7 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
       state.weight=initial?desired:mix(state.weight,desired,13.5,dt);
       if(state.weight>=.014){
         play(state.clip,id!=="interact");
-        const rate=id===next?nearRate:gaitRate(id,gaitSpeed,!!hero,npc?profile?.bodyVariant:undefined);
+        const rate=id===next?nearRate:gaitRate(id,gaitSpeed,!!hero,npc?profile?.bodyVariant:undefined,gaitReference);
         state.clip.speedRatio=rate;
         if(lowRate){
           if(state.clip.isPlaying)state.clip.pause();

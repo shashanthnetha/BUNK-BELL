@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 const label=process.argv[2];
 const route=process.argv[3]??'job';
 if(!['before','after'].includes(label)||!['job','route'].includes(route))throw Error('Usage: capture-player-feel.mjs before|after [job|route]');
-const output='docs/screenshots/px-01';
+const output=process.env.BUNK_SCREENSHOTS??'docs/screenshots/px-01';
 await mkdir(output,{recursive:true});
 const origin=process.env.BUNK_TEST_URL??'http://localhost:5173';
 const browser=await chromium.launch({channel:process.env.BUNK_BROWSER_CHANNEL??'chrome'});

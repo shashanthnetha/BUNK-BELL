@@ -1,8 +1,8 @@
 # Progress
 
-## PX-01 — Player Feel & Game Readability (partial)
+## PX-01 — Player Feel & Game Readability (closed)
 
-The main gameplay view now prioritizes the bell, Heat, and tracked job instead of repeating task and threat labels. The hero has bounded walk/jog stance correction and a new shoulder boom; the west ramp's wayfinder no longer covers the hero on the verified route. A fresh Cricket Rescue run and unchanged 216-draw opening are documented in [PX-01](docs/PX_01.md). Matched visual gait acceptance and a complete normal-input DC escape trace remain open; later packages and long-session/device QA stay deferred.
+The main gameplay view now prioritizes the bell, Heat, and tracked job instead of repeating task and threat labels. The hero has bounded walk/jog stance correction and a new shoulder boom; the west ramp's wayfinder no longer covers the hero on the verified route. A fresh Cricket Rescue run and unchanged 216-draw opening are documented in [PX-01](docs/PX_01.md). [Closeout](docs/PX_01_CLOSEOUT.md) records matched normal-input gait review across turns, stairs and both ramps, and one uninterrupted DC escape with zero catches. WORLD-02 is authorized for approval-only proposal work; detailed reconstruction and long-session/device QA stay deferred.
 
 ## CAMPUS-LIFE-02 — Living campus and results framing
 

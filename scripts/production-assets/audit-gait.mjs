@@ -44,6 +44,8 @@ for(const file of inputs){
       }
       return ankles.map(n=>resolve(n).getTranslation());
     });
+    const strideSeparation=trace.map(([left,right])=>left.z-right.z);
+    const leftLeadPhase=strideSeparation.indexOf(Math.max(...strideSeparation))/(duration/stride);
     const samples=trace.flatMap((pair,i)=>i===0||i===trace.length-1?[]:pair.map((a,k)=>({y:a.y,rate:(trace[i+1][k].z-trace[i-1][k].z)/(2*stride),lift:(trace[i+1][k].y-trace[i-1][k].y)/(2*stride)})));
     const threshold=percentile(samples.map(s=>s.y),.38);
     const low=samples.filter(s=>s.y<=threshold&&Math.abs(s.lift)<.5&&Math.abs(s.rate)>.3);
@@ -53,6 +55,6 @@ for(const file of inputs){
     const old=file.includes('/roster/')?(anim.name.toLowerCase()==='walk'?1.3:3.1):clipRate(anim.name.toLowerCase(),neutral);
     const meanError=pace=>speeds.reduce((total,s)=>total+Math.abs(s-pace)/pace,0)/speeds.length;
     const round=x=>Number(x.toFixed(3));
-    console.log(JSON.stringify({file,clip:anim.name,samples:speeds.length,lowAnkleM:round(threshold),neutralMps:round(neutral),previousMps:old,stanceErrorRatioOld:round(meanError(old)),stanceErrorRatioAtMedian:round(meanError(neutral))}));
+    console.log(JSON.stringify({file,clip:anim.name,samples:speeds.length,lowAnkleM:round(threshold),leftLeadPhase:round(leftLeadPhase),neutralMps:round(neutral),previousMps:old,stanceErrorRatioOld:round(meanError(old)),stanceErrorRatioAtMedian:round(meanError(neutral))}));
   }
 }

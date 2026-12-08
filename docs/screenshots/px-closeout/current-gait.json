@@ -1,0 +1,508 @@
+[
+  {
+    "name": "idle",
+    "t": 0.09999999999999999,
+    "p": {
+      "x": 0,
+      "z": -14
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -17.85416322157713,
+      "shoulder": 1
+    },
+    "speed": 0,
+    "animation": "idle",
+    "contact": {
+      "frames": 0,
+      "rawMetres": 0,
+      "correctedMetres": 0
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "idle-walk",
+    "t": 0.2833333333333333,
+    "p": {
+      "x": 0,
+      "z": -13.83104836291028
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -17.76306961964435,
+      "shoulder": 1
+    },
+    "speed": 1.8356836827247847,
+    "animation": "walk",
+    "contact": {
+      "frames": 0,
+      "rawMetres": 0,
+      "correctedMetres": 0
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "walk",
+    "t": 0.9833333333333347,
+    "p": {
+      "x": 0,
+      "z": -12.172451349244403
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -16.13050424043396,
+      "shoulder": 1
+    },
+    "speed": 2.4494398160291198,
+    "animation": "walk",
+    "contact": {
+      "frames": 38,
+      "rawMetres": 0.6729983972039881,
+      "correctedMetres": 0.4022528160799101
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "walk-1",
+    "t": 1.100000000000001,
+    "p": {
+      "x": 0,
+      "z": -11.88665346474196
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -15.844722716607922,
+      "shoulder": 1
+    },
+    "speed": 2.4498255569054805,
+    "animation": "walk",
+    "contact": {
+      "frames": 45,
+      "rawMetres": 0.782495826628723,
+      "correctedMetres": 0.42457797962307764
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "walk-2",
+    "t": 1.2166666666666672,
+    "p": {
+      "x": 0,
+      "z": -11.600831170288853
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -15.558905516922191,
+      "shoulder": 1
+    },
+    "speed": 2.4499456778579187,
+    "animation": "walk",
+    "contact": {
+      "frames": 52,
+      "rawMetres": 0.9062671219278742,
+      "correctedMetres": 0.5395417954089763
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "walk-3",
+    "t": 1.3333333333333335,
+    "p": {
+      "x": 0,
+      "z": -11.315001274498407
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -15.273077207658737,
+      "shoulder": 1
+    },
+    "speed": 2.4499830839099346,
+    "animation": "walk",
+    "contact": {
+      "frames": 58,
+      "rawMetres": 1.0489825292509196,
+      "correctedMetres": 0.6923459301809187
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "walk-4",
+    "t": 1.4499999999999997,
+    "p": {
+      "x": 0,
+      "z": -11.029169011627008
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -14.987245438836954,
+      "shoulder": 1
+    },
+    "speed": 2.4499947322749804,
+    "animation": "walk",
+    "contact": {
+      "frames": 65,
+      "rawMetres": 1.1550487437590005,
+      "correctedMetres": 0.7188326873488012
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "walk-jog",
+    "t": 1.6666666666666656,
+    "p": {
+      "x": 0,
+      "z": -10.328531422529654
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -14.343620146444266,
+      "shoulder": 1
+    },
+    "speed": 3.794191802808058,
+    "animation": "jog",
+    "contact": {
+      "frames": 70,
+      "rawMetres": 1.2448543485889136,
+      "correctedMetres": 0.8052335228350757
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "jog",
+    "t": 2.066666666666664,
+    "p": {
+      "x": 0,
+      "z": -8.731609125711902
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -12.757348887317217,
+      "shoulder": 1
+    },
+    "speed": 4.045314709435459,
+    "animation": "jog",
+    "contact": {
+      "frames": 74,
+      "rawMetres": 1.402092007632802,
+      "correctedMetres": 0.8473818199705093
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "jog-1",
+    "t": 2.1833333333333305,
+    "p": {
+      "x": 0,
+      "z": -8.259405614154154
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -12.285282213881885,
+      "shoulder": 1
+    },
+    "speed": 4.0485409854131404,
+    "animation": "jog",
+    "contact": {
+      "frames": 78,
+      "rawMetres": 1.4279161629594677,
+      "correctedMetres": 0.856781362118617
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "jog-2",
+    "t": 2.2999999999999967,
+    "p": {
+      "x": 0,
+      "z": -7.786997941610933
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -11.812917153171142,
+      "shoulder": 1
+    },
+    "speed": 4.049545658153875,
+    "animation": "jog",
+    "contact": {
+      "frames": 84,
+      "rawMetres": 1.4484925432050273,
+      "correctedMetres": 0.8659835234197631
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "jog-3",
+    "t": 2.416666666666663,
+    "p": {
+      "x": 0,
+      "z": -7.314526692678633
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -11.340459173700854,
+      "shoulder": 1
+    },
+    "speed": 4.049858516484317,
+    "animation": "jog",
+    "contact": {
+      "frames": 84,
+      "rawMetres": 1.4484925432050273,
+      "correctedMetres": 0.8659835234197631
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "jog-4",
+    "t": 2.533333333333329,
+    "p": {
+      "x": 0,
+      "z": -6.842035645853806
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -10.867972259029276,
+      "shoulder": 1
+    },
+    "speed": 4.04995594157711,
+    "animation": "jog",
+    "contact": {
+      "frames": 84,
+      "rawMetres": 1.4484925432050273,
+      "correctedMetres": 0.8659835234197631
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "jog-walk",
+    "t": 2.799999999999995,
+    "p": {
+      "x": 0,
+      "z": -6.002594335270799
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -9.967251551378268,
+      "shoulder": 1
+    },
+    "speed": 2.605152087251792,
+    "animation": "jog",
+    "contact": {
+      "frames": 95,
+      "rawMetres": 1.5016283678417015,
+      "correctedMetres": 0.8881665432482423
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "reversal",
+    "t": 3.049999999999994,
+    "p": {
+      "x": 0,
+      "z": -6.1810264683516465
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -10.124086766081,
+      "shoulder": 1
+    },
+    "speed": 2.0959546667937268,
+    "animation": "walk",
+    "contact": {
+      "frames": 97,
+      "rawMetres": 1.5416582066246822,
+      "correctedMetres": 0.9001994140495219
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "reverse",
+    "t": 3.6166666666666587,
+    "p": {
+      "x": 0,
+      "z": -7.53693628367192
+    },
+    "camera": {
+      "x": 0.64,
+      "y": 2.204496863100692,
+      "z": -11.494960987074368,
+      "shoulder": 1
+    },
+    "speed": 2.4487752235982185,
+    "animation": "walk",
+    "contact": {
+      "frames": 128,
+      "rawMetres": 2.0281758866324977,
+      "correctedMetres": 1.0971311557201244
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "turn-90",
+    "t": 3.9333333333333242,
+    "p": {
+      "x": -0.48225900647768144,
+      "z": -7.830402799456957
+    },
+    "camera": {
+      "x": 0.15774099352231857,
+      "y": 2.204496863100692,
+      "z": -11.782558276299344,
+      "shoulder": 1
+    },
+    "speed": 2.3103946003934186,
+    "animation": "walk",
+    "contact": {
+      "frames": 142,
+      "rawMetres": 2.22735737675271,
+      "correctedMetres": 1.1921373347290514
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "stop",
+    "t": 4.266666666666657,
+    "p": {
+      "x": -0.6430529115386361,
+      "z": -7.837042918167046
+    },
+    "camera": {
+      "x": -0.0030529115386360717,
+      "y": 2.204496863100692,
+      "z": -11.691206139744175,
+      "shoulder": 1
+    },
+    "speed": 0,
+    "animation": "idle",
+    "contact": {
+      "frames": 145,
+      "rawMetres": 2.248140583022318,
+      "correctedMetres": 1.1972442332264033
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "crouch",
+    "t": 5.116666666666654,
+    "p": {
+      "x": -0.6430529115386361,
+      "z": -6.705414356415416
+    },
+    "camera": {
+      "x": -0.0030529115386360717,
+      "y": 1.6445044672348132,
+      "z": -10.247150552360363,
+      "shoulder": 1
+    },
+    "speed": 1.579520408161823,
+    "animation": "crouch",
+    "contact": {
+      "frames": 145,
+      "rawMetres": 2.248140583022318,
+      "correctedMetres": 1.1972442332264033
+    },
+    "crouched": true,
+    "catches": 0
+  },
+  {
+    "name": "stairs",
+    "t": 15.30000000000034,
+    "p": {
+      "x": -1.5698752961469755,
+      "z": 20.562470237099873
+    },
+    "camera": {
+      "x": -0.9298752974104724,
+      "y": 2.529850148882621,
+      "z": 16.536555577031404,
+      "shoulder": 1
+    },
+    "speed": 4.049438341448379,
+    "animation": "jog",
+    "contact": {
+      "frames": 304,
+      "rawMetres": 3.423324147890186,
+      "correctedMetres": 1.7556000736579036
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "west-ramp",
+    "t": 24.38333333333323,
+    "p": {
+      "x": -21.007357378057247,
+      "z": 35.47702773999575
+    },
+    "camera": {
+      "x": -20.36735809929679,
+      "y": 2.5703242634519543,
+      "z": 31.451093794749486,
+      "shoulder": 1
+    },
+    "speed": 4.049999999796796,
+    "animation": "jog",
+    "contact": {
+      "frames": 460,
+      "rawMetres": 4.403653990311004,
+      "correctedMetres": 2.169172483498259
+    },
+    "crouched": false,
+    "catches": 0
+  },
+  {
+    "name": "east-ramp",
+    "t": 37.09999999999918,
+    "p": {
+      "x": 22.122624703853194,
+      "z": 35.777203623206574
+    },
+    "camera": {
+      "x": 22.76244520829888,
+      "y": 2.4278884195760932,
+      "z": 31.752382349344195,
+      "shoulder": 1
+    },
+    "speed": 4.04847325376565,
+    "animation": "jog",
+    "contact": {
+      "frames": 689,
+      "rawMetres": 5.547642116598291,
+      "correctedMetres": 2.698701748132452
+    },
+    "crouched": false,
+    "catches": 0
+  }
+]
