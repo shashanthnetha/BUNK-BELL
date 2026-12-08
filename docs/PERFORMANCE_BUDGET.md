@@ -36,12 +36,12 @@ Apple M3 / 16 GB, Chrome on macOS, WebGPU, 1920×1080 CSS pixels, Medium, 180 wa
 
 | View | FPS | p95 | Draws | Active triangles | Simulated NPCs | JS heap MiB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Opening class | 60.0 | 16.7 ms | 290 | 631,277 | 21 | 189.7 |
-| Lunch from opening view | 60.0 | 16.7 ms | 278 | 572,468 | 21 | 281.6 |
-| Academic façade | 60.0 | 16.7 ms | 288 | 621,476 | 21 | 166.9 |
-| Library entry | 60.0 | 16.7 ms | 219 | 634,509 | 21 | 278.1 |
-| Reading room | 60.0 | 16.7 ms | 187 | 611,813 | 21 | 457.5 |
-| Block 1 transition | 60.0 | 16.8 ms | 172 | 545,593 | 21 | 151.8 |
+| Opening class | 60.0 | 16.7 ms | 290 | 631,277 | 21 | 196.7 |
+| Lunch from opening view | 60.0 | 16.8 ms | 278 | 572,468 | 21 | 286.5 |
+| Academic façade | 60.0 | 16.8 ms | 288 | 621,476 | 21 | 176.2 |
+| Library entry | 60.0 | 16.7 ms | 219 | 634,509 | 21 | 273.8 |
+| Reading room | 60.0 | 16.7 ms | 187 | 611,813 | 21 | 453.9 |
+| Block 1 transition | 60.0 | 16.7 ms | 172 | 545,593 | 21 | 153.4 |
 
 The same script sampled opening class at 316 draws before the wayfinding atlas and foliage clearance edits. The post-pass opening has 26 fewer submissions vs that intermediate build and 4 fewer than base `24d2bc4`. Do not infer faster GPU execution from the 60 Hz-capped sample; the opening still misses 250 draws. The library and Block 1 sample meet the draw/triangle targets. Class LOD counts were 7 full, 2 reduced, 5 culled among the 14 moving students. The ten one-primitive rigs total 5.61 MB on disk. Meshopt (geometry) and KTX2/Basis (textures and texture memory) are candidates after cold startup profiling; no decoder added and no compression gain claimed. Existing shelf instancing, distance LOD and static mergers remain. Cold, thermal, mobile and GPU memory measurements remain open.
 

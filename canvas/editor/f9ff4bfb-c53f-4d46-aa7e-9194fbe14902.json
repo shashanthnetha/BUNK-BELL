@@ -144,12 +144,44 @@
     "world-systems-blocks": {
       "x": 6816,
       "y": 1056
+    },
+    "campus-life-facade": {
+      "x": 7376,
+      "y": 96
+    },
+    "campus-life-lunch": {
+      "x": 7376,
+      "y": 576
+    },
+    "campus-life-atlas": {
+      "x": 7380,
+      "y": 1060
+    },
+    "living-campus-queue": {
+      "x": 7936,
+      "y": 96
+    },
+    "living-campus-expiry": {
+      "x": 7936,
+      "y": 576
+    },
+    "px-01-job-tracked": {
+      "x": 8496,
+      "y": 96
+    },
+    "px-01-ramp-before": {
+      "x": 8496,
+      "y": 576
+    },
+    "px-01-ramp-after": {
+      "x": 8496,
+      "y": 1056
     }
   },
   "viewport": {
-    "x": -3812.4568076273627,
-    "y": -242.9016968419569,
-    "zoom": 0.630004331722925
+    "x": -442.7481782530275,
+    "y": 277.22735469677883,
+    "zoom": 0.1
   },
   "view": "canvas"
 }
