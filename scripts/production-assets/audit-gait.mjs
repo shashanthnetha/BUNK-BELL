@@ -53,6 +53,6 @@ for(const file of inputs){
     const old=file.includes('/roster/')?(anim.name.toLowerCase()==='walk'?1.3:3.1):clipRate(anim.name.toLowerCase(),neutral);
     const meanError=pace=>speeds.reduce((total,s)=>total+Math.abs(s-pace)/pace,0)/speeds.length;
     const round=x=>Number(x.toFixed(3));
-    console.log(JSON.stringify({file,clip:anim.name,samples:speeds.length,neutralMps:round(neutral),previousMps:old,stanceErrorRatioOld:round(meanError(old)),stanceErrorRatioAtMedian:round(meanError(neutral))}));
+    console.log(JSON.stringify({file,clip:anim.name,samples:speeds.length,lowAnkleM:round(threshold),neutralMps:round(neutral),previousMps:old,stanceErrorRatioOld:round(meanError(old)),stanceErrorRatioAtMedian:round(meanError(neutral))}));
   }
 }

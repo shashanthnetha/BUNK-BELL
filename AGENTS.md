@@ -1,6 +1,6 @@
 # BUNK//BELL: Campus Shift
 
-On every production cycle, read [GOALS.md](GOALS.md) and [PRODUCTION_LEDGER.md](PRODUCTION_LEDGER.md). Resume the first unchecked unblocked gate; preserve working checkpoints and continue to the next gate when verified. Do not check off unsupported evidence. See [world reconstruction](WORLD_RECONSTRUCTION.md), [NPC roster](NPC_ROSTER.md), [gameplay systems](GAMEPLAY_SYSTEMS.md), and [visual gates](VISUAL_GATES.md).
+On every production cycle, read [GOALS.md](GOALS.md) and [PRODUCTION_LEDGER.md](PRODUCTION_LEDGER.md). Resume the next unverified criterion in the active package, not the historical backlog. Pick one primary lane (PLAYER-FACING, QA, CONTENT, TECH-DEBT) and at most one secondary lane. Fix blockers in scope; log unrelated regressions and do not use them to replace the package. Preserve working checkpoints. Classify evidence as NORMAL_PLAY, AUTOMATED, STAGED, VISUAL_REVIEW, PERFORMANCE_SAMPLE or USER_REVIEW; never check off unsupported evidence. See [world reconstruction](WORLD_RECONSTRUCTION.md), [NPC roster](NPC_ROSTER.md), [gameplay systems](GAMEPLAY_SYSTEMS.md), and [visual gates](VISUAL_GATES.md).
 
 Also read [PROGRESS.md](PROGRESS.md), [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md), and the [game design](docs/GAME_DESIGN.md). The 55-page workspace report is the primary specification. Keep this a true third-person 3D, nonviolent stealth comedy set at CMRCET Kandlakoya, with fictional people, interiors and enforcement. Keep a working slice until its acceptance gates pass.
 

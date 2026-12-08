@@ -1,6 +1,9 @@
 {
   "version": 1,
   "assets": {
+    "px-01-job-tracked": {"name":"PX-01 · Cricket Rescue tracked in normal play","path":"docs/screenshots/px-01/after-tracked.png"},
+    "px-01-ramp-before": {"name":"PX-01 · Rear wayfinder before","path":"docs/screenshots/px-01/before-rear.png"},
+    "px-01-ramp-after": {"name":"PX-01 · Rear wayfinder after","path":"docs/screenshots/px-01/after-rear.png"},
     "living-campus-queue": {"name":"Living Campus · Lunch service queue","path":"docs/screenshots/living-campus/lunch-service.png"},
     "living-campus-expiry": {"name":"Living Campus · Real-time Express expiry","path":"docs/screenshots/living-campus/late-failure-live.png"},
     "e224dd61-20ad-4b5d-940b-cc9162ffa8ee": {

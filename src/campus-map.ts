@@ -37,7 +37,7 @@ export function mapScreen(run:Run,guards:{p:Point;active:boolean}[],key:string) 
       <polygon points="${l.mapShape.map(svgPoint).join(' ')}" fill="${colors[l.type]}" stroke="#4a6252" stroke-width="${roof(l.type)?1.4:.8}"/>
       ${text?at(labelAt,`<text class="landmark ${roof(l.type)?'roof-label':''} ${l.type==='SOCIAL'||l.type==='LAWN'?'minor':''}">${text}</text>${known&&l.discoverable?'<circle cx="0" cy="14" r="2" fill="#f8efd8"/>':''}`):''}</g>`;
   }).join('');
-  const jobMarkers=markers.map(m=>at(m.p,`<g data-job-state="${m.state}"><title>${m.title} · ${m.state.toLowerCase()}</title>${m.state==='COMPLETED'?'<circle r="8" fill="#e7dfc4"/><path d="m-3 0 2 2 5-5" stroke="#426459" fill="none" stroke-width="2"/>':`<path d="${diamond}" fill="${m.state==='AVAILABLE'?'#f2e9cf':m.color}" stroke="#374a3a" stroke-width="${m.state==='TRACKED'?2.8:1.65}"/>`}${m.state==='TRACKED'?'<circle r="13" fill="none" stroke="#f9e9a7" stroke-width="1.5"/>':''}</g>`)).join('');
+  const jobMarkers=markers.map(m=>at(m.p,`<g data-job-state="${m.state}"><title>${m.title} · ${m.state.toLowerCase()}</title>${m.state==='COMPLETED'?'<circle r="8" fill="#e7dfc4"/><path d="m-3 0 2 2 5-5" stroke="#426459" fill="none" stroke-width="2"/>':m.state==='FAILED'?'<circle r="8" fill="#e7dfc4"/><path d="m-3-3 6 6m0-6-6 6" stroke="#784b40" fill="none" stroke-width="2"/>':`<path d="${diamond}" fill="${m.state==='AVAILABLE'?'#f2e9cf':m.color}" stroke="#374a3a" stroke-width="${m.state==='TRACKED'?2.8:1.65}"/>`}${m.state==='TRACKED'?'<circle r="13" fill="none" stroke="#f9e9a7" stroke-width="1.5"/>':''}</g>`)).join('');
   const proxy=effectOn(run,'proxy');
   return `<header class="atlas-head"><div><p class="eyebrow">CMRCET · FIELD MAP</p><h2>Campus map</h2></div><button type="button" data-menu="close" aria-label="Close campus map">Close <kbd>${keyName(key)}</kbd></button></header>
   <div class="atlas-scroll" tabindex="0" aria-label="Campus plan; drag or use arrow keys to pan"><svg viewBox="${viewPort}" role="img" aria-label="Playable CMRCET plan with Block 1, Block 2, north and south lawns, a library and sports grounds">${mapBase}${landmarks}
@@ -128,7 +128,6 @@ export function drawMinimap(ctx:CanvasRenderingContext2D,run:Run,npcs:{p:Point;a
   pulses.forEach((p,i)=>{if(run.nodes[i].stock)dot(p,'#f7ce72',3);});
   for(const p of [shop,diningShop])dot(p,'#dce5bf',2.3);
   for(const m of questMarkers(run)){
-    if(m.state==='COMPLETED')continue;
     let {x,y}=point(m.p);
     if(!inView({x,y})){
       if(m.state!=='TRACKED')continue;
@@ -136,9 +135,13 @@ export function drawMinimap(ctx:CanvasRenderingContext2D,run:Run,npcs:{p:Point;a
       x=W/2+dx*k;y=H/2+dy*k;
     }
     if(m.state==='AVAILABLE'&&m.distance>questMarkerConfig.discoveryDistanceM)continue;
+    if(m.state==='COMPLETED'||m.state==='FAILED'){
+      ctx.fillStyle='#f7edcf';ctx.fillText(m.state==='COMPLETED'?'✓':'×',x,y);continue;
+    }
     ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();
     ctx.lineWidth=1.25;ctx.strokeStyle=m.color;ctx.fillStyle=m.color;
     if(m.state!=='AVAILABLE')ctx.fill();else ctx.stroke();
+    if(m.state==='TRACKED'){ctx.strokeStyle='#fff0ca';ctx.beginPath();ctx.arc(x,y,6.3,0,2*Math.PI);ctx.stroke();}
   }
   if(effectOn(run,'proxy'))for(const npc of npcs)if(npc.active&&distance(npc.p,run.player)<25)dot(npc.p,'#fa9568',3.2);
   ctx.save();ctx.translate(W/2,H/2);ctx.rotate(rotate?0:run.heading);

@@ -15,6 +15,7 @@ import { floor, type Point } from "./site.ts";
 import { fabricTiles, rosterModels, wardrobeAccent, type StudentProfile } from './data/roster.ts';
 import { crowdMotion, type CrowdGesture } from './crowd-motion.ts';
 import { gaitRate } from './gait.ts';
+import { footContact } from './foot-contact.ts';
 
 const skins=["#aa775b","#875638","#ac7754","#76503d","#9b6747","#b18a6a"];
 const shirts=["#537776","#9b5341","#656b8a","#cec39c","#556b54","#865469","#62788d","#b2a381"];
@@ -96,6 +97,8 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
   shadow.parent=root;shadow.position.y=.016;shadow.material=data.shadow;shadow.isPickable=false;
   const clips=new Map(modelNodes.animationGroups.map(clip=>[clip.name.slice(name.length+2).toLowerCase(),{clip,weight:0}]));
   const derived:AnimationGroup[]=[];
+  const feet=['LeftFoot','RightFoot'].map(joint=>clips.get('walk')?.clip.targetedAnimations.find(({target})=>target.name===`${name}::${joint}`&&target instanceof TransformNode)?.target as TransformNode|undefined);
+  const contact=hero&&feet[0]&&feet[1]?footContact(scene,root,visual,[feet[0],feet[1]]):null;
   let midClock=0,mid=false,wasFar=false;
   function gestureClip(mode:CrowdGesture,moving:boolean){
     const id=mode==='carry'&&moving?'carry-walk':mode;
@@ -119,14 +122,15 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
     else height=mix(height,ground,21,dt);
     root.position.set(p.x,height,p.z);
     const angle=angleDifference(root.rotation.y,heading);
-    root.rotation.y=initial?heading:root.rotation.y+angle*(1-Math.exp(-(speed>.35?15:10)*dt));
+    const turnRate=player?(speed>1?19:14):speed>.35?15:10;
+    root.rotation.y=initial?heading:root.rotation.y+angle*(1-Math.exp(-turnRate*dt));
     if(interaction>0)interaction-=dt;
     // Filter the animation signal, not the collision speed, so grazing a wall
     // or taking a stair doesn't restart locomotion clips on alternating frames.
-    gaitSpeed=initial?speed:mix(gaitSpeed,speed,speed<gaitSpeed?23:16,dt);
+    gaitSpeed=initial?speed:mix(gaitSpeed,speed,speed<gaitSpeed?(player?30:23):16,dt);
     const fast=activeClip==="sprint"?4.49:4.72;
     const jog=activeClip==="jog"||activeClip==="sprint"?2.52:2.78;
-    const idle=activeClip==="idle"?.27:.18;
+    const idle=activeClip==="idle"?.27:player?.23:.18;
     let next=gaitSpeed<idle?"idle":gaitSpeed<jog?"walk":gaitSpeed<fast?"jog":"sprint";
     if(crouch)next=gaitSpeed<.22?"crouch-idle":"crouch";
     else if(interaction>0&&speed<.85)next="interact";
@@ -163,8 +167,9 @@ export function person(scene:Scene,name:string,variant:number,dc=false,player=fa
       } else if(state.clip.isStarted)state.clip.stop();
     }
     if(midClock>=.1||!lowRate)midClock=0;
+    contact?.tick(dt,next,clips.get(next)?.weight??0,speed);
     mid=lowRate;
     initial=false;
   }
-  return {root,pose,hero:!!hero,roster:!!npc,get motion(){return clips.get(activeClip)?.clip.isStarted?activeClip:"bind";},interact:()=>{interaction=.77;},dispose:()=>{for(const clip of derived)clip.dispose();modelNodes.dispose();root.dispose();}};
+  return {root,pose,hero:!!hero,roster:!!npc,get motion(){return clips.get(activeClip)?.clip.isStarted?activeClip:"bind";},get contactStats(){return contact?.stats;},interact:()=>{interaction=.77;},dispose:()=>{contact?.dispose();for(const clip of derived)clip.dispose();modelNodes.dispose();root.dispose();}};
 }

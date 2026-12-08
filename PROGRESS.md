@@ -1,5 +1,9 @@
 # Progress
 
+## PX-01 — Player Feel & Game Readability (partial)
+
+The main gameplay view now prioritizes the bell, Heat, and tracked job instead of repeating task and threat labels. The hero has bounded walk/jog stance correction and a new shoulder boom; the west ramp's wayfinder no longer covers the hero on the verified route. A fresh Cricket Rescue run and unchanged 216-draw opening are documented in [PX-01](docs/PX_01.md). Matched visual gait acceptance and a complete normal-input DC escape trace remain open; later packages and long-session/device QA stay deferred.
+
 ## CAMPUS-LIFE-02 — Living campus and results framing
 
 Bell-driven students now arrive, settle into lectures, reserve lunch queue slots, and return to class. Calibrated hero/roster clip cadence without changing controls. The Commons results camera has matched before/after captures, and late Tech Fest expiry survived a fresh real-time Express reload. Warm WebGPU opening: 216 draws (target ≤250); canteen queue: 135. Full 30-minute acceptance and remaining content are open. See [living-campus evidence](docs/LIVING_CAMPUS.md).

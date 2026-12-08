@@ -29,7 +29,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 import { PBRMetallicRoughnessMaterial } from "@babylonjs/core/Materials/PBR/pbrMetallicRoughnessMaterial.js";
 import { approachBeds, commons, rearPlan } from "./data/plan.ts";
 import { block1Walls, eastGardenFence, edgeFixtures, footprints, hoopBases } from './data/world.ts';
-import { academicBack, rearEntrances, rearWalls, distraction, floor, pulses, quests, shop, solids, stairs, type Point } from "./site.ts";
+import { academicBack, courtWayfinders, rearEntrances, rearWalls, distraction, floor, pulses, quests, shop, solids, stairs, type Point } from "./site.ts";
 import { randomFrom } from "./rules.ts";
 import "@babylonjs/loaders/glTF/glTFFileLoader.js";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
@@ -789,7 +789,7 @@ export async function makeCampus(scene: Scene) {
     block("garden bench back",x,.80,z+.21,1.74,.33,.075,wood,"rear");
     for(const offset of [-.7,.7])block("garden bench frame",x+offset,.22,z,.102,.44,.40,metal,"rear");
   }
-  for(const [x,z] of [[-21,37.3],[22,37.3],[8,53],[-19.2,50]]){
+  for(const {x,z} of courtWayfinders){
     block("court wayfinder post",x,1.06,z,.08,2.12,.08,metal,"rear");
     sign("inner court direction","LIBRARY  /  CAFETERIA",x,1.86,z-.058,2.4,.31,"#334843","#ece1c5");
   }
@@ -908,6 +908,7 @@ export async function makeCampus(scene: Scene) {
     markers.forEach((list,q)=>list.forEach((m,i)=>{
       m.setEnabled(progress[q]===i&&!!localJobs[q]);
       if(i===1)m.rotation.y=still?0:elapsed*.7;
+      if(i===0){const breath=still?1:1+Math.sin(elapsed*3.6+q)*.085;m.scaling.set(breath,1,breath);}
       const p=[quests[q].start,quests[q].pickup,quests[q].end][i] as Point;
       m.position.y=floor(p)+(i===1?.13+(still?0:Math.sin(elapsed*2+q)*.04):.026);
     }));

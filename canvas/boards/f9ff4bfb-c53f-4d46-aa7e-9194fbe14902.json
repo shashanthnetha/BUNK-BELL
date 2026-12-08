@@ -5,6 +5,9 @@
     "height": 720
   },
   "nodes": [
+    {"id":"px-01-job-tracked","type":"asset","title":"PX-01 · Live task tracking","description":"Production Express run after accepting Cricket Rescue. The HUD names the task; the world cue shows range; the minimap uses the same target.","data":{"assetId":"px-01-job-tracked","mediaType":"image"}},
+    {"id":"px-01-ramp-before","type":"asset","title":"PX-01 · Ramp exit before","description":"Normal-input 9f9f382 capture; the wayfinder obscures the hero at the ramp exit.","data":{"assetId":"px-01-ramp-before","mediaType":"image"}},
+    {"id":"px-01-ramp-after","type":"asset","title":"PX-01 · Ramp exit after","description":"Matched normal-input production route. The offset wayfinder no longer covers the hero at this point; an active DC cue indicates danger behind.","data":{"assetId":"px-01-ramp-after","mediaType":"image"}},
     {"id":"living-campus-queue","type":"asset","title":"Living Campus · Lunch service queue","description":"Controlled WebGPU capture at 13:35: six students in the canteen and four in reserved queue slots. Clock-stepped for capture, not normal-play acceptance.","data":{"assetId":"living-campus-queue","mediaType":"image"}},
     {"id":"living-campus-expiry","type":"asset","title":"Living Campus · Live Tech Fest expiry","description":"Fresh production Express Shift at 15:21 with no clock advancement tools. The expired mission and wallet also survived reload.","data":{"assetId":"living-campus-expiry","mediaType":"image"}},
     {

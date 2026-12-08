@@ -72,7 +72,10 @@ test('guides toward a tracked job behind the academic wall without highlighting 
   await page.goto('/?playtest&manual&renderer=webgl&shot=quest-start');
   await expect(page.locator('.world-job[data-state="AVAILABLE"]:visible').first()).toBeVisible();
   await page.keyboard.press('e');
-  await expect(page.locator('.world-job[data-state="TRACKED"][data-direction="true"]:visible')).toContainText('Find HDMI adapter');
+  const bearing=page.locator('.world-job[data-state="TRACKED"][data-direction="true"]:visible');
+  await expect(bearing).toHaveAttribute('aria-label',/^Find HDMI adapter · \d+ metres$/);
+  await expect(bearing).toHaveText(/^\d+ m$/);
+  await expect(page.locator('#objective')).toHaveText('Find HDMI adapter');
   await expect(page.locator('.world-job[data-state="TRACKED"][data-near="true"]:visible')).toHaveCount(0);
   await page.keyboard.press('m');
   await expect(page.getByRole('dialog',{name:'Campus map'})).toContainText('Tracked · Find HDMI adapter');
@@ -449,7 +452,7 @@ test("walks from the rear ramp into the Commons, checks in, and preserves the be
   expect(after.run.heat).toBeCloseTo(before.run.heat-8,4);
   expect(after.run.quest[1]).toBe(3);
   await tick(page,250);
-  await expect(page.locator("#heat")).toContainText("HEAT 26");
+  await expect(page.locator("#heat")).toContainText("Heat 26");
   await capture(page,"check-in");
   await page.reload();
   await page.getByRole("button",{name:/Continue shift/}).click();

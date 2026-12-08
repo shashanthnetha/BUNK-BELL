@@ -8,11 +8,11 @@ export function signals(inputs:readonly ThreatInput[],time:number){
   const active=inputs.flatMap(({id,p,memory:m,active}):ThreatSignal[]=>{
     if(!active||m.suspicion<threatConfig.threshold||!m.sense)return [];
     const age=Math.max(0,time-m.lastStimulus);
-    if(!m.liveSight&&age>=threatConfig.fadeSeconds)return [];
+    if(!m.liveSight&&(age>=threatConfig.fadeSeconds||!m.lastReactedAt))return [];
     const amount=m.suspicion;
     const state=m.state==='CONFRONT'?'CONFRONT':amount>=70?'APPROACH':amount>=45?'VERIFY':'NOTICE';
     const mode=m.liveSight?'SIGHT':m.sense==='hearing'?'HEARING':'CONCERN';
-    return [{id,p:m.liveSight?p:m.lastReactedAt??p,amount,state,mode,opacity:m.liveSight?1:Math.max(0,1-age/threatConfig.fadeSeconds)}];
+    return [{id,p:m.liveSight?p:m.lastReactedAt!,amount,state,mode,opacity:m.liveSight?1:Math.max(0,1-age/threatConfig.fadeSeconds)}];
   }).sort((a,b)=>(b.state==='CONFRONT'?110:b.amount)-(a.state==='CONFRONT'?110:a.amount)||a.id.localeCompare(b.id));
   return {items:active.slice(0,threatConfig.limit),overflow:Math.max(0,active.length-threatConfig.limit)};
 }

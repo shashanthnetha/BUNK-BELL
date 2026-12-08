@@ -1,5 +1,11 @@
 # Known issues and remaining acceptance gates
 
+## PX-01
+
+- Render-only stance correction cuts measured ankle travel on flat walk/jog samples, but visible foot placement at reversals, on slopes and in crouch is not signed off. It does not control leg joints or support every legacy outfit.
+- The Block 2 corridor and west ramp passed the continuous production route; the opposite shoulder, extreme pitch and all gallery corners were not swept. The normal checks observed separate stages of DC attention, not a complete clean search/escape trace.
+- The checked-through desktop browser HUD and narrow screenshot are not an independent accessibility review or physical touch/controller evidence. Long-run QA belongs to RELEASE-06.
+
 ## World Systems acceptance gaps
 
 - The world follows user-confirmed landmark relationships, not a survey. Independent recognition and full physical device/touch and controller checks remain open. The deterministic navigation surface is working; Recast is not installed.

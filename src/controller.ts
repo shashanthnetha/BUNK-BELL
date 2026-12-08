@@ -28,19 +28,19 @@ export function trailingYaw(view:number,facing:number,speed:number,forward:numbe
   return view+Math.max(-.52,Math.min(.52,angleDifference(view,facing)))*follow;
 }
 
-export function cameraRig(p:Point,ground:number,heading:number,pitch:number,side:number,crouched:boolean,lead=0) {
+export function cameraRig(p:Point,ground:number,heading:number,pitch:number,side:number,crouched:boolean,lead=0,posture=Number(crouched)) {
   const forward={x:Math.sin(heading),z:Math.cos(heading)};
   const across={x:Math.cos(heading),z:-Math.sin(heading)};
-  const anchor={x:p.x,y:ground+(crouched?1.04:1.48),z:p.z};
-  const distance=(3.86+lead-(crouched?.38:0))*Math.cos(pitch);
+  const anchor={x:p.x,y:ground+1.48-.44*posture,z:p.z};
+  const distance=(3.86+lead-.38*posture)*Math.cos(pitch);
   const goal={
     x:anchor.x-forward.x*distance+across.x*side,
-    y:Math.max(ground+.53,anchor.y+Math.sin(pitch)*3.72+(crouched?.40:.52)),
+    y:Math.max(ground+.53,anchor.y+Math.sin(pitch)*3.72+.52-.12*posture),
     z:anchor.z-forward.z*distance+across.z*side
   };
   const target={
     x:p.x+forward.x*2.28+across.x*side*.5,
-    y:ground+(crouched?1.15:1.58)-Math.sin(pitch)*2.28,
+    y:ground+1.58-.43*posture-Math.sin(pitch)*2.28,
     z:p.z+forward.z*2.28+across.z*side*.5
   };
   return {anchor,goal,target};

@@ -30,13 +30,12 @@ export function mountUI(root:HTMLElement) {
   root.innerHTML=`
     <canvas id="game" aria-label="Third-person campus gameplay" tabindex="0"></canvas>
     <div id="hud" hidden>
-      <header class="top-left"><div class="clock-paper"><span id="time">09:10</span><span id="phase">CLASS</span></div><div class="next-bell" id="bell">Next bell 10:10</div></header>
-      <div class="top-right"><div class="score-paper"><span>BUNK SCORE<strong id="score">0</strong></span><span>COINS<strong id="coins">20</strong></span><span>CRED<strong id="cred">0</strong></span></div><div class="heat" id="heat">HEAT 0 · ×1.00</div></div>
-      <div id="awareness" hidden><div><strong id="aware-text">NOTICED</strong><b id="aware-number">0</b></div><progress id="aware-meter" max="100"></progress></div>
+      <header class="top-left"><div class="bell-slip"><div class="clock-paper"><span id="time">09:10</span><span id="phase">CLASS</span></div><div class="next-bell" id="bell">Next bell 10:10</div></div><div class="heat" id="heat" title="Heat increases attention">Heat 0</div></header>
+      <div class="top-right"><div class="score-paper"><span>Bunk<strong id="score">0</strong></span><span>Coins<strong id="coins">20</strong></span><span>Cred<strong id="cred">0</strong></span></div></div>
       <div id="spatial-cues" aria-label="World cues" hidden></div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
-      <aside class="objective"><small id="area">COURTYARD</small><p id="objective"></p></aside>
-      <div id="map-box"><button type="button" class="map-title" data-menu="map" aria-label="Open campus map">CAMPUS MAP <kbd id="map-key">M</kbd></button><canvas id="map" width="224" height="167" aria-label="Campus map"></canvas></div>
+      <aside class="objective" hidden><small id="objective-kind">TRACKED JOB</small><strong id="objective-name"></strong><p id="objective"></p></aside>
+      <div id="map-box"><button type="button" class="map-title" data-menu="map" aria-label="Open campus map"><span id="area">COURTYARD</span> <kbd id="map-key">M</kbd></button><canvas id="map" width="224" height="167" aria-label="Campus map"></canvas></div>
       <div class="interaction"><button id="prompt" type="button" hidden></button><div id="caption" aria-live="polite" hidden></div></div>
       <output id="perf" hidden></output>
       <div class="bottom-right"><div id="item" hidden></div><button id="pause" class="mini-button" type="button" aria-label="Pause">Ⅱ <span>PAUSE</span></button></div>
@@ -66,21 +65,21 @@ export function mountUI(root:HTMLElement) {
     select("score").textContent=String(scored(run));
     select("coins").textContent=String(run.coins);
     select("cred").textContent=String(run.cred);
-    select("heat").textContent=`HEAT ${Math.floor(run.heat)} · ×${multiplier(run).toFixed(2)}`;
+    const heat=select('heat');
+    heat.textContent=`Heat ${Math.floor(run.heat)}${run.heat>=65?' · High':''}`;
+    heat.dataset.hot=String(run.heat>=65);
+    heat.title=`Current scoring multiplier ×${multiplier(run).toFixed(2)}`;
     select("area").textContent=zone(run.player).toUpperCase();
-    select("awareness").hidden=danger<70;
-    select("aware-text").textContent=danger>=70?"!  DC APPROACHING":danger>=45?"?  DC INVESTIGATING":"•  DC SUSPICION";
-    select("aware-number").textContent=String(Math.floor(danger));
-    select<HTMLProgressElement>("aware-meter").value=danger;
     const active=run.trackedQuest??run.quest.findIndex(p=>p===1||p===2);
     const target=nearby(run,danger);
     const tech=festTarget(run);
-    select("objective").textContent=tech ? `${tech.label} · Due ${clock(festDeadline(run))}` : active>=0 ? `${quests[active].title} · ${run.quest[active]===1?"Find":"Deliver"} ${quests[active].prop}`
-      : target?.type==="commons" ? "Student Commons · Club volunteers"
-      : run.cred>=tuning.commons.cred && run.heat>=1 && commonsStatus(run,danger).available ? "Student Commons: check in to lower Heat."
-      : run.elapsed<22 && run.cred===0 ? "Meet the event crew near the approach."
-      : current==="Lunch" && nearCrowd>=2 ? "Blending with the lunch crowd"
-      : run.quest.every(q=>q===3) ? "All jobs complete" : "";
+    const task=active>=0&&run.quest[active]!==3?quests[active]:null;
+    const blend=current==='Lunch'&&nearCrowd>=2;
+    const objective=select('objective');
+    objective.closest<HTMLElement>('.objective')!.hidden=!tech&&!task&&!blend;
+    select('objective-kind').textContent=tech||task?'TRACKED JOB':'SOCIAL COVER';
+    select('objective-name').textContent=tech?'Tech Fest · Setup':task?task.title:'Blending with the lunch crowd';
+    objective.textContent=tech?`${tech.label} · Due ${clock(festDeadline(run))}`:task?`${run.quest[active]===1?'Find':'Deliver'} ${task.prop}`:'';
     select("prompt").hidden=!target;
     select("prompt").textContent=target?`[${keyName(settings.keys.interact)}]  ${target.name}`:"";
     const held=items.find(item=>item.id===run.inventory[0]);

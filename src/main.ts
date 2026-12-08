@@ -20,7 +20,8 @@ import { buy, checkIn, clock, collect, confront, createRun, effectOn, loadRun, n
 import { views } from "./data/views.ts";
 import { tuning, type Item } from "./data/tuning.ts";
 import { doneScreen, itemName, jobsScreen, mountUI, nearby, pauseScreen, settingsScreen, shopScreen, startScreen, type Panel } from "./ui.ts";
-import { angleDifference, cameraRig, cameraSafe, drive, mix, trailingYaw } from "./controller.ts";
+import { drive } from "./controller.ts";
+import { playerCamera } from './player-camera.ts';
 import type { Stimulus } from "./stealth.ts";
 import "./style.css";
 
@@ -82,7 +83,7 @@ async function boot() {
     const jobs=questMarkers(run);
     const show=activeRun&&!ui.panel&&!artView?.overhead;
     lastCues=cues.update(camera,run.player,run.elapsed,people.guards.map(n=>({id:n.name,p:n.p,memory:n.memory,active:n.active})),jobs,options,show);
-    const localJobs=jobs.map(m=>m.near&&m.state!=='COMPLETED'&&segmentHit(atEye(run.player,1.46),atEye(m.p,.55),cameraSolids)>=1);
+    const localJobs=jobs.map(m=>m.distance<=(m.state==='AVAILABLE'?13:8)&&m.state!=='COMPLETED'&&m.state!=='FAILED'&&segmentHit(atEye(run.player,1.46),atEye(m.p,.55),cameraSolids)>=1);
     campus.animate(run.elapsed,run.quest,run.nodes.map(n=>n.stock),localJobs,options.reducedHudMotion||options.reducedMotion);
     cargoProps.update(run,runner.root,people.crowd[11].rig.root,crouched);
   }
@@ -93,7 +94,8 @@ async function boot() {
   let pitch=.055;
   let crouched=false;
   let velocity={x:0,z:0};
-  let shoulder=1, shoulderOffset=.65, orbitYaw=0, orbitPitch=.055, cameraGround=0;
+  let shoulder=1;
+  const rigCamera=playerCamera();
   let hasPointerLock=false;
   let sound:Stimulus|null=null;
   let soundId=0;
@@ -110,8 +112,7 @@ async function boot() {
   const touch=new Map<number,Action>();
   let gamepadButtons:boolean[]=[];
   let padCrouch=false;
-  const cameraPosition=new Vector3(0,0,0);
-  let readyCamera=false;
+  let boomFraction=1;
   let readyPreview=false;
   let perfFrames=0;
   let perfSeconds=0;
@@ -167,7 +168,7 @@ async function boot() {
     people=population(scene,next.seed);
     run=next;
     activeRun=true;
-    yaw=run.heading; pitch=.055; crouched=false; sound=null; velocity={x:0,z:0}; readyCamera=false;
+    yaw=run.heading; pitch=.055; crouched=false; sound=null; velocity={x:0,z:0}; rigCamera.reset();
     stepAccumulator=0; lastAutoSave=run.elapsed; nextFoot=run.elapsed; danger=0;lastLook=run.elapsed;travelForward=0;
     ui.showHUD(); ui.select("perf").hidden=!profile; panel(null); audio.unlock();
     ui.caption("[ First bell · classes are in session ]");
@@ -339,33 +340,10 @@ async function boot() {
       camera.setTarget(new Vector3(...artView.target));
       return;
     }
-    const p=run.player;
-    const height=floor(p);
-    const width=canvas.clientWidth;
-    const desiredSide=shoulder*(width<600?.37:.64);
-    if(!readyCamera) {
-      orbitYaw=yaw;orbitPitch=pitch;cameraGround=height;shoulderOffset=desiredSide;
-    }
-    const rate=options.reducedMotion?30:19;
     const speed=Math.hypot(velocity.x,velocity.z);
-    const travelHeading=speed>.7?Math.atan2(velocity.x,velocity.z):yaw;
-    const preferredYaw=trailingYaw(yaw,travelHeading,speed,travelForward,run.elapsed-lastLook,!options.reducedMotion);
-    orbitYaw+=angleDifference(orbitYaw,preferredYaw)*(1-Math.exp(-rate*dt));
-    orbitPitch=mix(orbitPitch,pitch,rate,dt);
-    cameraGround=mix(cameraGround,height,options.reducedMotion?28:13,dt);
-    shoulderOffset=mix(shoulderOffset,desiredSide,9,dt);
-    const lead=options.reducedMotion?0:tuning.locomotion.cameraLead*Math.min(1,speed/tuning.sprint);
-    const {anchor,goal,target}=cameraRig(p,cameraGround,orbitYaw,orbitPitch,shoulderOffset,crouched,lead);
-    const clear=cameraSafe(anchor,goal);
-    const restricted=distance(goal,clear)>.04;
-    if(!readyCamera||restricted)cameraPosition.set(clear.x,clear.y,clear.z);
-    else {
-      cameraPosition.set(mix(cameraPosition.x,clear.x,14,dt),mix(cameraPosition.y,clear.y,15,dt),mix(cameraPosition.z,clear.z,14,dt));
-      const safe=cameraSafe(anchor,cameraPosition);
-      cameraPosition.set(safe.x,safe.y,safe.z);
-    }
-    readyCamera=true;
-    camera.position.copyFrom(cameraPosition);
+    const {position,target,arm}=rigCamera.update({p:run.player,dt,yaw,pitch,shoulder:shoulder*(canvas.clientWidth<600?.37:.64),crouched,speed,velocity,forward:travelForward,lookIdle:run.elapsed-lastLook,reduced:options.reducedMotion,lead:options.reducedMotion?0:tuning.locomotion.cameraLead*Math.min(1,speed/tuning.sprint)});
+    boomFraction=arm;
+    camera.position.set(position.x,position.y,position.z);
     camera.setTarget(new Vector3(target.x,target.y,target.z));
   }
   function step(dt:number) {
@@ -419,7 +397,7 @@ async function boot() {
       audio.cue("caught");
       ui.tell(`CONFRONTED · ${result.caught}: “Excellent attendance. Wrong venue.” −${loss} score · +35 Heat.`,7);
       ui.caption("[ Returned to Seminar 01 · your shift continues ]");
-      yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; readyCamera=false; sound=null; danger=0; velocity={x:0,z:0};
+      yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; rigCamera.reset(); sound=null; danger=0; velocity={x:0,z:0};
       if(phase(run.minute)==="Done") panel("done");
       save();
     }
@@ -565,7 +543,7 @@ async function boot() {
   }
   const snapshot=()=>({
     camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z,shoulder},
-    ready:readyPreview, animation:runner.motion, panel:ui.panel, area:ui.select("area").textContent, backend:engine instanceof Engine?"WebGL":"WebGPU",
+    ready:readyPreview, footContact:runner.contactStats, boomFraction, animation:runner.motion, panel:ui.panel, area:ui.select("area").textContent, backend:engine instanceof Engine?"WebGL":"WebGPU",
     run:structuredClone(run), danger:Math.round(danger), crowdNear:nearbyCrowd, fps:Math.round(fps), worstFrameMs:Math.round(worstMs),
     crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount, skinnedStudents:people.crowd.length+1,
     hero:runner.hero, productionStage:!!campus.showcase, roster:[...people.crowd,...people.guards,...people.support].filter(n=>n.rig.roster).length, rosterBodies:new Set(people.crowd.filter(n=>n.rig.roster).map(n=>n.profile.bodyVariant)).size, wardrobeCombinations:new Set(people.crowd.map(n=>`${n.profile.bodyVariant}:${n.profile.outfitSet}`)).size, crowdLOD:people.crowd.reduce((counts,n)=>{const d=distance(n.p,run.player);counts[d<21?'near':d<45?'mid':'far']++;return counts;},{near:0,mid:0,far:0}), awareness:lastCues, meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),

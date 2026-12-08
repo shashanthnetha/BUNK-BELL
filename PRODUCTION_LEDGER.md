@@ -1,6 +1,33 @@
-# ACTIVE PRODUCTION BATCH
+# Production ledger
 
-Batch: **CAMPUS-LIFE-02** · Base: `dc06f2e` · Work branch: `campus-life-02`
+| Package | Status | Primary lane / outcome |
+| --- | --- | --- |
+| PX-01 — Player Feel & Game Readability | ACTIVE | PLAYER-FACING; secondary: only PX-01 regressions |
+| WORLD-02 — CMRCET Recognition | DEFERRED | CONTENT; authorized references, shared model and user-approved blockout before dressing |
+| GAMEPLAY-03 — Systemic Mission Slice | DEFERRED | CONTENT; three deep missions with at least two distinct strategies each |
+| SOCIAL-04 — Campus Life & Progression | DEFERRED | PLAYER-FACING; relationships, reputation and persistent progression |
+| ART-05 — Character & Environment | DEFERRED | CONTENT; original/licensed rigs, animation and environment art |
+| RELEASE-06 — Long-run QA & Devices | DEFERRED | QA; full 30-minute shift, touch, controller, accessibility, thermals and memory |
+
+## PX-01 acceptance — base `9f9f382`, branch `campus-life-02`
+
+| Criterion | Status | Evidence type and path |
+| --- | --- | --- |
+| Locomotion transitions and sustained foot contact in core gaits | ACTIVE | STAGED/diagnostic: [walk and jog ankle travel](docs/PX_01.md#changes-and-evidence). Complete matched NORMAL_PLAY + VISUAL_REVIEW including reverse and slopes. |
+| Continuous exterior / approach / corridor / stairs and ramp / exterior camera run | VERIFIED | NORMAL_PLAY + VISUAL_REVIEW: [hall](docs/screenshots/px-01/after-hall.png), [ramp](docs/screenshots/px-01/after-ramp.png), [exit before](docs/screenshots/px-01/before-rear.png) → [after](docs/screenshots/px-01/after-rear.png). Block 2 route, not every corner of campus. |
+| Notice, verify, approach, information-safe direction | VERIFIED | NORMAL_PLAY: [notice](docs/screenshots/px-01/after-hall.png), [verify](docs/screenshots/px-01/after-verify.png), [approach](docs/screenshots/px-01/after-rear.png); STAGED + VISUAL_REVIEW: [front and rear](docs/screenshots/px-01/after-threat-staged.png); AUTOMATED: [fade and occlusion](tests/unit/awareness.test.ts). |
+| One full normal-play detect → lost sight → search → escape sequence | ACTIVE | NORMAL_PLAY: distinct cues observed, but no full clean escape captured in one sequence. |
+| Side task discoverable, accepted, tracked across world/minimap/atlas, completed | VERIFIED | NORMAL_PLAY + VISUAL_REVIEW: [discover](docs/screenshots/px-01/after-discovery.png), [track](docs/screenshots/px-01/after-tracked.png), [complete](docs/screenshots/px-01/after-complete.png), [atlas](docs/screenshots/px-01/after-atlas.png). |
+| Clearer HUD hierarchy and accessible cues | VERIFIED | VISUAL_REVIEW: [before](docs/screenshots/px-01/before-courtyard.png) → [after](docs/screenshots/px-01/after-courtyard.png); AUTOMATED: layout and occlusion. Independent accessibility sign-off deferred. |
+| Existing saves and essential behavior | VERIFIED | AUTOMATED: 34 unit/simulation, 14 browser; production build/release. [Checks](docs/PX_01.md#guardrails). |
+| ≤250 opening draws and representative M3 samples | VERIFIED | PERFORMANCE_SAMPLE: 216 opening, 134 populated canteen, 90 gallery, 196 two-threat; [methods and results](docs/PX_01.md#guardrails). |
+| Runtime media captured, reviewed and typed; ledger current | VERIFIED | NORMAL_PLAY / STAGED / VISUAL_REVIEW linked in [package report](docs/PX_01.md). |
+
+Evidence types: NORMAL_PLAY (no seed, warp or clock mutation); AUTOMATED (asserted regression); STAGED (authored state, pose or clock); VISUAL_REVIEW (images actually inspected); PERFORMANCE_SAMPLE (hardware and settings named); USER_REVIEW (independent acceptance). Criteria use NOT_STARTED / ACTIVE / BLOCKED / VERIFIED / DEFERRED; report any incomplete package as partial without marking it VERIFIED. Verification gets one bounded pass on existing regressions, affected browser routes, screenshot review and representative performance; log unrelated failures and return to PLAYER-FACING rather than spending the package on QA.
+
+## Historical checkpoint — CAMPUS-LIFE-02
+
+Base: `dc06f2e` · Checkpoint: `9f9f382`. Stable intermediate checkpoint, not final acceptance.
 
 - [x] Restore the requested code checkpoint while preserving unrelated workspace evidence/editor edits.
 - [x] Diagnose the late Express Tech Fest squeeze; disclose and persist route deadlines, retain save compatibility, and finish all three routes via normal input. Volunteer and fast recovered from confrontations; social completed with the late deadline displayed (`67713f0`).
@@ -10,7 +37,7 @@ Batch: **CAMPUS-LIFE-02** · Base: `dc06f2e` · Work branch: `campus-life-02`
 - [x] Implement and verify one staggered lecture–lunch–lecture slice with unique anchors and queue reservations. [Living-campus evidence](docs/LIVING_CAMPUS.md).
 - [ ] Finish an uninterrupted normal-input 30-minute shift; review repeated high-Heat recovery and movement at both rear connectors.
 - [ ] Verify foot planting and finish crowded corridor and movement polish. Cadence is calibrated, not foot-locked.
-- [ ] Evidence-led geography and campus art, then reusable mission framework, five scenarios, persistent progression, and broader presentation/performance/QA. Not yet implemented in this batch.
+- [ ] Historical scope superseded by the package table. No five-scenario commitment: GAMEPLAY-03 targets three systemic missions.
 
 WORLD-SYSTEMS-01 gates retained below · Original base: `24d2bc4` · Recovery: `world-systems-recovery`
 

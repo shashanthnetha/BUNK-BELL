@@ -55,7 +55,11 @@ const cameraCeilings = [box(commons.x,commons.z,commons.w,commons.d,3.56,3.15),b
 // Suspended displays occlude the camera, but do not block walking underneath.
 const display=commons.displays;
 const cameraDisplays=[-1,0,1].map(i=>box(commons.x+i*display.spacing,display.z,display.width,display.depth,display.y+display.height/2,display.y-display.height/2));
-export const cameraSolids = [...solids, ...cameraCeilings, ...cameraDisplays];
+// Place the facing signs beside the ramp axes. Their panels occlude the
+// boom and gameplay cues but don't add an invisible barrier to navigation.
+export const courtWayfinders=[point(-18.9,37.3),point(19.9,37.3),point(8,53),point(-19.2,50)];
+const cameraWayfinders=courtWayfinders.map(({x,z})=>box(x,z-.058,2.4,.10,2.015,1.705));
+export const cameraSolids = [...solids, ...cameraCeilings, ...cameraDisplays, ...cameraWayfinders];
 
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 export function floor(p: Point) {

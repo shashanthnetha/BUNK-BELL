@@ -27,7 +27,7 @@ try {
       const state=globalThis.__OHMYGAME_PLAYTEST__.snapshot();
       return {backend:state.backend,minute:Math.round(state.run.minute),fps:+(180000/total).toFixed(1),
         p95Ms:+ordered[170].toFixed(1),maxMs:+ordered[179].toFixed(1),draws:state.drawCalls,
-        triangles:state.activeFaces,canteenStudents:state.crowdAtCanteen,
+        triangles:state.activeFaces,canteenStudents:state.crowdAtCanteen,activeThreatCues:state.awareness.length,
         crowdLOD:state.crowdLOD,activeNPCs:state.agents.length+state.skinnedStudents-1+4,
         jsHeapMiB:performance.memory?+(performance.memory.usedJSHeapSize/1048576).toFixed(1):null};
     });
@@ -42,7 +42,7 @@ try {
   }
   await sample("lunch");
   if(process.env.BUNK_PRODUCTION==='1'){
-    for(const shot of ['facade','library-entry','library','route-gallery','lunch-queue']){
+    for(const shot of ['facade','library-entry','library','route-gallery','lunch-queue','cue-multiple']){
       await page.goto(new URL(`/?playtest&manual&shot=${shot}${renderer}`,preview).href);
       await page.waitForFunction(()=>window.__OHMYGAME_PLAYTEST__?.snapshot().ready);
       if(shot==='lunch-queue'){
@@ -52,6 +52,7 @@ try {
           await page.evaluate(ms=>globalThis.__OHMYGAME_PLAYTEST__.step(ms),Math.min(57000,(815-minute)*480000/410));
         }
       }
+      if(shot==='cue-multiple')await page.evaluate(()=>globalThis.__OHMYGAME_PLAYTEST__.step(2800));
       await page.waitForTimeout(1100);
       await sample(shot);
     }
