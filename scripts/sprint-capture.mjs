@@ -1,0 +1,16 @@
+import { chromium } from "@playwright/test";
+const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--enable-webgl"] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errs = [];
+page.on("pageerror", e => errs.push(String(e).slice(0, 200)));
+await page.goto("http://localhost:5173/?playtest&renderer=webgl");
+await page.waitForFunction(() => window.__OHMYGAME_PLAYTEST__?.snapshot().ready, null, { timeout: 120000 });
+await page.evaluate(() => { for (const b of document.querySelectorAll("button")) if (b.textContent.includes("Express shift")) { b.click(); break; } });
+await page.keyboard.down("Shift");
+await page.keyboard.down("w");
+await page.waitForFunction(() => window.__OHMYGAME_PLAYTEST__.snapshot().animation === "sprint", null, { timeout: 60000 });
+await page.waitForTimeout(400);
+await page.screenshot({ path: "/downloads/aaa-shots/after/sprint-dust.png" });
+const snap = await page.evaluate(() => window.__OHMYGAME_PLAYTEST__.snapshot());
+console.log(JSON.stringify({ animation: snap.animation, speed: snap.speed, errors: errs }));
+await browser.close();

@@ -2,16 +2,25 @@ import { Engine } from "@babylonjs/core/Engines/engine.js";
 import { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { SceneInstrumentation } from "@babylonjs/core/Instrumentation/sceneInstrumentation.js";
 import { makeCampus } from "./campus.ts";
+import { cinematicLook } from "./cinema.ts";
+import { campusEffects } from "./effects.ts";
+import { createPages, grabPages, lostPages, pageProps, pagesLeft, PAGE_COINS, SET_COINS } from './collectibles.ts';
 import { mapScreen } from "./campus-map.ts";
 import { population } from "./actors.ts";
 import { person, prepareStudents } from "./student.ts";
 import { soundscape } from "./audio.ts";
 import { defaults, keyName, settings, settingsKey, type Action, type Settings } from "./settings.ts";
-import { atEye, cameraSolids, distance, distraction, floor, segmentHit, spawn, zone } from "./site.ts";
+import { atEye, cameraSolids, distance, distraction, floor, segmentHit, solids, spawn, zone } from "./site.ts";
+import { daylightAt } from "./daylight.ts";
+import { decoyArc, decoyCooldownLeft, decoyTarget, decoyTuning } from "./decoy.ts";
 import { spatialHUD } from './spatial-hud.ts';
 import { questMarkers } from './quest-markers.ts';
 import { abandonFest, actFest, beginFest, fest, festClock, festSpeed, festTargetAt, markShortcut, routesFest, type FestRoute } from './tech-fest.ts';
@@ -75,6 +84,22 @@ async function boot() {
   const camera=new FreeCamera("campus shoulder camera",new Vector3(.8,3.5,-20),scene);
   camera.fov=1.09; camera.minZ=.065; camera.maxZ=125; camera.inputs.clear();
   scene.activeCamera=camera;
+  const cinema=cinematicLook(scene,camera,{post:!search.has('nopost'),ssao:!search.has('nossao'),bloom:!search.has('nobloom'),sharpen:!search.has('nosharpen'),grade:!search.has('nograde'),ldr:search.has('ldr')});
+  const applyDaylight=()=>{
+    const d=daylightAt(run.minute);
+    campus.sun.direction.set(d.sunDirection.x,d.sunDirection.y,d.sunDirection.z);
+    campus.sun.diffuse.set(d.sunColor.r,d.sunColor.g,d.sunColor.b);
+    campus.sun.intensity=d.sunIntensity;
+    campus.ambient.diffuse.set(d.ambientSky.r,d.ambientSky.g,d.ambientSky.b);
+    campus.ambient.groundColor.set(d.ambientGround.r,d.ambientGround.g,d.ambientGround.b);
+    campus.ambient.intensity=d.ambientIntensity;
+    scene.fogColor.set(d.fog.r,d.fog.g,d.fog.b);
+    scene.clearColor.set(d.sky.r,d.sky.g,d.sky.b,1);
+  };
+  const effects=campusEffects(scene);
+  let pages=createPages();
+  const pageRig=pageProps(scene);
+  let baseFov=1.09,fovKick=0,landDip=0;
   const [campus]=await Promise.all([makeCampus(scene),prepareStudents(scene)]);
   let runner=person(scene,"student",options.outfit,false,true);
   for(const m of runner.root.getChildMeshes()) if(m.name!=="contact shadow")campus.shadows.addShadowCaster(m);
@@ -89,6 +114,7 @@ async function boot() {
     lastCues=cues.update(camera,run.player,run.elapsed,people.guards.map(n=>({id:n.name,p:n.p,memory:n.memory,active:n.active})),jobs,options,show);
     const localJobs=jobs.map(m=>m.distance<=(m.state==='AVAILABLE'?13:8)&&m.state!=='COMPLETED'&&m.state!=='FAILED'&&segmentHit(atEye(run.player,1.46),atEye(m.p,.55),cameraSolids)>=1);
     campus.animate(run.elapsed,run.quest,run.nodes.map(n=>n.stock),localJobs,options.reducedHudMotion||options.reducedMotion);
+    pageRig.sync(pages,run.elapsed);
     cargoProps.update(run,runner.root,people.crowd[11].rig.root,crouched);
   }
   let activeRun=false;
@@ -122,6 +148,7 @@ async function boot() {
   let hasPointerLock=false;
   let sound:Stimulus|null=null;
   let soundId=0;
+  const decoys:{mesh:Mesh;from:{x:number;y:number;z:number};to:{x:number;y:number;z:number};t:number;landed:boolean;fade:number}[]=[];
   let nextFoot=0;
   let lastAutoSave=0;
   let lastHUD=0;
@@ -160,9 +187,11 @@ async function boot() {
     const ratio=window.devicePixelRatio||1;
     engine.setHardwareScalingLevel(options.quality==="low"?1.5:options.quality==="high"?Math.max(.65,1/ratio):1);
     scene.shadowsEnabled=options.quality!=="low"&&!artView?.overhead;
-    campus.shadows.filteringQuality=options.quality==="high"?ShadowGenerator.QUALITY_MEDIUM:ShadowGenerator.QUALITY_LOW;
+    campus.shadows.filteringQuality=options.quality==="high"?ShadowGenerator.QUALITY_HIGH:options.quality==="low"?ShadowGenerator.QUALITY_LOW:ShadowGenerator.QUALITY_MEDIUM;
+    cinema.setQuality(options.quality);
     audio.volume(options.master,options.effects,options.music);
-    camera.fov=Math.max(51,Math.min(78,options.fov))*Math.PI/180;
+    baseFov=Math.max(51,Math.min(78,options.fov))*Math.PI/180;
+    camera.fov=baseFov;
     engine.resize();
   }
   function persistSettings() {
@@ -174,7 +203,7 @@ async function boot() {
     if (next && document.pointerLockElement===canvas) { hasPointerLock=false; document.exitPointerLock(); }
     if(next){
       audio.pause();ui.select('spatial-cues').hidden=true;
-      if(activeRun)ui.update(run,danger,people.guards,options,nearbyCrowd,device);
+      if(activeRun)ui.update(run,danger,people.guards,options,nearbyCrowd,device,pages);
     }
     if(next==="start") ui.setPanel(next,startScreen(saved,options));
     else if(next==="pause") ui.setPanel(next,pauseScreen(run));
@@ -182,11 +211,12 @@ async function boot() {
     else if(next==="shop") ui.setPanel(next,shopScreen(run));
     else if(next==='contract')ui.setPanel(next,contractScreen(run,contract));
     else if(next==="jobs") ui.setPanel(next,jobsScreen(run));
-    else if(next==="map") ui.setPanel(next,mapScreen(run,people.guards,options.keys.map));
+    else if(next==="map") ui.setPanel(next,mapScreen(run,people.guards,options.keys.map,pages));
     else if(next==="done") ui.setPanel(next,doneScreen(run));
     else ui.setPanel(null);
   }
   function start(next:Run) {
+    pages=createPages();pageRig.reset(pages);
     cargoProps.detach();
     people.dispose();
     people=population(scene,next.seed);
@@ -195,7 +225,7 @@ async function boot() {
     guideStart=run.distance;guideTime=run.elapsed;
     jump.reset(run.player);bumps=0;
     activeRun=true;
-    yaw=run.heading; pitch=.055; crouched=false; sound=null; velocity={x:0,z:0}; rigCamera.reset();
+    yaw=run.heading; pitch=.055; crouched=false; sound=null; while(decoys.length)decoys.pop()!.mesh.dispose(); velocity={x:0,z:0}; rigCamera.reset();
     stepAccumulator=0; lastAutoSave=run.elapsed; nextFoot=run.elapsed; danger=0;lastLook=run.elapsed;travelForward=0;
     ui.showHUD(); ui.select("perf").hidden=!profile; panel(null); audio.unlock();
     ui.caption("[ First bell · classes are in session ]");
@@ -224,6 +254,22 @@ async function boot() {
     run.lastDistraction=run.elapsed;
     sound={id:++soundId,position:{...distraction},radius:tuning.hearing.distraction,strength:47,expires:run.elapsed+.7};
     audio.cue("tap"); ui.caption("[ A tin rattles across the path ]"); save(true);
+  }
+  function tossDecoy() {
+    if(!activeRun||ui.panel||phase(run.minute)==="Done")return;
+    const left=decoyCooldownLeft(run.lastDistraction,run.elapsed);
+    if(left>0){ui.tell(`Decoy not ready · ${Math.ceil(left)}s`);return;}
+    run.lastDistraction=run.elapsed;
+    const aim={x:run.player.x+Math.sin(run.heading)*decoyTuning.range,z:run.player.z+Math.cos(run.heading)*decoyTuning.range};
+    const hit=segmentHit({x:run.player.x,y:1.2,z:run.player.z},{x:aim.x,y:1.2,z:aim.z},solids,.1);
+    const target=decoyTarget(run.player,run.heading,hit);
+    const mesh=CreateSphere("paper decoy",{diameter:.14,segments:6},scene);
+    const paper=new StandardMaterial("paper decoy mat",scene);
+    paper.diffuseColor=new Color3(1,.97,.88);paper.emissiveColor=new Color3(.55,.52,.44);
+    mesh.material=paper;mesh.isPickable=false;
+    mesh.position.set(run.player.x,floor(run.player)+1.35,run.player.z);
+    decoys.push({mesh,from:{x:run.player.x,y:floor(run.player)+1.35,z:run.player.z},to:{x:target.x,y:floor(target)+.07,z:target.z},t:0,landed:false,fade:0});
+    audio.cue("jump");ui.caption("[ Paper ball tossed ]");save(true);
   }
   function interact() {
     if(ui.panel||!jump.supported) return;
@@ -259,10 +305,10 @@ async function boot() {
     if(target.type==="distraction"){toss();return;}
     if(target.type==="job"){
       const message=workQuest(run,target.index);
-      if(message){audio.cue("reward");ui.tell(run.quest[target.index]===3&&run.cred===tuning.commons.cred?`${message}. Student Commons check-in unlocked.`:message,7);save();}
+      if(message){audio.cue("reward");effects.reward(run.player);ui.tell(run.quest[target.index]===3&&run.cred===tuning.commons.cred?`${message}. Student Commons check-in unlocked.`:message,7);save();}
     } else {
       const award=collect(run,target.index);
-      if(award){audio.cue("reward");ui.tell(`Campus Pulse · +${award} coins`);save();}
+      if(award){audio.cue("reward");effects.reward(run.player);ui.tell(`Campus Pulse · +${award} coins`);save();}
       else ui.tell(`Node recharging · ${Math.max(1,Math.ceil(run.nodes[target.index].next-run.elapsed))}s`);
     }
   }
@@ -284,7 +330,7 @@ async function boot() {
     else if(command==="crouch"&&options.crouchToggle)crouched=!crouched;
     else if(command==="shoulder")shoulder=-shoulder;
     else if(command==="quests")panel("jobs");
-    else if(command==="distract")toss();
+    else if(command==="distract")tossDecoy();
     else if(command==="item"){
       const item=useItem(run);
       if(item){audio.cue("reward");ui.tell(`${item.name} active · ${item.seconds}s`);save();}
@@ -374,7 +420,11 @@ async function boot() {
     const speed=Math.hypot(velocity.x,velocity.z);
     const {position,target,arm}=rigCamera.update({p:run.player,feet:jump.feet,dt,yaw,pitch,shoulder:shoulder*(canvas.clientWidth<600?.37:.64),crouched,speed,velocity,forward:travelForward,lookIdle:run.elapsed-lastLook,reduced:options.reducedMotion,lead:options.reducedMotion?0:tuning.locomotion.cameraLead*Math.min(1,speed/tuning.sprint)});
     boomFraction=arm;
-    camera.position.set(position.x,position.y,position.z);
+    const sprintingNow=!options.reducedMotion&&!crouched&&pressed('sprint')&&Math.hypot(velocity.x,velocity.z)>tuning.run*.92;
+    fovKick+=((sprintingNow?1:0)-fovKick)*Math.min(1,6*dt);
+    landDip=Math.max(0,landDip-dt*.5);
+    camera.position.set(position.x,position.y-landDip,position.z);
+    camera.fov=baseFov*(1+fovKick*.055);
     camera.setTarget(new Vector3(target.x,target.y,target.z));
   }
   function step(dt:number) {
@@ -415,6 +465,8 @@ async function boot() {
     run.heading=yaw;
     if(vertical.event){
       if(vertical.event==='takeoff')guideDone(2);
+      if(vertical.event==='takeoff')effects.takeoff(p);
+      else{effects.land(p,vertical.event==='hard');if(!options.reducedMotion)landDip=vertical.event==='hard'?.15:.07;}
       const noise=jumpNoise(vertical.event,p,run.elapsed,++soundId,effectOn(run,'quiet'));
       if(!sound||sound.expires<run.elapsed||sound.strength<=noise.strength)sound=noise;
       audio.cue(vertical.event==='takeoff'?'jump':vertical.event==='hard'?'land-hard':'land');
@@ -422,9 +474,19 @@ async function boot() {
       nextFoot=run.elapsed+.20;
     }
     if(jump.supported&&movingSpeed>.25 && run.elapsed>=nextFoot){
+      effects.step(p,sprinting);
       const radius=(crouched?tuning.hearing.crouch:sprinting?tuning.hearing.sprint:walking?tuning.hearing.walk:tuning.hearing.run)*(effectOn(run,"quiet")?.40:1)*(sprinting&&effectOn(run,"chai")?1.12:1);
       if(!sound || sound.expires<run.elapsed || sound.strength<20)sound={id:++soundId,position:{...p},radius,expires:run.elapsed+.32,strength:sprinting?11:walking||crouched?2.1:5.3};
       nextFoot=run.elapsed+(sprinting?.35:.52);
+    }
+    for(const index of grabPages(pages,p)){
+      run.coins+=PAGE_COINS;
+      effects.reward(lostPages[index].p);
+      audio.cue('reward');
+      const left=pagesLeft(pages);
+      if(left===0){run.coins+=SET_COINS;ui.tell(`Yearbook restored · all 5 pages · +${PAGE_COINS+SET_COINS} coins`,8);}
+      else ui.tell(`Lost page · ${lostPages[index].label} · ${5-left}/5 collected · +${PAGE_COINS} coins`,5);
+      save();
     }
     const result=people.tick(run,dt,crouched,sprinting,sound,!!(testMode&&artView?.cueGuards),Math.max(0,jump.feet-floor(run.player)));
     nearbyCrowd=result.crowd;
@@ -443,7 +505,7 @@ async function boot() {
       audio.cue("caught");guideDone(128);
       ui.tell(`CONFRONTED · ${result.caught}: “Excellent attendance. Wrong venue.” −${loss} score · +35 Heat.`,7);
       ui.caption("[ Returned to Seminar 01 · your shift continues ]");
-      jump.reset(run.player);yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; rigCamera.reset(); sound=null; danger=0; velocity={x:0,z:0};
+      jump.reset(run.player);yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; rigCamera.reset(); sound=null; while(decoys.length)decoys.pop()!.mesh.dispose(); danger=0; velocity={x:0,z:0};
       if(phase(run.minute)==="Done") panel("done");
       save();
     }
@@ -593,6 +655,7 @@ async function boot() {
     staged.player={...artView.actor};
     staged.heading=artView.heading??0;
     if(testMode&&artView.festStart){staged.minute=artView.festStart;staged.cred=10;}
+    if(testMode&&search.has('clock'))staged.minute=Math.min(955,Math.max(550,Number(search.get('clock'))||550));
     staged.graceUntil=testMode&&artView.cueGuards?0:20;
     start(staged);
     if(testMode&&artView.cueGuards)people.guards.forEach((n,i)=>{
@@ -631,7 +694,8 @@ async function boot() {
       setSeed:(seed:number)=>{start(createRun(seed,"express"));return snapshot();},
       step:(milliseconds:number)=>{
         for(let i=0;i<Math.floor(Math.min(60000,Math.max(0,milliseconds))/(1000/60));i++)step(1/60);
-        placeCamera(1);campus.showcase?.view(camera.position,options.quality,artView?.overhead);updateSpatial();ui.update(run,danger,people.guards,options,nearbyCrowd,device);
+        applyDaylight();
+        placeCamera(1);campus.showcase?.view(camera.position,options.quality,artView?.overhead);updateSpatial();ui.update(run,danger,people.guards,options,nearbyCrowd,device,pages);
         // Only the engine loop should submit a frame to the WebGPU swap chain.
         return snapshot();
       }
@@ -651,11 +715,25 @@ async function boot() {
       }
       placeCamera(dt);
       updateSpatial();
-      if(performance.now()-lastHUD>=110){ui.update(run,danger,people.guards,options,nearbyCrowd,device);updateGuide();
+      if(performance.now()-lastHUD>=110){ui.update(run,danger,people.guards,options,nearbyCrowd,device,pages);updateGuide();
         if(profile)ui.select("perf").textContent=`${Math.round(fps)} FPS · ${Math.round(1000/Math.max(1,fps))} ms · ${metrics?.drawCallsCounter.current} draws · ${Math.round(scene.getActiveIndices()/3)} tris · ${people.crowd.length+people.guards.filter(n=>n.active).length} NPCs`;
         lastHUD=performance.now();}
     }
     if(ui.panel)pad(0);
+    applyDaylight();
+    for(let i=decoys.length-1;i>=0;i--){
+      const d=decoys[i];
+      if(!d.landed){
+        d.t+=dt/decoyTuning.flightSeconds;
+        if(d.t>=1){d.landed=true;d.mesh.position.set(d.to.x,d.to.y,d.to.z);
+          sound={id:++soundId,position:{x:d.to.x,z:d.to.z},radius:tuning.hearing.distraction,strength:47,expires:run.elapsed+.7};
+          audio.cue("tap");effects.land({x:d.to.x,z:d.to.z},false);ui.caption("[ The paper ball patters across the ground ]");}
+        else{const p=decoyArc(d.from,d.to,d.t);d.mesh.position.set(p.x,p.y,p.z);d.mesh.rotation.x+=dt*9;}
+      } else {
+        d.fade+=dt;
+        if(d.fade>6){d.mesh.dispose();decoys.splice(i,1);}
+      }
+    }
     campus.showcase?.view(camera.position,options.quality,artView?.overhead);
     scene.render();
     if(!readyPreview&&scene.isReady()){

@@ -43,23 +43,23 @@ export async function makeCampus(scene: Scene) {
   daylight.rotationY=.36;
   scene.environmentTexture=daylight;
   scene.environmentIntensity=.48;
-  scene.clearColor=new Color4(0.62,0.76,0.84,1);
+  scene.clearColor=new Color4(0.55,0.72,0.86,1);
   scene.imageProcessingConfiguration.toneMappingEnabled=true;
   scene.imageProcessingConfiguration.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;
   scene.imageProcessingConfiguration.exposure=1.0;
   scene.imageProcessingConfiguration.contrast=1.035;
   scene.fogMode=Scene.FOGMODE_LINEAR;
-  scene.fogStart=52;
-  scene.fogEnd=146;
-  scene.fogColor=col("#b6cbd3");
+  scene.fogStart=56;
+  scene.fogEnd=150;
+  scene.fogColor=col("#c2d1d8");
   const ambient=new HemisphericLight("sky bounce",new Vector3(-0.25,1,0.3),scene);
   ambient.diffuse=col("#e5f2ff");
   ambient.groundColor=col("#a48e72");
   ambient.intensity=.67;
   const sun=new DirectionalLight("midmorning sun",new Vector3(0.58,-1,0.41),scene);
   sun.position.set(-24,38,-22);
-  sun.intensity=2.32;
-  sun.diffuse=col("#fff3e1");
+  sun.intensity=2.55;
+  sun.diffuse=col("#ffeccb");
   sun.autoCalcShadowZBounds=true;
   const engine=scene.getEngine();
   // Textured, shadowed PBR needs extra inter-stage slots. Stay on WebGPU
@@ -901,6 +901,59 @@ export async function makeCampus(scene: Scene) {
     mesh.position.set(p.x,floor(p)+(i===1?.10:.025),p.z);
     return add(mesh,m,"signal",false);
   }));
+
+  // --- Living sky: drifting cloud banks, kite flocks, waving campus flags ---
+  const cloudMat=new StandardMaterial("cloud puffs",scene);
+  cloudMat.diffuseColor=col("#f6f9fc");cloudMat.emissiveColor=col("#fdfdfd");
+  cloudMat.alpha=.78;cloudMat.disableLighting=true;cloudMat.fogEnabled=false;cloudMat.backFaceCulling=false;
+  const clouds:{node:TransformNode;baseX:number;speed:number}[]=[];
+  [[-26,27,6,1],[-4,30,44,1.2],[22,26,-10,.8],[42,29,34,1.05],[-44,31,58,.9],[10,28,66,1.15]].forEach(([x,y,z,speed],i)=>{
+    const node=new TransformNode("cloud bank "+i,scene);
+    node.position.set(x,y,z);
+    const puffs=3+(i%3);
+    const parts:Mesh[]=[];
+    for(let p=0;p<puffs;p++){
+      const puff=CreateSphere("cloud puff",{diameter:5.5+((i+p)%3)*2.2,segments:8},scene);
+      puff.scaling.y=.34;
+      puff.position.set((p-(puffs-1)/2)*3.6,((i+p)%2)*.8,(p%2)*1.6);
+      parts.push(puff);
+    }
+    const merged=Mesh.MergeMeshes(parts,true,true,undefined,false,false)!;
+    merged.material=cloudMat;merged.isPickable=false;merged.parent=node;
+    clouds.push({node,baseX:x,speed});
+  });
+  const birdMat=new StandardMaterial("kite birds",scene);
+  birdMat.emissiveColor=col("#26241f");birdMat.disableLighting=true;birdMat.fogEnabled=false;
+  const flocks:{node:TransformNode;wings:Mesh[];phase:number;speed:number;z:number;y:number}[]=[];
+  for(let f=0;f<2;f++){
+    const node=new TransformNode("kite flock "+f,scene);
+    const wings:Mesh[]=[];
+    for(let b=0;b<4;b++){
+      const bird=new TransformNode("kite "+f+"-"+b,scene);
+      bird.parent=node;
+      bird.position.set(-b*1.3,(b%2)*.5,b*1.1);
+      const left=CreateBox("kite wing l",{width:.95,height:.025,depth:.24},scene);
+      left.parent=bird;left.position.x=-.4;left.rotation.z=.5;left.material=birdMat;left.isPickable=false;
+      const right=CreateBox("kite wing r",{width:.95,height:.025,depth:.24},scene);
+      right.parent=bird;right.position.x=.4;right.rotation.z=-.5;right.material=birdMat;right.isPickable=false;
+      wings.push(left,right);
+    }
+    flocks.push({node,wings,phase:f*57,speed:2.1+f*.5,z:16+f*24,y:19+f*3.5});
+  }
+  const flagCloths:{mesh:Mesh;base:Float32Array;phase:number}[]=[];
+  [[6.8,10.5,"#c9722e"],[13.5,37.5,"#2c5d46"]].forEach(([x,z,shade],i)=>{
+    const poleMat=new StandardMaterial("flag pole "+i,scene);
+    poleMat.diffuseColor=col("#8f8a7d");poleMat.specularColor=col("#333333");
+    const pole=CreateCylinder("flag pole",{height:5.2,diameter:.07,tessellation:8},scene);
+    pole.position.set(Number(x),2.6,Number(z));pole.material=poleMat;pole.isPickable=false;
+    const clothMat=new StandardMaterial("flag cloth "+i,scene);
+    clothMat.diffuseColor=col(String(shade));clothMat.emissiveColor=col(String(shade)).scale(.38);clothMat.backFaceCulling=false;
+    const cloth=CreatePlane("campus flag",{width:1.2,height:.62,sideOrientation:Mesh.DOUBLESIDE,updatable:true},scene);
+    cloth.position.set(Number(x)+.63,4.72,Number(z));cloth.material=clothMat;cloth.isPickable=false;
+    const base=Float32Array.from(cloth.getVerticesData(VertexBuffer.PositionKind)!);
+    flagCloths.push({mesh:cloth,base,phase:i*2.1});
+  });
+
   signTex.update();
   // The color pass still uses the original material and sector meshes. For opaque static
   // casters the shadow pass only needs world-space positions, normals and winding.
@@ -957,6 +1010,22 @@ export async function makeCampus(scene: Scene) {
       const p=[quests[q].start,quests[q].pickup,quests[q].end][i] as Point;
       m.position.y=floor(p)+(i===1?.13+(still?0:Math.sin(elapsed*2+q)*.04):.026);
     }));
+    if(!still){
+      clouds.forEach(c=>{c.node.position.x=((c.baseX+elapsed*c.speed+70)%140)-70;});
+      flocks.forEach((f,fi)=>{
+        f.node.position.set(((elapsed*f.speed+f.phase)%170)-85,f.y+Math.sin(elapsed*.7+fi)*1.2,f.z+Math.sin(elapsed*.31+fi*2)*3);
+        f.wings.forEach((w,wi)=>{const side=w.position.x<0?1:-1;w.rotation.z=side*(.34+.36*Math.sin(elapsed*8+wi));});
+      });
+      flagCloths.forEach(f=>{
+        const positions=f.mesh.getVerticesData(VertexBuffer.PositionKind)!;
+        for(let v=0;v<positions.length;v+=3){
+          const weight=(f.base[v]+.6)/1.2;
+          positions[v+2]=f.base[v+2]+Math.sin(f.base[v]*5.2-elapsed*7+f.phase)*.12*weight;
+          positions[v+1]=f.base[v+1]+Math.cos(f.base[v]*3.1-elapsed*5+f.phase)*.05*weight;
+        }
+        f.mesh.updateVerticesData(VertexBuffer.PositionKind,positions);
+      });
+    }
   }
-  return {shadows,animate,showcase,pedestalCount:pedestals.filter(Boolean).length};
+  return {shadows,animate,showcase,sun,ambient,pedestalCount:pedestals.filter(Boolean).length};
 }

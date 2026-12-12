@@ -3,6 +3,7 @@ import { worldLandmarks, worldLimit, type LandmarkType } from './data/world.ts';
 import { distance, diningShop, pulses, shop, type Point } from './site.ts';
 import { effectOn, type Run } from './rules.ts';
 import { questMarkerConfig, questMarkers } from './quest-markers.ts';
+import { lostPages, type Pages } from './collectibles.ts';
 import { keyName } from './settings.ts';
 
 const scale=7.2, margin=48;
@@ -25,7 +26,7 @@ const mapBase=`<defs><pattern id="plan-grid" x="${margin}" y="${margin}" width="
   <g transform="translate(${W-80} 85)"><text class="landmark minor" y="-23">N</text><path transform="rotate(${Math.atan2(campusNorth.x,campusNorth.z)*180/Math.PI})" d="M0 -16L7 12L0 7L-7 12Z" fill="#24463f"/></g>
   <g transform="translate(${W-151} ${H-28})"><path d="M0 -6V0H72V-6" stroke="#25463d" stroke-width="1.5" fill="none"/><text class="landmark minor" x="36" y="12">10 game m</text></g>`;
 
-export function mapScreen(run:Run,guards:{p:Point;active:boolean}[],key:string) {
+export function mapScreen(run:Run,guards:{p:Point;active:boolean}[],key:string,pages?:Pages) {
   const markers=questMarkers(run);
   const tracked=markers.find(m=>m.state==='TRACKED');
   const landmarks=worldLandmarks.map(l=>{
@@ -43,12 +44,13 @@ export function mapScreen(run:Run,guards:{p:Point;active:boolean}[],key:string) 
   <div class="atlas-scroll" tabindex="0" aria-label="Campus plan; drag or use arrow keys to pan"><svg viewBox="${viewPort}" role="img" aria-label="Playable CMRCET plan with Block 1, Block 2, north and south lawns, a library and sports grounds">${mapBase}${landmarks}
     <g data-atlas-layer="jobs">${jobMarkers}</g>
     <g data-atlas-layer="pulse">${pulses.map((p,i)=>at(p,`<title>Pulse Node ${i+1} · ${run.nodes[i].stock?'Charged':'Recharging'}</title><circle r="6.5" fill="${run.nodes[i].stock?'#ffe19a':'#dddac7'}" stroke="#66542d" stroke-width="1.8"/>`)).join('')}</g>
+    <g data-atlas-layer="pages">${pages?lostPages.map((pg,i)=>pages[i].taken?'':at(pg.p,`<title>Lost page · ${pg.label}</title><rect x="-5" y="-6.5" width="10" height="13" rx="1.5" fill="#fff3d0" stroke="#8a6d2f" stroke-width="1.6"/><path d="M-2.5 -2h5M-2.5 1.2h5" stroke="#c9a545" stroke-width="1.2"/>`)).join(''):''}</g>
     <g data-atlas-layer="shop">${[shop,diningShop].map(p=>at(p,'<title>Boost shop</title><rect x="-8" y="-6" width="16" height="12" rx="2" fill="#edf1d9" stroke="#385954" stroke-width="1.6"/><path d="M-3 1h6M0 -2v6" stroke="#385954" stroke-width="1.6"/>')).join('')}</g>
     ${proxy?guards.filter(g=>g.active&&distance(g.p,run.player)<25).map(g=>at(g.p,'<rect x="-6" y="-6" width="12" height="12" fill="#fa9568" stroke="#633427"/>')).join(''):''}
     ${at(run.player,`<g id="atlas-player" transform="rotate(${mapHeading(run.heading)})"><path d="${playerTriangle}" fill="#fff9e9" stroke="#1b4039" stroke-width="2.6"/></g>`)}
   </svg></div>
   <div class="atlas-tools"><div class="atlas-scale" role="group" aria-label="Map zoom"><button type="button" data-atlas-zoom="out" aria-label="Zoom out">−</button><output aria-live="polite" id="atlas-zoom">100%</output><button type="button" data-atlas-zoom="in" aria-label="Zoom in">+</button><button type="button" data-atlas-zoom="center">Locate</button></div>
-  <div class="atlas-key" aria-label="Map legend"><span><i class="you"></i>You</span><label><input type="checkbox" data-atlas-filter="jobs" checked/> Jobs</label><label><input type="checkbox" data-atlas-filter="pulse" checked/> Pulse</label><label><input type="checkbox" data-atlas-filter="shop" checked/> Shops</label>${proxy?'<span><i class="dc"></i>Nearby DC</span>':''}</div></div>
+  <div class="atlas-key" aria-label="Map legend"><span><i class="you"></i>You</span><label><input type="checkbox" data-atlas-filter="jobs" checked/> Jobs</label><label><input type="checkbox" data-atlas-filter="pulse" checked/> Pulse</label><label><input type="checkbox" data-atlas-filter="shop" checked/> Shops</label>${pages?'<label><input type="checkbox" data-atlas-filter="pages" checked/> Pages</label>':''}${proxy?'<span><i class="dc"></i>Nearby DC</span>':''}</div></div>
   <footer class="atlas-note"><span>${tracked?`Tracked · ${tracked.objective} · ${Math.round(tracked.distance)} m`:'Hollow: available · solid: active · ✓: completed'}</span><small>Playable plan, not a survey</small></footer>`;
 }
 
@@ -102,7 +104,7 @@ export function bindAtlas(sheet:HTMLElement){
   center();
 }
 
-export function drawMinimap(ctx:CanvasRenderingContext2D,run:Run,npcs:{p:Point;active:boolean}[],rotate:boolean){
+export function drawMinimap(ctx:CanvasRenderingContext2D,run:Run,npcs:{p:Point;active:boolean}[],rotate:boolean,pages?:Pages){
   const {width:W,height:H}=ctx.canvas;
   const s=3.15,a=rotate?-run.heading:0;
   const point=(p:Point)=>{
@@ -126,6 +128,7 @@ export function drawMinimap(ctx:CanvasRenderingContext2D,run:Run,npcs:{p:Point;a
     if(l.shortName&&inView(p)&&Math.hypot(p.x-W/2,p.y-H/2)>14)ctx.fillText(l.shortName,p.x,p.y);
   }
   pulses.forEach((p,i)=>{if(run.nodes[i].stock)dot(p,'#f7ce72',3);});
+  if(pages)lostPages.forEach((pg,i)=>{if(!pages[i].taken)dot(pg.p,'#ffe08a',2.4);});
   for(const p of [shop,diningShop])dot(p,'#dce5bf',2.3);
   for(const m of questMarkers(run)){
     let {x,y}=point(m.p);

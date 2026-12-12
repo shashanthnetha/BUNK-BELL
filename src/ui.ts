@@ -40,7 +40,7 @@ export function mountUI(root:HTMLElement) {
     <canvas id="game" aria-label="Third-person campus gameplay" tabindex="0"></canvas>
     <div id="hud" hidden>
       <header class="top-left"><div class="bell-slip"><div class="clock-paper"><span id="time">09:10</span><span id="phase">CLASS</span></div><div class="next-bell" id="bell">Next bell 10:10</div></div><div class="heat" id="heat" title="Heat increases attention">Heat 0</div></header>
-      <div class="top-right"><div class="score-paper"><span>Bunk<strong id="score">0</strong></span><span>Coins<strong id="coins">20</strong></span><span>Cred<strong id="cred">0</strong></span></div></div>
+      <div class="top-right"><div class="score-paper"><span>Bunk<strong id="score">0</strong></span><span>Coins<strong id="coins">20</strong></span><span>Cred<strong id="cred">0</strong></span><span id="pages-wrap" hidden>Pages<strong id="pages">0/5</strong></span></div></div>
       <div id="spatial-cues" aria-label="World cues" hidden></div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
       <aside class="objective" hidden><small id="objective-kind">TRACKED JOB</small><strong id="objective-name"></strong><p id="objective"></p></aside>
@@ -67,7 +67,7 @@ export function mountUI(root:HTMLElement) {
   function caption(message:string) {
     const value=select("caption"); value.textContent=message; value.hidden=false; captionUntil=performance.now()+3500;
   }
-  function update(run:Run,danger:number,npcs:{p:Point;active:boolean}[],settings:Settings,nearCrowd:number,device:Device='keyboard') {
+  function update(run:Run,danger:number,npcs:{p:Point;active:boolean}[],settings:Settings,nearCrowd:number,device:Device='keyboard',pages?:{taken:boolean}[]) {
     select("time").textContent=clock(run.minute);
     const current=phase(run.minute);
     select("phase").textContent=current.toUpperCase();
@@ -75,6 +75,9 @@ export function mountUI(root:HTMLElement) {
     select("score").textContent=String(scored(run));
     select("coins").textContent=String(run.coins);
     select("cred").textContent=String(run.cred);
+    const collected=pages?.filter(p=>p.taken).length??0;
+    select("pages-wrap").hidden=!pages||collected===0;
+    select("pages").textContent=`${collected}/${pages?.length??5}`;
     const heat=select('heat');
     heat.textContent=`Heat ${Math.floor(run.heat)}${run.heat>=65?' · High':''}`;
     heat.dataset.hot=String(run.heat>=65);
@@ -101,7 +104,7 @@ export function mountUI(root:HTMLElement) {
     if(performance.now()>=toastUntil)select("toast").hidden=true;
     if(performance.now()>=captionUntil || !settings.captions)select("caption").hidden=true;
     select("map-key").textContent=promptKey(device,settings,'map');
-    drawMinimap(mapContext,run,npcs,settings.rotateMinimap);
+    drawMinimap(mapContext,run,npcs,settings.rotateMinimap,pages);
   }
   function setPanel(next:Panel,content="") {
     panel=next;

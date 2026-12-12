@@ -3,6 +3,7 @@ import type { Point } from "../site.ts";
 type ArtView = { actor:Point; camera:[number,number,number]; target:[number,number,number]; heading?:number; overhead?:boolean; cueGuards?:Point[]; festStart?:number; canteenJob?:boolean; liveCamera?:boolean };
 // Editor-only inspection poses. Normal gameplay follows the third-person controller.
 export const views:Record<string,ArtView> = {
+  "sky":{actor:{x:0,z:-6},camera:[1.2,1.7,-9.5],target:[7,24,44]},
   "facade":{actor:{x:0,z:-14},camera:[.64,2.12,-17.72],target:[.32,1.48,-11.72]},
   "entrance":{actor:{x:1,z:-19},camera:[1.7,2.7,-15.9],target:[.9,1.73,-24.9],heading:Math.PI},
   "courtyard":{actor:{x:-4.5,z:42.4},camera:[-2.7,2.48,38.82],target:[-13,2.06,52.4],heading:-.53},
@@ -27,5 +28,6 @@ export const views:Record<string,ArtView> = {
   "world-blocks":{actor:{x:19,z:55.8},camera:[45,23,29],target:[13,4.3,49],heading:.36},
   "world-lawns":{actor:{x:-17,z:40.7},camera:[-18.4,5.35,34.8],target:[-15,1.9,53.2]},
   "world-ground":{actor:{x:38,z:31},camera:[34.7,4.2,27],target:[55,1.4,42],heading:1.03},
+  "lost-page":{actor:{x:-15.2,z:53.6},camera:[-13.1,1.9,51.2],target:[-15.9,1.05,54.3]},
   "overview":{actor:{x:0,z:-14},camera:[23.5,105,26.5],target:[23.5,0,26.5],overhead:true}
 };
