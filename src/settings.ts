@@ -3,10 +3,10 @@ export type Action=keyof typeof bindings;
 export const labels:Record<Action,string>={forward:"Forward",backward:"Backward",left:"Left",right:"Right",sprint:"Sprint",walk:"Walk",crouch:"Crouch",jump:"Jump",pause:"Pause",interact:"Interact",item:"Use item",map:"Campus map",quests:"Jobs",distract:"Distraction",shoulder:"Switch shoulder"};
 export type Settings={
   keys:Record<Action,string>; sensitivity:number; padSensitivity:number; invertX:boolean; invertY:boolean;
-  crouchToggle:boolean; captions:boolean; scale:number; reducedMotion:boolean; reducedHudMotion:boolean; awarenessScale:number; rotateMinimap:boolean; contrast:boolean; master:number; effects:number; ambience:number; music:number; guide:number; lookLock:boolean; fov:number; outfit:number; quality:string;
+  crouchToggle:boolean; captions:boolean; scale:number; reducedMotion:boolean; reducedHudMotion:boolean; awarenessScale:number; rotateMinimap:boolean; contrast:boolean; master:number; effects:number; ambience:number; music:number; guide:number; lookLock:boolean; fov:number; outfit:number; quality:string; touch:string;
 };
 export const settingsKey="bunk-bell.settings.v1";
-export const defaults:Settings={keys:bindings,sensitivity:1,padSensitivity:1,invertX:false,invertY:false,crouchToggle:true,captions:true,scale:1,reducedMotion:false,reducedHudMotion:false,awarenessScale:1,rotateMinimap:false,contrast:false,master:.65,effects:.75,ambience:.48,music:.25,guide:0,lookLock:true,fov:64,outfit:8,quality:"medium"};
+export const defaults:Settings={keys:bindings,sensitivity:1,padSensitivity:1,invertX:false,invertY:false,crouchToggle:true,captions:true,scale:1,reducedMotion:false,reducedHudMotion:false,awarenessScale:1,rotateMinimap:false,contrast:false,master:.65,effects:.75,ambience:.48,music:.25,guide:0,lookLock:true,fov:64,outfit:8,quality:"medium",touch:"auto"};
 export function settings():Settings {
   try {
     const saved=JSON.parse(localStorage.getItem(settingsKey)??"{}");
@@ -26,6 +26,7 @@ export function settings():Settings {
     for(const action of actions.sort((a,b)=>Number(Boolean(saved.keys?.[a]))-Number(Boolean(saved.keys?.[b]))))
       if(actions.some(k=>k!==action&&result.keys[k]===result.keys[action]))result.keys[action]=['Space','KeyJ','KeyP','F8','F9','F10'].find(code=>!Object.values(result.keys).includes(code))??bindings[action];
     result.outfit=Number.isInteger(result.outfit)?Math.max(0,Math.min(8,result.outfit)):defaults.outfit;
+    result.touch=['auto','on','off'].includes(result.touch)?result.touch:defaults.touch;
     result.awarenessScale=Number.isFinite(result.awarenessScale)?Math.max(.8,Math.min(1.5,result.awarenessScale)):1;
     return result;
   } catch { return {...defaults,keys:{...bindings}}; }

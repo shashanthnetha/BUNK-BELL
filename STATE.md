@@ -1,4 +1,4 @@
-# BUNK-BELL — AAA upgrade snapshot (phases 1-5)
+# BUNK-BELL — AAA upgrade snapshot (phases 1-7)
 
 Working tree committed to release/rc1 and deployed to GitHub Pages (gh-pages branch).
 
@@ -8,8 +8,10 @@ Working tree committed to release/rc1 and deployed to GitHub Pages (gh-pages bra
 - Phase 3: Lost Pages wayfinding (HUD "Pages n/5" chip, atlas map layer + legend toggle, minimap dots), larger sparkle burst
 - Phase 4: dynamic time-of-day lighting (sun/sky/fog/ambient follow the game clock), living sky (drifting cloud banks, kite flocks, waving campus flags), throwable paper-ball decoy (F key, wall-clamped arc, guards investigate)
 - Phase 5: soft billboarded cloud banks tinted by the daylight palette, adaptive quality guard (steps down below 42 FPS, back up above 58 FPS, never past the player's preset)
-- Verified at snapshot time: `npm run build` green, `npm test` 63/63 passing.
-- Not verified: real-GPU performance (all captures were software-rendered), animated cloth/bird motion in motion, Playwright e2e suite.
+- Phase 6: guard sight cones drawn on the ground and clipped against walls, positional (stereo, distance-weighted) guard audio with boot steps and escalation cues, detection that falls off with distance inside the cone
+- Phase 7: phone build (Jobs/Bag/Decoy added to the touch pad, thumb grid, portrait and landscape HUD, 1.85x touch look, phone render scale, safe-area edges, haptics), day summary that reports what the shift was worth, and five between-shift unlocks saved in `bunk-bell.progress.v1`
+- Verified at snapshot time: `npm run build` green, `npm test` 99/99 passing.
+- Not verified: real-device performance and feel (all captures were software-rendered), the positional audio mix (no audio device in the build sandbox; unit-tested only), animated cloth/bird motion in motion, Playwright e2e suite (its touch snapshot is stale after the phase 7 pad change).
 - Run it: `npm ci && npm run dev` (or `npm run build` for dist/).
 - Full changelog: AAA_UPGRADE.md
 

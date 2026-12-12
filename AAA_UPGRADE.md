@@ -78,3 +78,43 @@ Built on top of the cloned repo at commit state of 2026-12-08. All changes are l
 ### Not yet verified
 - Adaptive quality on a real device under load (the capture harness runs software WebGL, so its FPS is not representative).
 - Real-GPU cost of 8 cloud banks (about 50 billboard planes) and the high preset.
+
+## Phase 6 — Sight cones, positional audio, perception depth (Dec 12)
+Correction to the phase 6 pitch: audio and guard vision were already in the game. The bell, footsteps, area crowd bed and caught sting existed as procedural audio, and guards already ran 85 deg / 140 deg cones with line-of-sight raycasts, hearing stimuli and crouch-reduced detection. Phase 6 made them readable and positional rather than adding them.
+
+1. **Visible sight cones** (`src/vision-cones.ts`, `src/vision-geometry.ts`): every active guard projects a ground wedge that matches the range and angles the detection code uses, clipped slice by slice against walls so it bends around cover instead of shining through it. Colour follows guard state (steel blue patrol, amber noticed, orange checking, red approaching/confronted) and pulses as suspicion climbs. Fades out at 34 m and fades to nothing under the camera.
+2. **Positional audio** (`src/audio-spatial.ts`, `src/guard-audio.ts`, `src/alert-audio.ts`): the mix was mono, so a guard behind sounded identical to one in front. Sounds now pass through a stereo panner with distance gain. New audible guard boot steps (heavy scuff, low body, occasional keys), a suspicion tick on first notice, a rising two-note sting on lock-on, a soft release when sight breaks, a low pulse layer that speeds up with the highest suspicion and ducks the music, and crowd murmur scaled to the students actually near the player.
+3. **Perception depth**: detection now falls off with distance across the cone, so a guard at the far rim takes about 40% longer to register the player than one standing over them. The drawn cone is the range actually used, indoor and outdoor.
+
+### Verified
+- `npm run build` green, `npm test` 83/83 (20 new unit tests over cone geometry and the colour ramp, stereo placement, escalation cues, footstep cadence).
+- WebGL captures at 09:12 with no console errors: `cones-alerted.png`, `cones-courtyard.png`.
+
+### Not yet verified
+- The new mix has not been heard: the build sandbox has no audio device, so the sounds are unit-tested and code-reviewed only.
+- Cone readability was tuned from stills, not from play. It reads subtle and may need turning up.
+
+## Phase 7 — Phone controls, day summary, between-shift unlocks (Dec 12)
+Touch controls and an end-of-day sheet already existed in skeleton form: the HUD had a four-button pad and the last bell showed score, jobs and confrontations. Phase 7 made both actually work on a phone, and added progression between shifts.
+
+### 1. Phone build (`src/touch-controls.ts`, `style.css`, `main.ts`, `ui.ts`)
+- **The pad was missing half the game.** It now carries Jobs, Bag (use item) and Decoy alongside Sneak, Run, Use and Jump, in a three-column thumb grid with Jump full width. Targets are 48 px at default UI scale, with `touch-action:manipulation` (no double-tap zoom), no text selection and no tap highlight. The old four-button row overflowed the right edge of a 390 px screen; the grid does not.
+- **Look.** A thumb drag now turns 1.85x further per pixel than a mouse drag (`TOUCH_LOOK_GAIN`), because a drag across a phone is far shorter than a drag across a desk. Without it the camera felt stuck.
+- **Layout.** `layoutFor()` splits the HUD into desktop, portrait and landscape via `body[data-layout]`. Portrait moves the minimap and the pause chip up the right edge, the tracked-job card under the timetable, and the interaction prompt above the thumb instead of across it. Landscape tightens the pads, drops the tall cards and shrinks the map. Every edge respects safe-area insets, so the home bar and notch do not sit on a button.
+- **Render scale.** `renderScale()` keeps a phone below native device pixels: a 3x screen at medium quality renders at 1.5x CSS pixels instead of 3x, about a quarter of the fragments. Desktop resolution rules are unchanged.
+- Haptics on a DC notice and on a confrontation; a Touch controls setting (Auto / Always on / Off); touch copy on the title screen; portrait title framing so the façade fills the screen instead of the sky.
+
+### 2. Day summary and unlocks (`src/progress.ts`, `ui.doneScreen`)
+- The last bell now reports what the shift was worth: classes bunked, coins in pocket, jobs finished, lost pages, Campus Cred, places found, confrontations, peak heat, a one-line verdict, and lifetime totals.
+- Five unlocks persist in `bunk-bell.progress.v1`: **Canteen tab** (start with 30 coins), **Extra pocket** (bag of five), **Quiet soles** (footsteps carry 12% less), **Chai credit** (start with a Chai Rush), **Shift veteran** (start with 10 Cred). Each has a rule over the finished shift, is announced when earned, and the next one is named on the summary so a second run has a target.
+- Unlocks apply to new shifts through `applyProgress()`; a resumed save keeps the coins, bag and items it already had. Run saves stay disposable: progress is a separate storage key.
+- Dev hook `jumpTo(minute)` on the playtest object, so a capture can inspect the end of a shift without simulating eight real minutes.
+
+### Verified
+- `npm run build` green, `npm test` 99/99 (16 new tests: touch mode/layout/render scale/look gain, unlock rules, progress validation, applyProgress over a fresh and a resumed run).
+- WebGL captures at 390x760 dpr 2 and 844x390 dpr 2, no console errors. Measured boxes at both sizes show no overlap between the pads, the minimap and the interaction prompt; `scrollWidth` equals the viewport.
+- Day summary reached by `jumpTo`: panel opens, Canteen tab announced, `bunk-bell.progress.v1` written with shifts 1 and the unlock, summary sheet fits a 760 px screen.
+
+### Not yet verified
+- Real-device feel and frame rate: captures are software WebGL, so the adaptive quality guard and the phone render scale are untested on actual hardware.
+- The Playwright e2e suite was not rerun, and its touch layout snapshot is now stale (the pad changed shape).

@@ -16,6 +16,8 @@ export interface Run {
   commonsWindow?:number; discovered?:string[]; trackedQuest?:number; fest?:FestState; techRep?:number;
   campusJobs?:Partial<Record<CampusJobId,CampusJobState>>; trackedCampus?:CampusJobId; contacts?:CampusProfile;
   lastAnchor:Point; lastActive:number; lastDistraction:number; distance:number; windows:number; bestHeat:number;
+  /** Between-shift unlocks applied to this run, and the bag size they imply. */
+  unlocks?:string[]; bag?:number;
 }
 export const runKey="bunk-bell.run.v1";
 export const phase = (minute:number):Phase => minute>=config.dayEnd ? "Done" : minute>=config.lunchStart && minute<config.lunchEnd ? "Lunch" : "Class";
@@ -166,7 +168,7 @@ export function collect(run:Run,index:number) {
 
 export function buy(run:Run,id:Item) {
   const item=items.find(candidate=>candidate.id===id);
-  if (!item || run.coins<item.cost || run.inventory.length>=4) return false;
+  if (!item || run.coins<item.cost || run.inventory.length>=(run.bag??4)) return false;
   run.coins-=item.cost;
   run.inventory.push(item.id);
   return true;

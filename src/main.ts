@@ -34,6 +34,8 @@ import { drive } from "./controller.ts";
 import { jumper, jumpNoise } from './jump.ts';
 import { beginCampusJob, campusJobAction, campusJobs, cleanContacts, expireCampusJobs, leaveCampusJob, profileKey, type CampusJobId } from './campus-jobs.ts';
 import { keyboardCode, mappedAction, padActions, promptKey, rebind, type Device } from './input.ts';
+import { applyProgress, nextUnlock, progressKey, readProgress, recordShift, shiftResult, type Progress, type ShiftResult, type UnlockId } from './progress.ts';
+import { layoutFor, lookGain, renderScale, touchEnabled, type TouchSetting } from './touch-controls.ts';
 import { playerCamera } from './player-camera.ts';
 import type { Stimulus } from "./stealth.ts";
 import { visionCones, type SightCone } from './vision-cones.ts';
@@ -54,6 +56,11 @@ const storageKey=testMode?runKey+".test":runKey;
 function readSave() { try{return loadRun(localStorage.getItem(storageKey));}catch{return null;} }
 let saved=readSave();
 const readContacts=()=>{try{return cleanContacts(JSON.parse(localStorage.getItem(profileKey+(testMode?'.test':''))??'{}'));}catch{return {};}};
+// Between-shift unlocks live in their own key so a run save stays disposable.
+const progressStorageKey=progressKey+(testMode?'.test':'');
+const readSavedProgress=()=>{try{return readProgress(localStorage.getItem(progressStorageKey));}catch{return readProgress(null);}};
+let progress:Progress=readSavedProgress();
+const coarsePointer=()=>matchMedia('(pointer: coarse)').matches;
 
 function capturePointer(element:HTMLElement,id:number) {
   try {
@@ -152,9 +159,23 @@ async function boot() {
   let velocity={x:0,z:0};
   const jump=jumper();
   let bumps=0;
-  let device:Device=matchMedia('(pointer: coarse)').matches?'touch':'keyboard';
+  let device:Device=touchEnabled(options.touch as TouchSetting,coarsePointer())?'touch':'keyboard';
   function inputDevice(next:Device){device=next; document.body.dataset.input=next;}
-  inputDevice(device);
+  function applyTouchMode(){
+    if(touchEnabled(options.touch as TouchSetting,coarsePointer()))inputDevice('touch');
+    else if(device==='touch')inputDevice('keyboard');
+  }
+  function applyLayout(){document.body.dataset.layout=layoutFor(window.innerWidth,window.innerHeight);}
+  function frameTitle(){
+    const portrait=window.innerHeight>window.innerWidth*1.05;
+    camera.position.set(portrait?-2.6:-4.8,portrait?3.1:3.8,portrait?-9:-22);
+    camera.setTarget(new Vector3(portrait?1.6:2,portrait?4.4:5.3,portrait?18:23));
+  }
+  function haptic(milliseconds:number|number[]){
+    if(device!=='touch'||typeof navigator.vibrate!=='function')return;
+    try{navigator.vibrate(milliseconds);}catch{/* Vibration is a bonus, never a requirement. */}
+  }
+  applyTouchMode();applyLayout();
   let shoulder=1;
   const rigCamera=playerCamera();
   let hasPointerLock=false;
@@ -199,7 +220,7 @@ async function boot() {
     document.documentElement.style.setProperty("--scale",String(options.scale));
     document.body.classList.toggle("contrast",options.contrast);
     const ratio=window.devicePixelRatio||1;
-    engine.setHardwareScalingLevel(options.quality==="low"?1.5:options.quality==="high"?Math.max(.65,1/ratio):1);
+    engine.setHardwareScalingLevel(renderScale(ratio,coarsePointer(),options.quality));
     scene.shadowsEnabled=options.quality!=="low"&&!artView?.overhead;
     campus.shadows.filteringQuality=options.quality==="high"?ShadowGenerator.QUALITY_HIGH:options.quality==="low"?ShadowGenerator.QUALITY_LOW:ShadowGenerator.QUALITY_MEDIUM;
     cinema.setQuality(options.quality);
@@ -211,6 +232,18 @@ async function boot() {
   function persistSettings() {
     try{localStorage.setItem(settingsKey,JSON.stringify(options));}catch{/* In-memory settings still apply. */}
   }
+  let shiftClosed=false;
+  let shiftReport:ShiftResult|null=null;
+  let shiftEarned:UnlockId[]=[];
+  function finishShift(){
+    if(shiftClosed)return;
+    shiftClosed=true;
+    shiftReport=shiftResult(run,pages.filter(page=>page.taken).length);
+    const recorded=recordShift(progress,shiftReport);
+    progress=recorded.progress;shiftEarned=recorded.earned;
+    try{localStorage.setItem(progressStorageKey,JSON.stringify(progress));}catch{/* A private window still plays. */}
+    save(true);haptic(80);panel("done");
+  }
   function panel(next:Panel) {
     ui.select('onboard').hidden=true;
     clearInputs(); velocity={x:0,z:0};
@@ -219,14 +252,14 @@ async function boot() {
       audio.pause();ui.select('spatial-cues').hidden=true;
       if(activeRun)ui.update(run,danger,people.guards,options,nearbyCrowd,device,pages);
     }
-    if(next==="start") ui.setPanel(next,startScreen(saved,options));
+    if(next==="start") ui.setPanel(next,startScreen(saved,options,device));
     else if(next==="pause") ui.setPanel(next,pauseScreen(run));
     else if(next==="settings") ui.setPanel(next,settingsScreen(options,binding,ui.select("sheet").querySelector("details")?.open??false));
     else if(next==="shop") ui.setPanel(next,shopScreen(run));
     else if(next==='contract')ui.setPanel(next,contractScreen(run,contract));
     else if(next==="jobs") ui.setPanel(next,jobsScreen(run));
     else if(next==="map") ui.setPanel(next,mapScreen(run,people.guards,options.keys.map,pages));
-    else if(next==="done") ui.setPanel(next,doneScreen(run));
+    else if(next==="done") ui.setPanel(next,doneScreen(run,shiftReport??shiftResult(run,pages.filter(page=>page.taken).length),shiftEarned,nextUnlock(progress),progress));
     else ui.setPanel(null);
   }
   function start(next:Run) {
@@ -234,7 +267,8 @@ async function boot() {
     cargoProps.detach();
     people.dispose();
     people=population(scene,next.seed);
-    run=next;
+    run=applyProgress(next,progress);
+    shiftClosed=false;shiftReport=null;shiftEarned=[];
     run.contacts={...readContacts(),...saved?.contacts,...run.contacts};
     guideStart=run.distance;guideTime=run.elapsed;
     jump.reset(run.player);bumps=0;
@@ -253,7 +287,7 @@ async function boot() {
       ui.tell("Lunch bell. Students are heading for the canteen. Blend into the crowd.");
       ui.caption("[ Lunch bell · activity shifts to the canteen ]");
     } else if(phase(run.minute)==="Done") {
-      ui.caption("[ Last bell · campus shift complete ]"); save(true); panel("done");
+      ui.caption("[ Last bell · campus shift complete ]"); save(true); finishShift();
     } else {
       ui.tell(`${clock(run.minute)} bell · A new class window has started.`);
       ui.caption("[ Class bell ]");
@@ -489,7 +523,7 @@ async function boot() {
     }
     if(jump.supported&&movingSpeed>.25 && run.elapsed>=nextFoot){
       effects.step(p,sprinting);
-      const radius=(crouched?tuning.hearing.crouch:sprinting?tuning.hearing.sprint:walking?tuning.hearing.walk:tuning.hearing.run)*(effectOn(run,"quiet")?.40:1)*(sprinting&&effectOn(run,"chai")?1.12:1);
+      const radius=(crouched?tuning.hearing.crouch:sprinting?tuning.hearing.sprint:walking?tuning.hearing.walk:tuning.hearing.run)*(effectOn(run,"quiet")?.40:1)*(run.unlocks?.includes('quiet_soles')?.88:1)*(sprinting&&effectOn(run,"chai")?1.12:1);
       if(!sound || sound.expires<run.elapsed || sound.strength<20)sound={id:++soundId,position:{...p},radius,expires:run.elapsed+.32,strength:sprinting?11:walking||crouched?2.1:5.3};
       nextFoot=run.elapsed+(sprinting?.35:.52);
     }
@@ -522,7 +556,7 @@ async function boot() {
     }
     if(result.festMessage){ui.tell(result.festMessage,7);audio.cue('reward');save();}
     if(result.danger>=22 && danger<22 && run.elapsed-noticeAt>3){
-      noticeAt=run.elapsed;guideEvent(16,'The direction cue shows attention. Break sight before they approach.'); audio.cue("notice"); ui.caption(result.heardOnly?'[ A DC agent heard a sound ]':'[ A DC agent noticed something ]');
+      noticeAt=run.elapsed;guideEvent(16,'The direction cue shows attention. Break sight before they approach.'); audio.cue("notice"); haptic(25); ui.caption(result.heardOnly?'[ A DC agent heard a sound ]':'[ A DC agent noticed something ]');
     }
     danger=result.danger;
     if(result.caught && run.elapsed>=run.graceUntil && phase(run.minute)!=="Done"){
@@ -532,11 +566,11 @@ async function boot() {
       expireCampusJobs(run).forEach(msg=>ui.caption(msg));
       const expired=festClock(run);
       if(expired)ui.caption(expired);
-      audio.cue("caught");guideDone(128);
+      audio.cue("caught");haptic([40,70,40]);guideDone(128);
       ui.tell(`CONFRONTED · ${result.caught}: “Excellent attendance. Wrong venue.” −${loss} score · +35 Heat.`,7);
       ui.caption("[ Returned to Seminar 01 · your shift continues ]");
       jump.reset(run.player);yaw=Math.PI; run.heading=yaw; runner.root.rotation.y=yaw; rigCamera.reset(); sound=null; while(decoys.length)decoys.pop()!.mesh.dispose(); danger=0; velocity={x:0,z:0};
-      if(phase(run.minute)==="Done") panel("done");
+      if(phase(run.minute)==="Done") finishShift();
       save();
     }
     runner.pose(dt,run.player,dir,movingSpeed,crouched,run.quest.includes(2)?.4:0,true,'near',undefined,jump);
@@ -559,7 +593,8 @@ async function boot() {
   window.addEventListener("keydown",keyboard);
   window.addEventListener("keyup",event=>held.delete(keyboardCode(event)));
   window.addEventListener("blur",clearInputs);
-  window.addEventListener("resize",()=>engine.resize());
+  window.addEventListener("resize",()=>{engine.resize();applyLayout();if(ui.panel==='start')frameTitle();});
+  matchMedia('(pointer: coarse)').addEventListener?.('change',()=>applyTouchMode());
   window.addEventListener("pagehide",()=>save(true));
   document.addEventListener("visibilitychange",()=>{
     if(document.hidden){save(true);clearInputs();if(activeRun&&!ui.panel)panel("pause");}
@@ -584,7 +619,7 @@ async function boot() {
     if(document.pointerLockElement===canvas)look(event.movementX,event.movementY);
     else if(drag===event.pointerId){
       if(event.buttons===0){releasePointer(event);return;}
-      look(event.clientX-lastDrag.x,event.clientY-lastDrag.y);
+      look(event.clientX-lastDrag.x,event.clientY-lastDrag.y,lookGain(event.pointerType,1));
       lastDrag={x:event.clientX,y:event.clientY};
     }
   });
@@ -661,6 +696,7 @@ async function boot() {
       runner.pose(1,run.player,yaw,0);
     }
     applySettings();persistSettings();
+    if(key==="touch")applyTouchMode();
   });
   for(const button of document.querySelectorAll<HTMLButtonElement>("[data-hold]")){
     const key=button.dataset.hold as Action;
@@ -676,8 +712,8 @@ async function boot() {
 
   applySettings();
   // Frame the façade on the title screen, then cut to the playable starting position.
-  camera.position.set(-4.8,3.8,-22);
-  camera.setTarget(new Vector3(2,5.3,23));
+  // A portrait phone shows a narrow slice of the forecourt, so it gets its own framing.
+  frameTitle();
   runner.pose(1,spawn,0,0);
   campus.animate(0,run.quest,run.nodes.map(n=>n.stock));
   if(artView) {
@@ -724,6 +760,13 @@ async function boot() {
     __OHMYGAME_PLAYTEST__:{
       snapshot,reset:()=>{start(createRun(13571,"express"));return snapshot();},
       setSeed:(seed:number)=>{start(createRun(seed,"express"));return snapshot();},
+      // Jump the game clock so a capture can inspect the end of a shift without
+      // simulating eight real minutes. Dev-only, like the rest of this object.
+      jumpTo:(minute:number)=>{
+        run.minute=Math.min(959.5,Math.max(550,minute));run.lastActive=run.elapsed;step(1/60);
+        applyDaylight();placeCamera(1);updateSpatial();ui.update(run,danger,people.guards,options,nearbyCrowd,device,pages);
+        return snapshot();
+      },
       step:(milliseconds:number)=>{
         for(let i=0;i<Math.floor(Math.min(60000,Math.max(0,milliseconds))/(1000/60));i++)step(1/60);
         applyDaylight();

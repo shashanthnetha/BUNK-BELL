@@ -219,3 +219,62 @@ body[data-input="touch"]{#map-box{bottom:6.1rem;max-width:7.2rem}.objective{bott
 @media(max-width:620px){#hud .bell-slip{padding:.42rem .49rem}#hud #time{font-size:1.41rem}#hud #phase{font-size:.52rem}#hud .score-paper span{display:grid;gap:.11rem;padding:0 .29rem;font-size:.56rem}#hud .score-paper strong{font-size:.76rem}#hud .objective strong{font-size:.84rem}#hud .objective{padding:.42rem .49rem}}
 @media(prefers-reduced-motion:reduce){.world-job[data-state=AVAILABLE][data-focus=true] .job-symbol{animation:none}}
 body.contrast #hud{--field-dark:#0e1519;--field-paper:#fff9e6}
+
+/* Phase 7 · phone build. Thumb-sized pads that keep clear of the HUD, edges
+   that respect the home bar and notch, and a summary sheet that fits. */
+body{overscroll-behavior:none}
+body[data-input="touch"]{
+  #touch{bottom:max(.5rem,env(safe-area-inset-bottom));left:max(.45rem,env(safe-area-inset-left));right:max(.45rem,env(safe-area-inset-right))}
+  #touch button{min-height:3rem;min-width:2.9rem;font-size:.78rem;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  #touch button:active{border-color:#ffe6b3;background:#2c463f}
+  .dpad{grid-template-columns:repeat(3,3rem);gap:.26rem}
+  .touch-actions{display:grid;grid-template-columns:repeat(3,minmax(2.9rem,1fr));gap:.26rem;align-items:stretch}
+  #touch .t-small{min-height:2.3rem;font-size:.6rem;letter-spacing:.02em;opacity:.94}
+  #touch .t-wide{grid-column:1/-1;min-height:3.15rem;font-weight:800;color:#172524;background:#f3dab0}
+  #touch [data-hold="sprint"]{border-color:#9fd3c8}
+  #map-box .map-title kbd{display:none}
+  #map-box .map-title{justify-content:center}
+}
+/* Portrait: pads own the bottom, the map and pause move up the right edge, and
+   the interaction prompt sits above the thumb instead of across it. */
+body[data-input="touch"][data-layout="portrait"]{
+  #map-box{top:calc(3.4rem + env(safe-area-inset-top));right:max(.45rem,env(safe-area-inset-right));left:auto;bottom:auto;width:min(6.8rem,29vw)}
+  .objective{top:calc(6.5rem + env(safe-area-inset-top));bottom:auto;left:max(.45rem,env(safe-area-inset-left));max-width:44vw}
+  .bottom-right{top:calc(10.7rem + env(safe-area-inset-top));bottom:auto;right:max(.45rem,env(safe-area-inset-right))}
+  .interaction{bottom:calc(10.2rem + env(safe-area-inset-bottom));left:auto;right:max(.45rem,env(safe-area-inset-right));transform:none;width:auto;max-width:64vw;text-align:right}
+  #caption{margin-left:auto;max-width:100%}
+  #toast{top:calc(13.4rem + env(safe-area-inset-top));max-width:88vw}
+}
+/* Landscape phones: short screen, so the pads tighten and the tall cards go. */
+body[data-input="touch"][data-layout="landscape"]{
+  #touch button{min-height:2.5rem;min-width:2.4rem;font-size:.7rem}
+  .dpad{grid-template-columns:repeat(3,2.5rem);gap:.2rem}
+  .touch-actions{grid-template-columns:repeat(3,minmax(2.4rem,1fr));gap:.2rem}
+  #touch .t-small{min-height:1.95rem;font-size:.55rem}
+  #touch .t-wide{min-height:2.6rem}
+  .objective{display:none}
+  #map-box{top:calc(3rem + env(safe-area-inset-top));right:max(.4rem,env(safe-area-inset-right));left:auto;bottom:auto;width:min(6.6rem,17vh)}
+  #map-box .map-title{font-size:.44rem;letter-spacing:.02em;padding:.24rem .2rem}
+  .bottom-right{top:calc(8.9rem + env(safe-area-inset-top));bottom:auto;right:max(.4rem,env(safe-area-inset-right))}
+  .interaction{bottom:calc(9.4rem + env(safe-area-inset-bottom));left:auto;right:max(.4rem,env(safe-area-inset-right));transform:none;width:auto;max-width:46vw;text-align:right}
+  #caption{margin-left:auto}
+  #toast{top:calc(6.4rem + env(safe-area-inset-top));max-width:70vw;font-size:.7rem}
+}
+
+/* Shift summary: what you got away with, and what it opened up. */
+.results-note{font-size:.79rem;color:var(--muted);margin:.25rem 0 0}
+.unlock-card{margin:1rem 0;padding:.72rem .82rem;background:#1c2f2a;border:1px solid var(--hairline);border-left:.18rem solid var(--gold);border-radius:.26rem}
+.unlock-card small{display:block;font-size:.55rem;letter-spacing:.145em;color:var(--gold);margin-bottom:.45rem}
+#sheet .unlock-card p{font-size:.74rem;margin:.4rem 0 0}
+.unlock{display:grid;gap:.1rem;padding:.34rem 0;border-top:1px solid #ffffff1a}
+.unlock strong{font-size:.86rem;color:#fff2d0}
+.unlock span{font-size:.72rem;color:#dcd3ba;line-height:1.35}
+.next-unlock{border-top:1px dashed #ffffff2b;padding-top:.5rem;color:#cfc6ae}
+.lifetime{font-size:.66rem;letter-spacing:.06em;color:#b6b19b;margin:.2rem 0 0}
+@media(max-width:620px){
+  .shift-summary{gap:.42rem;margin:.85rem 0}
+  .shift-summary dd{font-size:1.04rem}
+  .results strong{font-size:2.85rem}
+  #sheet .unlock-card{padding:.6rem .65rem}
+}
+@media(max-height:640px){#sheet{max-height:calc(100dvh - 1rem)}}
