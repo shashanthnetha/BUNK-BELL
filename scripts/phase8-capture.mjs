@@ -13,12 +13,17 @@ const directory = process.env.BUNK_SCREENSHOTS ?? "/downloads/phase8";
 mkdirSync(directory, { recursive: true });
 const report = { stage };
 const errors = [];
-const post = stage === "rain" || stage === "inspection" ? "" : "&nopost";
+const post = stage === "rain" || stage === "inspection" || stage === "phonebug" ? "" : "&nopost";
 
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const phone = stage === "phonebug";
+const wide = process.env.BUNK_WIDE === "1";
+const page = await browser.newPage(phone
+  ? { viewport: wide ? { width: 1600, height: 719 } : { width: 780, height: 360 }, hasTouch: true, isMobile: true, deviceScaleFactor: wide ? 1 : 2 }
+  : { viewport: { width: 1440, height: 900 } });
 page.on("console", m => { if (m.type() === "error") errors.push(m.text().slice(0, 300)); });
 page.on("pageerror", e => errors.push(String(e).slice(0, 300)));
 
+const innerHeightFallback = (p, f) => Math.round((process.env.BUNK_WIDE === '1' ? 719 : 360) * f);
 const seedFor = wanted => page.evaluate(name => {
   for (let seed = 1; seed < 400; seed++) {
     const snap = window.__OHMYGAME_PLAYTEST__.setSeed(seed);
@@ -30,6 +35,11 @@ const seedFor = wanted => page.evaluate(name => {
 try {
   await page.goto(new URL("/?playtest&renderer=webgl" + post + "&perf", origin).href, { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => window.__OHMYGAME_PLAYTEST__?.snapshot().ready, { timeout: 95000 });
+
+  if (stage === "phonebug") {
+    await page.evaluate(() => window.__OHMYGAME_PLAYTEST__.setSeed(6627));
+    await page.waitForTimeout(800);
+  }
 
   if (stage === "rain") {
     report.seed = await seedFor("rain");
@@ -102,6 +112,85 @@ try {
     report.text = (await page.locator("#sheet").innerText()).replace(/\s+/g, " ");
   }
 
+
+
+  if (stage === "phonebug") {
+    const drag = async (fromY, toY, steps = 8) => page.evaluate(async ({ fromY, toY, steps }) => {
+      const canvas = document.querySelector("#game");
+      const x = innerWidth * .5;
+      const send = (type, y, buttons) => canvas.dispatchEvent(new PointerEvent(type, {
+        pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, clientY: y, buttons, bubbles: true, cancelable: true,
+      }));
+      send("pointerdown", fromY, 1);
+      for (let i = 1; i <= steps; i++) {
+        send("pointermove", fromY + (toY - fromY) * i / steps, 1);
+        await new Promise(r => setTimeout(r, 16));
+      }
+      send("pointerup", toY, 0);
+    }, { fromY, toY, steps });
+    const state = () => page.evaluate(() => {
+      const snap = window.__OHMYGAME_PLAYTEST__.snapshot();
+      const engine = window.__OHMYGAME_SCENE__.getEngine();
+      const canvas = document.querySelector("#game");
+      return { camera: snap.camera, player: snap.run.player, boom: Number(snap.boomFraction?.toFixed?.(3) ?? snap.boomFraction), crouched: snap.crouched, layout: document.body.dataset.layout, device: snap.device,
+        hardwareScaling: engine.getHardwareScalingLevel(), dpr: devicePixelRatio, css: [innerWidth, innerHeight],
+        backing: [canvas.width, canvas.height], fov: Number(window.__OHMYGAME_SCENE__.activeCamera.fov.toFixed(3)) };
+    });
+    report.start = await state();
+    await page.screenshot({ path: `${directory}/bug-phone-start.png` });
+    // Drag hard downward (look down to the pitch limit), then hard upward.
+    for (let i = 0; i < 2; i++) await drag(innerHeightFallback(page, 0.2), innerHeightFallback(page, 0.98));
+    await page.waitForTimeout(500);
+    report.lookDown = await state();
+    await page.screenshot({ path: `${directory}/bug-phone-lookdown.png` });
+    for (let i = 0; i < 3; i++) await drag(innerHeightFallback(page, 0.95), innerHeightFallback(page, 0.05));
+    await page.waitForTimeout(500);
+    report.lookUp = await state();
+    await page.screenshot({ path: `${directory}/bug-phone-lookup.png` });
+    for (let i = 0; i < 2; i++) await drag(innerHeightFallback(page, 0.3), innerHeightFallback(page, 0.9));
+    await page.waitForTimeout(500);
+    report.lookDownAgain = await state();
+    await page.screenshot({ path: `${directory}/bug-phone-lookdown2.png` });
+  }
+
+
+  if (stage === "perf") {
+    await page.evaluate(() => window.__OHMYGAME_PLAYTEST__.setSeed(6627));
+    await page.evaluate(() => window.__OHMYGAME_PLAYTEST__.step(600));
+    await page.waitForTimeout(6000);
+    report.perfText = await page.evaluate(() => document.querySelector("#perf")?.textContent);
+    await page.screenshot({ path: `${directory}/perf-software.png` });
+    report.perf = await page.evaluate(() => {
+      const scene = window.__OHMYGAME_SCENE__;
+      const engine = scene.getEngine();
+      const groups = new Map();
+      let total = 0, casters = 0;
+      for (const mesh of scene.meshes) {
+        const tris = Math.round(mesh.getTotalIndices() / 3);
+        if (!tris) continue;
+        total += tris;
+        const key = mesh.name.replace(/[\d]+/g, "#").slice(0, 34);
+        const row = groups.get(key) ?? { key, tris: 0, meshes: 0 };
+        row.tris += tris; row.meshes += 1;
+        groups.set(key, row);
+        if (mesh.receiveShadows || mesh.isPickable) casters += 0;
+      }
+      const top = [...groups.values()].sort((a, b) => b.tris - a.tris).slice(0, 14);
+      const shadowMap = scene.lights.find(l => l.getShadowGenerator?.())?.getShadowGenerator?.()?.getShadowMap?.();
+      const active = scene.getActiveMeshes();
+      return {
+        totalTris: total, activeTris: Math.round(scene.getActiveIndices() / 3),
+        activeMeshes: active.length, sceneMeshes: scene.meshes.length,
+        top, shadowsEnabled: scene.shadowsEnabled, shadowMapSize: shadowMap?.getSize?.() ?? null,
+        shadowCasters: shadowMap?.renderList?.length ?? null, shadowRefresh: shadowMap?.refreshRate ?? null,
+        quality: document.querySelector('[data-setting="quality"]')?.value ?? null,
+        hardwareScaling: engine.getHardwareScalingLevel(), layout: document.body.dataset.layout,
+        glRenderer: engine.getGlInfo?.().renderer ?? null, fps: window.__OHMYGAME_PLAYTEST__.snapshot().fps,
+        toast: document.querySelector("#toast")?.textContent,
+        particles: scene.particleSystems.length,
+      };
+    });
+  }
 
   if (stage === "rest") {
     report.day = await page.evaluate(() => window.__OHMYGAME_PLAYTEST__.setSeed(6627).run.eventDay);

@@ -18,22 +18,26 @@ export function cinematicLook(scene: Scene, camera: Camera, flags: { post?: bool
   pipeline.samples = 1;
   pipeline.fxaaEnabled = true;
 
+  // With the post pipeline off (software WebGL) there is no image processing
+  // block to grade; the scene renders straight to the canvas.
   const grade = pipeline.imageProcessing;
-  grade.toneMappingEnabled = true;
-  grade.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  grade.exposure = 1.16;
-  grade.contrast = 1.18;
-  const curves = new ColorCurves();
-  curves.globalSaturation = 22;
-  curves.shadowsSaturation = 6;
-  curves.highlightsSaturation = -4;
-  grade.colorCurvesEnabled = true;
-  grade.colorCurves = curves;
-  grade.vignetteEnabled = true;
-  grade.vignetteWeight = 1.25;
-  grade.vignetteColor = new Color4(0.03, 0.026, 0.02, 0);
-  grade.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
-  grade.ditheringEnabled = true;
+  if (grade) {
+    grade.toneMappingEnabled = true;
+    grade.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
+    grade.exposure = 1.16;
+    grade.contrast = 1.18;
+    const curves = new ColorCurves();
+    curves.globalSaturation = 22;
+    curves.shadowsSaturation = 6;
+    curves.highlightsSaturation = -4;
+    grade.colorCurvesEnabled = true;
+    grade.colorCurves = curves;
+    grade.vignetteEnabled = true;
+    grade.vignetteWeight = 1.25;
+    grade.vignetteColor = new Color4(0.03, 0.026, 0.02, 0);
+    grade.vignetteBlendMode = ImageProcessingConfiguration.VIGNETTEMODE_MULTIPLY;
+    grade.ditheringEnabled = true;
+  }
 
   pipeline.bloomThreshold = 0.84;
   pipeline.bloomWeight = 0.22;

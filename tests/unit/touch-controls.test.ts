@@ -16,6 +16,11 @@ test('a wide window keeps the desktop HUD and narrow ones pick a thumb side',()=
   assert.equal(layoutFor(768,1024),'portrait');
   assert.equal(layoutFor(844,390),'landscape');
   assert.equal(layoutFor(900,560),'landscape');
+  // A thumb-driven browser that reports a desktop-sized viewport still gets the
+  // touch layout, or the pads land on top of the pause chip.
+  assert.equal(layoutFor(1600,719,true),'landscape');
+  assert.equal(layoutFor(1600,719,false),'desktop');
+  assert.equal(layoutFor(820,1180,true),'portrait');
 });
 
 test('phones render below native device pixels, desktops keep their old rules',()=>{

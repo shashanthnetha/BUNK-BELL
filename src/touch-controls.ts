@@ -14,9 +14,12 @@ export function touchEnabled(setting: TouchSetting, coarsePointer: boolean) {
 /**
  * Body layout class. A wide window keeps the desktop HUD; anything narrower
  * picks a side for the thumbs, which is what decides where the pads sit.
+ * A coarse pointer is a thumb-driven device whatever the window reports: an
+ * Android browser can hand us a 1600x719 viewport at dpr 1, and the desktop
+ * rules then put the pads on top of the pause chip.
  */
-export function layoutFor(width: number, height: number): Layout {
-  if (width > 900 && height > 560) return 'desktop';
+export function layoutFor(width: number, height: number, coarsePointer = false): Layout {
+  if (!coarsePointer && width > 900 && height > 560) return 'desktop';
   return height >= width ? 'portrait' : 'landscape';
 }
 

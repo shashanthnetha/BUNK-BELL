@@ -91,6 +91,11 @@ async function renderer() {
 async function boot() {
   const engine=await renderer();
   if (engine instanceof Engine && engine.webGLVersion<1) throw new Error("WebGL is unavailable.");
+  // A phone whose browser falls back to software WebGL (SwiftShader/llvmpipe)
+  // renders this campus at about one frame a second and breaks the depth-based
+  // passes: the ground goes black. Detect it and drop to a frame budget that
+  // software rasterisation can actually hit.
+  const softwareRenderer=engine instanceof Engine&&/swiftshader|llvmpipe|softpipe|software/i.test(engine.getGlInfo?.().renderer??"");
   const scene=new Scene(engine);
   const profile=import.meta.env.DEV && search.has("perf");
   const metrics=testMode||profile ? new SceneInstrumentation(scene) : null;
@@ -98,7 +103,7 @@ async function boot() {
   const camera=new FreeCamera("campus shoulder camera",new Vector3(.8,3.5,-20),scene);
   camera.fov=1.09; camera.minZ=.065; camera.maxZ=125; camera.inputs.clear();
   scene.activeCamera=camera;
-  const cinema=cinematicLook(scene,camera,{post:!search.has('nopost'),ssao:!search.has('nossao'),bloom:!search.has('nobloom'),sharpen:!search.has('nosharpen'),grade:!search.has('nograde'),ldr:search.has('ldr')});
+  const cinema=cinematicLook(scene,camera,{post:!softwareRenderer&&!search.has('nopost'),ssao:!softwareRenderer&&!search.has('nossao'),bloom:!softwareRenderer&&!search.has('nobloom'),sharpen:!search.has('nosharpen'),grade:!softwareRenderer&&!search.has('nograde'),ldr:search.has('ldr')||softwareRenderer});
   const applyDaylight=()=>{
     // A rain day is the same clock under an overcast sky, not a different palette.
     const d=overcast(daylightAt(run.minute),run.eventDay==='rain');
@@ -169,7 +174,7 @@ async function boot() {
     if(touchEnabled(options.touch as TouchSetting,coarsePointer()))inputDevice('touch');
     else if(device==='touch')inputDevice('keyboard');
   }
-  function applyLayout(){document.body.dataset.layout=layoutFor(window.innerWidth,window.innerHeight);}
+  function applyLayout(){document.body.dataset.layout=layoutFor(window.innerWidth,window.innerHeight,touchEnabled(options.touch as TouchSetting,coarsePointer()));}
   function frameTitle(){
     const portrait=window.innerHeight>window.innerWidth*1.05;
     camera.position.set(portrait?-2.6:-4.8,portrait?3.1:3.8,portrait?-9:-22);
@@ -206,7 +211,7 @@ async function boot() {
   let fps=0;
   let worstMs=0;
   // The preset the player chose is the ceiling for automatic adjustment.
-  const qualityCeiling=options.quality as Quality;
+  const qualityCeiling=(softwareRenderer?"low":options.quality) as Quality;
   const touchHeld=(key:Action)=>{
     for(const action of touch.values())if(action===key)return true;
     return false;
@@ -224,8 +229,8 @@ async function boot() {
     document.documentElement.style.setProperty("--scale",String(options.scale));
     document.body.classList.toggle("contrast",options.contrast);
     const ratio=window.devicePixelRatio||1;
-    engine.setHardwareScalingLevel(renderScale(ratio,coarsePointer(),options.quality));
-    scene.shadowsEnabled=options.quality!=="low"&&!artView?.overhead;
+    engine.setHardwareScalingLevel(softwareRenderer?1.6:renderScale(ratio,coarsePointer(),options.quality));
+    scene.shadowsEnabled=!softwareRenderer&&options.quality!=="low"&&!artView?.overhead;
     campus.shadows.filteringQuality=options.quality==="high"?ShadowGenerator.QUALITY_HIGH:options.quality==="low"?ShadowGenerator.QUALITY_LOW:ShadowGenerator.QUALITY_MEDIUM;
     cinema.setQuality(options.quality);
     audio.volume(options.master,options.effects,options.music);
@@ -286,6 +291,7 @@ async function boot() {
     rain.follow(run.player);
     const day=dayModifiers(run.eventDay??'ordinary');
     if((run.eventDay??'ordinary')!=='ordinary'){ui.tell(`${day.label} · ${day.detail}`,9);ui.caption(`[ ${day.label} ]`);}
+    if(softwareRenderer)ui.tell("No hardware 3D in this browser: reduced graphics, and it will stay slow.",9);
     save(true);
   }
   function newRun(pace:Pace) { start(createRun(testMode?13571:Math.floor(Math.random()*0xffffffff),pace)); }
