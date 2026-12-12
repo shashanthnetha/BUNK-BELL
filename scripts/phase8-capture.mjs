@@ -192,6 +192,24 @@ try {
     });
   }
 
+
+  if (stage === "boot") {
+    const started = Date.now();
+    await page.waitForFunction(() => window.__OHMYGAME_PLAYTEST__?.snapshot().ready, { timeout: 90000 });
+    const readyMs = Date.now() - started;
+    await page.waitForFunction(() => window.__OHMYGAME_PLAYTEST__.snapshot().panel === "start", { timeout: 30000 });
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `${directory}/boot-software.png` });
+    report.boot = await page.evaluate(() => ({
+      panel: window.__OHMYGAME_PLAYTEST__.snapshot().panel,
+      overlayHidden: document.querySelector("#overlay")?.hidden,
+      sheetText: (document.querySelector("#sheet")?.innerText ?? "").slice(0, 160),
+      softwareToast: document.querySelector("#toast")?.textContent ?? null,
+      renderer: window.__OHMYGAME_SCENE__.getEngine().getGlInfo?.().renderer ?? null,
+    }));
+    report.readyMs = readyMs;
+  }
+
   if (stage === "rest") {
     report.day = await page.evaluate(() => window.__OHMYGAME_PLAYTEST__.setSeed(6627).run.eventDay);
     await page.waitForTimeout(300);

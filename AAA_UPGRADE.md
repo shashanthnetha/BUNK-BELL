@@ -148,3 +148,27 @@ A shift used to be the same shift every time: same light, same jobs, same crowd 
 - Real-device frame rate with rain on screen (captures are software WebGL; the rain system is one particle draw call but has not been profiled on hardware).
 - The inspection Heat creep and the clean-sheet bonus have not been played through by a human at real speed; the balance (0.14/s creep, 25 Heat line) is a first pass.
 - The Playwright e2e suite was not rerun (its touch snapshot was already stale after phase 7).
+
+## Phase 8b — Boot resilience and three named render paths (Dec 12)
+
+His MacBook M3 got "Couldn't open the campus" and his Android phone sat on "Loading the courtyard…". Both were boot failures, not gameplay ones.
+
+### What was wrong
+- A single 3D context request was treated as final. Babylon asks for WebGL2 first; when a browser refuses that one request (power-saving GPU switching, a driver caveat, a stale adapter) the old code went straight to the dead-end screen.
+- Chrome marks a canvas unusable after a failed context request, so retrying on the same element cannot work: the retry has to happen on a fresh canvas.
+- The loading sheet waited for `scene.isReady()` with no ceiling. When a post-process shader fails to compile on a driver, readiness can never arrive, so the loader never cleared. The SSAO2 pipeline was also constructed (and its shaders compiled) even on the reduced path where it is never attached.
+
+### What it does now
+- **Retries, then a fresh canvas, then degrades.** WebGPU is tried, then WebGL with `failIfMajorPerformanceCaveat:false` at high performance, then at default, then at low power with WebGL1 only, and finally once on a brand new canvas. Only if every one fails does the player see a message, and that message now offers "Try again" and "Retry with reduced graphics" instead of a dead end.
+- **Three named paths**, chosen from the context actually returned plus the device class (never the user agent): `desktop` (full post stack, SSAO, bloom, shadows), `mobile` (grade and FXAA, no SSAO, no bloom, shadows at the phone quality tier), `software` (no post at all, no shadows, 1.6 render scale, low ceiling). A context that only worked on a retry is treated as `software`. The path is exposed on the playtest snapshot and printed at the front of the debug overlay, so a device's path is readable in one glance.
+- **The loader always clears**: on the first finished scene, or after 12 s, whichever comes first.
+- SSAO2 is only constructed when it will be attached, so a driver that rejects those shaders no longer stalls boot on the reduced paths.
+
+### Verified
+- `npm run build` green, `npm test` 116/116.
+- Local software-WebGL session (ANGLE SwiftShader): boots to the title screen in about 13 s with renderPath "software", shadows off, hardware scaling 1.6, zero console errors.
+- Forced context failure: a page that makes the first two getContext("webgl*") calls return null still reaches the title screen (about 11 s) on the fresh-canvas retry, same path, zero errors.
+- Before this change the same forced-failure run hung on "Loading the courtyard…" with SSAO shader compile errors: that is the hang he reported.
+
+### Not verified
+- A real GPU desktop session from the sandbox (the sandbox is software-only); the desktop path was checked through the live site in a normal GPU browser, which loads the title screen.

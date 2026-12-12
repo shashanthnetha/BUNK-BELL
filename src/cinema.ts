@@ -51,15 +51,17 @@ export function cinematicLook(scene: Scene, camera: Camera, flags: { post?: bool
   pipeline.chromaticAberrationEnabled = false;
   pipeline.grainEnabled = false;
 
-  const ssao = new SSAO2RenderingPipeline("campus ambient occlusion", scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, useSSAO ? [camera] : [], true);
-  ssao.radius = 2.1;
+  // Only build SSAO when it will be used: constructing it compiles the AO
+  // shaders, and a driver that rejects them can hang the first frame.
+  const ssao = useSSAO ? new SSAO2RenderingPipeline("campus ambient occlusion", scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [camera], true) : null;
+  if (ssao) { ssao.radius = 2.1;
   ssao.totalStrength = 1.05;
   ssao.base = 0.14;
   ssao.samples = 8;
   ssao.maxZ = 115;
   ssao.minZAspect = 0.2;
   ssao.expensiveBlur = false;
-  ssao.epsilon = 0.02;
+  ssao.epsilon = 0.02; }
 
   const manager = scene.postProcessRenderPipelineManager;
   let ssaoAttached = useSSAO;
@@ -72,9 +74,8 @@ export function cinematicLook(scene: Scene, camera: Camera, flags: { post?: bool
     pipeline.samples = high ? 4 : 1;
     pipeline.bloomEnabled = med && allowBloom;
     pipeline.bloomWeight = high ? 0.3 : 0.22;
-    ssao.samples = high ? 16 : 8;
-    ssao.totalStrength = high ? 1.25 : 1.05;
-    const wantSSAO = med && useSSAO;
+    if (ssao) { ssao.samples = high ? 16 : 8; ssao.totalStrength = high ? 1.25 : 1.05; }
+    const wantSSAO = med && useSSAO && !!ssao;
     if (wantSSAO && !ssaoAttached) { manager.attachCamerasToRenderPipeline("campus ambient occlusion", camera); ssaoAttached = true; }
     else if (!wantSSAO && ssaoAttached) { manager.detachCamerasFromRenderPipeline("campus ambient occlusion", camera); ssaoAttached = false; }
   }

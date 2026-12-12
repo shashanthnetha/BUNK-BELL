@@ -47,7 +47,7 @@ import { strideSteps } from './guard-audio.ts';
 import "./style.css";
 
 const ui=mountUI(document.querySelector<HTMLDivElement>("#app")!);
-const canvas=ui.canvas;
+let canvas=ui.canvas;
 const options=settings();
 const audio=soundscape();
 const search=new URLSearchParams(location.search);
@@ -73,8 +73,15 @@ function capturePointer(element:HTMLElement,id:number) {
   }
 }
 
+// A browser refusing the first context request does not mean there is no 3D to
+// be had: power-saving GPU switching, a driver caveat or a stale WebGPU adapter
+// all fail once and succeed on the next shape of the request. Try the shapes,
+// then degrade, and only then tell the player anything.
+let reducedGraphics=search.has("safe");
+
 async function renderer() {
-  if (search.get("renderer")!=="webgl") {
+  const failures:string[]=[];
+  if (search.get("renderer")!=="webgl" && !reducedGraphics) {
     let gpu:import("@babylonjs/core/Engines/webgpuEngine.js").WebGPUEngine|undefined;
     try {
       const { WebGPUEngine } = await import("@babylonjs/core/Engines/webgpuEngine.js");
@@ -83,12 +90,53 @@ async function renderer() {
         await gpu.initAsync();
         return gpu;
       }
-    } catch(error) { console.info("Selecting WebGL after WebGPU initialization",error); gpu?.dispose(); }
+      failures.push("webgpu: unsupported");
+    } catch(error) { console.info("Selecting WebGL after WebGPU initialization",error); failures.push("webgpu: "+String(error).slice(0,90)); gpu?.dispose(); }
   }
-  return new Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true},false);
+  const attempts:any[]=reducedGraphics
+    ? [{antialias:false,options:{preserveDrawingBuffer:false,stencil:true,failIfMajorPerformanceCaveat:false,powerPreference:"low-power"}}]
+    : [
+      {antialias:true,options:{preserveDrawingBuffer:false,stencil:true,failIfMajorPerformanceCaveat:false,powerPreference:"high-performance"}},
+      {antialias:true,options:{preserveDrawingBuffer:false,stencil:true,failIfMajorPerformanceCaveat:false,powerPreference:"default"}},
+      {antialias:false,options:{preserveDrawingBuffer:false,stencil:true,failIfMajorPerformanceCaveat:false,powerPreference:"low-power",disableWebGL2Support:true}},
+    ];
+  for(const [index,attempt] of attempts.entries()) {
+    try {
+      const engine=new Engine(canvas,attempt.antialias,attempt.options,false);
+      if (engine.webGLVersion<1) throw new Error("no WebGL context");
+      // A later attempt only succeeded because the earlier ones were refused:
+      // that is a machine running below its full 3D setup.
+      if (index>0) reducedGraphics=true;
+      return engine;
+    } catch(error) {
+      failures.push(`webgl${index+1}: ${String(error).slice(0,90)}`);
+      console.info(`WebGL attempt ${index+1} failed`,error);
+    }
+  }
+  // Chrome marks a canvas as unusable after a failed context request, so a
+  // retry on the same element cannot succeed even when the GPU is fine. Give
+  // the last attempt a brand new canvas.
+  try {
+    const fresh=document.createElement("canvas");
+    fresh.id="game";
+    fresh.className=canvas.className;
+    fresh.tabIndex=0;
+    fresh.setAttribute("aria-label",canvas.getAttribute("aria-label")??"Third-person campus gameplay");
+    canvas.id="game-failed";
+    canvas.replaceWith(fresh);
+    canvas=fresh;
+    reducedGraphics=true;
+    const engine=new Engine(canvas,false,{preserveDrawingBuffer:false,stencil:true,failIfMajorPerformanceCaveat:false,powerPreference:"low-power"},false);
+    if (engine.webGLVersion<1) throw new Error("no WebGL context");
+    return engine;
+  } catch(error) {
+    failures.push(`fresh canvas: ${String(error).slice(0,90)}`);
+  }
+  throw new Error(`no 3D context (${failures.join(" | ")})`);
 }
 
 async function boot() {
+  const bootAt=performance.now();
   const engine=await renderer();
   if (engine instanceof Engine && engine.webGLVersion<1) throw new Error("WebGL is unavailable.");
   // A phone whose browser falls back to software WebGL (SwiftShader/llvmpipe)
@@ -96,6 +144,12 @@ async function boot() {
   // passes: the ground goes black. Detect it and drop to a frame budget that
   // software rasterisation can actually hit.
   const softwareRenderer=engine instanceof Engine&&/swiftshader|llvmpipe|softpipe|software/i.test(engine.getGlInfo?.().renderer??"");
+  // Three named render paths. The choice is made from the context we actually
+  // got (software rasteriser, or a fallback attempt that only worked on a
+  // second try) plus the device class, never from the user agent string.
+  const touchDevice=touchEnabled(options.touch as TouchSetting,coarsePointer())||matchMedia('(any-pointer: coarse)').matches;
+  const renderPath:'desktop'|'mobile'|'software'=softwareRenderer||reducedGraphics?'software':touchDevice?'mobile':'desktop';
+  let reduced=renderPath==='software';
   const scene=new Scene(engine);
   const profile=import.meta.env.DEV && search.has("perf");
   const metrics=testMode||profile ? new SceneInstrumentation(scene) : null;
@@ -103,7 +157,21 @@ async function boot() {
   const camera=new FreeCamera("campus shoulder camera",new Vector3(.8,3.5,-20),scene);
   camera.fov=1.09; camera.minZ=.065; camera.maxZ=125; camera.inputs.clear();
   scene.activeCamera=camera;
-  const cinema=cinematicLook(scene,camera,{post:!softwareRenderer&&!search.has('nopost'),ssao:!softwareRenderer&&!search.has('nossao'),bloom:!softwareRenderer&&!search.has('nobloom'),sharpen:!search.has('nosharpen'),grade:!softwareRenderer&&!search.has('nograde'),ldr:search.has('ldr')||softwareRenderer});
+  // desktop: the full stack. mobile: no SSAO and no bloom, grade and FXAA kept.
+  // software: nothing but the scene itself.
+  const flags=renderPath==='software'
+    ? {post:false,ssao:false,bloom:false,sharpen:false,grade:false,ldr:true}
+    : {post:!search.has('nopost'),ssao:renderPath==='desktop'&&!search.has('nossao'),bloom:renderPath==='desktop'&&!search.has('nobloom'),sharpen:!search.has('nosharpen'),grade:!search.has('nograde'),ldr:search.has('ldr')};
+  let cinema:ReturnType<typeof cinematicLook>;
+  try {
+    cinema=cinematicLook(scene,camera,flags);
+  } catch(error) {
+    // A driver that rejects the post stack still renders the campus: lose the
+    // grade rather than the game.
+    console.error("Post-processing unavailable, running without it",error);
+    reduced=true;
+    cinema=cinematicLook(scene,camera,{post:false,ssao:false,bloom:false,sharpen:false,grade:false,ldr:true});
+  }
   const applyDaylight=()=>{
     // A rain day is the same clock under an overcast sky, not a different palette.
     const d=overcast(daylightAt(run.minute),run.eventDay==='rain');
@@ -211,7 +279,7 @@ async function boot() {
   let fps=0;
   let worstMs=0;
   // The preset the player chose is the ceiling for automatic adjustment.
-  const qualityCeiling=(softwareRenderer?"low":options.quality) as Quality;
+  const qualityCeiling=(renderPath==='software'?"low":renderPath==='mobile'&&(options.quality as Quality)==='high'?"medium":options.quality) as Quality;
   const touchHeld=(key:Action)=>{
     for(const action of touch.values())if(action===key)return true;
     return false;
@@ -229,8 +297,8 @@ async function boot() {
     document.documentElement.style.setProperty("--scale",String(options.scale));
     document.body.classList.toggle("contrast",options.contrast);
     const ratio=window.devicePixelRatio||1;
-    engine.setHardwareScalingLevel(softwareRenderer?1.6:renderScale(ratio,coarsePointer(),options.quality));
-    scene.shadowsEnabled=!softwareRenderer&&options.quality!=="low"&&!artView?.overhead;
+    engine.setHardwareScalingLevel(reduced?1.6:renderScale(ratio,coarsePointer(),options.quality));
+    scene.shadowsEnabled=!reduced&&options.quality!=="low"&&!artView?.overhead;
     campus.shadows.filteringQuality=options.quality==="high"?ShadowGenerator.QUALITY_HIGH:options.quality==="low"?ShadowGenerator.QUALITY_LOW:ShadowGenerator.QUALITY_MEDIUM;
     cinema.setQuality(options.quality);
     audio.volume(options.master,options.effects,options.music);
@@ -291,7 +359,7 @@ async function boot() {
     rain.follow(run.player);
     const day=dayModifiers(run.eventDay??'ordinary');
     if((run.eventDay??'ordinary')!=='ordinary'){ui.tell(`${day.label} · ${day.detail}`,9);ui.caption(`[ ${day.label} ]`);}
-    if(softwareRenderer)ui.tell("No hardware 3D in this browser: reduced graphics, and it will stay slow.",9);
+    if(renderPath==='software')ui.tell(softwareRenderer?"No hardware 3D in this browser: software graphics, and it will stay slow.":"Software graphics path: this browser refused the full 3D setup.",9);
     save(true);
   }
   function newRun(pace:Pace) { start(createRun(testMode?13571:Math.floor(Math.random()*0xffffffff),pace)); }
@@ -762,7 +830,7 @@ async function boot() {
   const snapshot=()=>({
     camera:{x:camera.position.x,y:camera.position.y,z:camera.position.z,shoulder},
     ready:readyPreview, footContact:runner.contactStats, boomFraction, animation:runner.motion, panel:ui.panel, area:ui.select("area").textContent, backend:engine instanceof Engine?"WebGL":"WebGPU",
-    run:structuredClone(run), danger:Math.round(danger), crowdNear:nearbyCrowd, fps:Math.round(fps), worstFrameMs:Math.round(worstMs),
+    renderPath, run:structuredClone(run), danger:Math.round(danger), crowdNear:nearbyCrowd, fps:Math.round(fps), worstFrameMs:Math.round(worstMs),
     crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount, skinnedStudents:people.crowd.length+1,
     hero:runner.hero, productionStage:!!campus.showcase, roster:[...people.crowd,...people.guards,...people.support].filter(n=>n.rig.roster).length, rosterBodies:new Set(people.crowd.filter(n=>n.rig.roster).map(n=>n.profile.bodyVariant)).size, wardrobeCombinations:new Set(people.crowd.map(n=>`${n.profile.bodyVariant}:${n.profile.outfitSet}`)).size, crowdLOD:people.crowd.reduce((counts,n)=>{const d=distance(n.p,run.player);counts[d<21?'near':d<45?'mid':'far']++;return counts;},{near:0,mid:0,far:0}), awareness:lastCues, meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
     ...(profile?{students:people.crowd.map(n=>({p:n.p,heading:n.heading,speed:n.speed,goal:n.destination,path:n.path.length,activity:n.activity,reservation:n.reservation})),renderBatches:scene.getActiveMeshes().data.slice(0,scene.getActiveMeshes().length).map(m=>({name:m.name,triangles:Math.round(m.getTotalIndices()/3)})).filter(m=>m.triangles>0)}:{}),
@@ -817,7 +885,7 @@ async function boot() {
       placeCamera(dt);
       updateSpatial();
       if(performance.now()-lastHUD>=110){ui.update(run,danger,people.guards,options,nearbyCrowd,device,pages);updateGuide();
-        if(profile)ui.select("perf").textContent=`${Math.round(fps)} FPS · ${Math.round(1000/Math.max(1,fps))} ms · ${metrics?.drawCallsCounter.current} draws · ${Math.round(scene.getActiveIndices()/3)} tris · ${people.crowd.length+people.guards.filter(n=>n.active).length} NPCs`;
+        if(profile)ui.select("perf").textContent=`${renderPath.toUpperCase()} · ${Math.round(fps)} FPS · ${Math.round(1000/Math.max(1,fps))} ms · ${metrics?.drawCallsCounter.current} draws · ${Math.round(scene.getActiveIndices()/3)} tris · ${people.crowd.length+people.guards.filter(n=>n.active).length} NPCs`;
         lastHUD=performance.now();}
     }
     if(ui.panel)pad(0);
@@ -838,7 +906,9 @@ async function boot() {
     campus.showcase?.view(camera.position,options.quality,artView?.overhead);
     if(run.eventDay==='rain')rain.follow(run.player);
     scene.render();
-    if(!readyPreview&&scene.isReady()){
+    // Never hold the player on the loading sheet: clear it on the first
+    // finished scene, or after 12 s of trying, whichever comes first.
+    if(!readyPreview&&(scene.isReady()||performance.now()-bootAt>12000)){
       readyPreview=true;
       if(!artView)panel("start");
     }
@@ -846,5 +916,7 @@ async function boot() {
 }
 void boot().catch(error=>{
   console.error(error);
-  ui.setPanel("start",`<p class="eyebrow">CAMPUS SHIFT</p><h2>Couldn’t open the campus</h2><p>Check that the browser supports hardware-accelerated 3D, then reload.</p>`);
+  ui.setPanel("start",`<p class="eyebrow">CAMPUS SHIFT</p><h2>Couldn’t open the campus</h2><p>This browser turned down every way of starting 3D. That is usually a graphics driver being blocked, not the site.</p><div class="menu-actions"><button id="retry-normal" class="primary">Try again</button><button id="retry-safe">Retry with reduced graphics</button></div><p class="controls">If both fail, open the link in another browser, or unblock hardware acceleration in this one's settings.</p>`);
+  document.getElementById("retry-normal")?.addEventListener("click",()=>{location.href=location.pathname;});
+  document.getElementById("retry-safe")?.addEventListener("click",()=>{location.search="?safe";});
 });
