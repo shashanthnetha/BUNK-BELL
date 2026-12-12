@@ -278,3 +278,12 @@ body[data-input="touch"][data-layout="landscape"]{
   #sheet .unlock-card{padding:.6rem .65rem}
 }
 @media(max-height:640px){#sheet{max-height:calc(100dvh - 1rem)}}
+
+/* Event day: the seeded weather/inspection chip, and its line on the sheets. */
+.day-chip{display:inline-block;margin:.19rem 0 0;padding:.19rem .45rem;font-size:.55rem;font-weight:750;letter-spacing:.075em;background:#3a2f1f;color:#ffe3ae;border:1px solid #7d6338;border-radius:.2rem}
+.day-chip[data-day=rain]{background:#1f2f3c;color:#cfe6f7;border-color:#3f6076}
+.day-chip[data-day=inspection]{background:#3b2320;color:#ffd9c2;border-color:#7c463a}
+.day-note{font-size:.72rem;color:var(--muted);margin:.2rem 0 .7rem;border-left:.16rem solid var(--gold);padding-left:.5rem}
+.day-note[data-day=rain]{border-color:#5b87a3}
+.day-note[data-day=inspection]{border-color:#b0603f}
+@media(max-width:620px){.day-chip{font-size:.48rem;padding:.14rem .32rem}}

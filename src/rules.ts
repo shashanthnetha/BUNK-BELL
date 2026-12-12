@@ -2,6 +2,7 @@ import config from "./data/schedule.json" with { type:"json" };
 import { items, tuning, type Item } from "./data/tuning.ts";
 import { inside, worldLandmarks } from './data/world.ts';
 import { campusJobExposure, cleanContacts, validateCampusJobs, type CampusJobId, type CampusJobState, type CampusProfile } from './campus-jobs.ts';
+import { dayModifiers, eventDayFor, eventDays, type EventDay } from './event-day.ts';
 import { festExposure, validFest, type FestState } from './tech-fest.ts';
 import { commonsCheckIn, distance, pulses, quests, recovery, restorePosition, spawn, zone, type Point } from "./site.ts";
 
@@ -18,6 +19,8 @@ export interface Run {
   lastAnchor:Point; lastActive:number; lastDistraction:number; distance:number; windows:number; bestHeat:number;
   /** Between-shift unlocks applied to this run, and the bag size they imply. */
   unlocks?:string[]; bag?:number;
+  /** The seeded event day for this shift, and how far its own script has run. */
+  eventDay?:EventDay; eventStage?:number;
 }
 export const runKey="bunk-bell.run.v1";
 export const phase = (minute:number):Phase => minute>=config.dayEnd ? "Done" : minute>=config.lunchStart && minute<config.lunchEnd ? "Lunch" : "Class";
@@ -33,7 +36,8 @@ export function createRun(seed:number,pace:Pace="standard"):Run {
     version:1,seed,pace,elapsed:0,minute:config.dayStart,player:{...spawn},heading:0,score:0,windowScore:0,
     coins:20,cred:0,heat:0,catches:0,graceUntil:10,visited:[zone(spawn)],quest:quests.map(()=>0),
     discovered:[],nodes:pulses.map(()=>({stock:1,next:tuning.pulse.interval})),inventory:[],effect:null,lastAnchor:{...spawn},
-    lastActive:0,lastDistraction:-30,distance:0,windows:0,bestHeat:0
+    lastActive:0,lastDistraction:-30,distance:0,windows:0,bestHeat:0,
+    eventDay:eventDayFor(seed),eventStage:0
   };
 }
 
@@ -151,7 +155,8 @@ export function exposure(run:Run,crowd:number,sprinting:boolean) {
   if (zone(run.player)==="Classroom" && !sprinting) return 0;
   const social = phase(run.minute)==="Lunch" ? (crowd>=2 ? 0.48 : 0.68) : 1;
   const role = roleAt(run) ? 0.57 : run.quest.includes(2) ? 1.12 : 1;
-  return social*role*festExposure(run,crowd)*campusJobExposure(run,crowd)*(1+run.heat/180)*(sprinting ? 1.3 : 1);
+  const day = dayModifiers(run.eventDay ?? 'ordinary').suspicion;
+  return social*role*festExposure(run,crowd)*campusJobExposure(run,crowd)*day*(1+run.heat/180)*(sprinting ? 1.3 : 1);
 }
 
 export function collect(run:Run,index:number) {
@@ -219,6 +224,8 @@ export function loadRun(raw:string|null):Run|null {
     if(r.fest!==undefined&&!validFest(r.fest))delete r.fest;
     if(r.techRep!==undefined&&(!Number.isInteger(r.techRep)||r.techRep<0))delete r.techRep;
     if(r.campusJobs!==undefined)r.campusJobs=validateCampusJobs(r.campusJobs);
+    if(!eventDays.includes(r.eventDay as EventDay))r.eventDay=eventDayFor(r.seed);
+    if(!Number.isInteger(r.eventStage)||(r.eventStage as number)<0||(r.eventStage as number)>2)r.eventStage=0;
     if(r.contacts!==undefined)r.contacts=cleanContacts(r.contacts);
     if(r.trackedCampus!==undefined&&r.campusJobs?.[r.trackedCampus]?.outcome!=='active')delete r.trackedCampus;
     const player=restorePosition(r.player),lastAnchor=restorePosition(r.lastAnchor);

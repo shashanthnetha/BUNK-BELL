@@ -1,4 +1,4 @@
-# BUNK-BELL — AAA upgrade snapshot (phases 1-7)
+# BUNK-BELL — AAA upgrade snapshot (phases 1-8)
 
 Working tree committed to release/rc1 and deployed to GitHub Pages (gh-pages branch).
 
@@ -10,8 +10,9 @@ Working tree committed to release/rc1 and deployed to GitHub Pages (gh-pages bra
 - Phase 5: soft billboarded cloud banks tinted by the daylight palette, adaptive quality guard (steps down below 42 FPS, back up above 58 FPS, never past the player's preset)
 - Phase 6: guard sight cones drawn on the ground and clipped against walls, positional (stereo, distance-weighted) guard audio with boot steps and escalation cues, detection that falls off with distance inside the cone
 - Phase 7: phone build (Jobs/Bag/Decoy added to the touch pad, thumb grid, portrait and landscape HUD, 1.85x touch look, phone render scale, safe-area edges, haptics), day summary that reports what the shift was worth, and five between-shift unlocks saved in `bunk-bell.progress.v1`
-- Verified at snapshot time: `npm run build` green, `npm test` 99/99 passing.
-- Not verified: real-device performance and feel (all captures were software-rendered), the positional audio mix (no audio device in the build sandbox; unit-tested only), animated cloth/bird motion in motion, Playwright e2e suite (its touch snapshot is stale after the phase 7 pad change).
+- Phase 8: seeded event days (rain day: shorter sight, masked footsteps, faster crowd, overcast sky and travelling rain; inspection day: stricter DC, fourth guard, corridor Heat creep, clean-sheet bonus), two more odd jobs (AV Cart Haul carries slow and loud, Keys and Gate is a 70s window), and rebuilt crowd movement (rate-limited speed and turning, wider avoidance, head-turn when you brush past)
+- Verified at snapshot time: `npm run build` green, `npm test` 116/116 passing.
+- Not verified: real-device performance and feel (all captures were software-rendered), rain cost on real hardware, the inspection balance at real speed, the positional audio mix (no audio device in the build sandbox; unit-tested only), Playwright e2e suite (its touch snapshot is stale after the phase 7 pad change).
 - Run it: `npm ci && npm run dev` (or `npm run build` for dist/).
 - Full changelog: AAA_UPGRADE.md
 

@@ -4,6 +4,7 @@ import { bindAtlas, drawMinimap } from './campus-map.ts';
 import { allowSocial, fest, festDeadline, festOffer, festTarget, festTargetAt, proposedFestDeadline, routesFest } from './tech-fest.ts';
 import { commonsCheckIn, diningShop, distance, distraction, pulses, quests, shop, zone, type Point } from "./site.ts";
 import { campusJobs, campusJobTarget, canChoose, offered, trackedCampusJob, type CampusJobId } from './campus-jobs.ts';
+import { dayLabel, dayModifiers } from './event-day.ts';
 import { promptKey, type Device } from './input.ts';
 import { keyName, labels, type Action, type Settings } from "./settings.ts";
 import { unlocks, type Progress, type ShiftResult, type UnlockId } from './progress.ts';
@@ -40,7 +41,7 @@ export function mountUI(root:HTMLElement) {
   root.innerHTML=`
     <canvas id="game" aria-label="Third-person campus gameplay" tabindex="0"></canvas>
     <div id="hud" hidden>
-      <header class="top-left"><div class="bell-slip"><div class="clock-paper"><span id="time">09:10</span><span id="phase">CLASS</span></div><div class="next-bell" id="bell">Next bell 10:10</div></div><div class="heat" id="heat" title="Heat increases attention">Heat 0</div></header>
+      <header class="top-left"><div class="bell-slip"><div class="clock-paper"><span id="time">09:10</span><span id="phase">CLASS</span></div><div class="next-bell" id="bell">Next bell 10:10</div></div><div class="heat" id="heat" title="Heat increases attention">Heat 0</div><div class="day-chip" id="day-chip" hidden></div></header>
       <div class="top-right"><div class="score-paper"><span>Bunk<strong id="score">0</strong></span><span>Coins<strong id="coins">20</strong></span><span>Cred<strong id="cred">0</strong></span><span id="pages-wrap" hidden>Pages<strong id="pages">0/5</strong></span></div></div>
       <div id="spatial-cues" aria-label="World cues" hidden></div>
       <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -82,6 +83,12 @@ export function mountUI(root:HTMLElement) {
     const heat=select('heat');
     heat.textContent=`Heat ${Math.floor(run.heat)}${run.heat>=65?' · High':''}`;
     heat.dataset.hot=String(run.heat>=65);
+    const chip=select('day-chip');
+    const day=dayLabel(run);
+    chip.hidden=(run.eventDay??'ordinary')==='ordinary';
+    chip.textContent=day.text;
+    chip.title=day.detail;
+    chip.dataset.day=run.eventDay??'ordinary';
     heat.title=`Current scoring multiplier ×${multiplier(run).toFixed(2)}`;
     select("area").textContent=zone(run.player).toUpperCase();
     const active=run.trackedQuest??run.quest.findIndex(p=>p===1||p===2);
@@ -137,9 +144,10 @@ export function pauseScreen(run:Run) {
     <div class="menu-actions"><button data-menu="close" class="primary">Resume shift</button><button data-menu="jobs">Jobs</button><button data-menu="settings">Settings</button><button data-menu="save-exit">Save and return to title</button><button data-menu="guide-replay">Replay quick-start tips</button></div>`;
 }
 export function shopScreen(run:Run) {
-  const buttons=items.map(item=>`<button class="item-row" data-buy="${item.id}" ${run.coins<item.cost||run.inventory.length>=4?"disabled":""}>
+  const bag=run.bag??4;
+  const buttons=items.map(item=>`<button class="item-row" data-buy="${item.id}" ${run.coins<item.cost||run.inventory.length>=bag?"disabled":""}>
   <strong>${item.name} <small>${item.cost} coins</small></strong><span>${item.detail}</span></button>`).join("");
-  return `<p class="eyebrow">CANTEEN · ${run.coins} COINS</p><h2>Chai counter</h2><p>Pick up a boost. Use items in the order you bought them. Bag ${run.inventory.length}/${run.bag??4}.</p><div class="shop-grid">${buttons}</div><button data-menu="close" class="primary">Back to campus</button>`;
+  return `<p class="eyebrow">CANTEEN · ${run.coins} COINS</p><h2>Chai counter</h2><p>Pick up a boost. Use items in the order you bought them. Bag ${run.inventory.length}/${bag}.</p><div class="shop-grid">${buttons}</div><button data-menu="close" class="primary">Back to campus</button>`;
 }
 export function contractScreen(run:Run,id:CampusJobId) {
   const j=campusJobs.find(j=>j.id===id)!;
@@ -147,6 +155,7 @@ export function contractScreen(run:Run,id:CampusJobId) {
 }
 export function jobsScreen(run:Run) {
   const f=run.fest;
+  const day=dayModifiers(run.eventDay??'ordinary');
   const tech=f?`<article class="fest-card"><strong>${fest.title}</strong><small>${routesFest[f.route]} · Tech Club rep ${run.techRep??0}</small><p>${f.result==='active'?`${festTarget(run)?.label??'Set-up in progress'} · ${[1,2].filter(bit=>!!(f.delivered&bit)).length}/2 delivered. Due ${clock(festDeadline(run))}. Early bonus before 13:00. Optional spare cable in the library.`:f.result==='full'?'Setup complete. Thanks for helping the club.':f.result==='partial'?'The club used what arrived. Partial reward recorded.':f.result==='expired'?'Setup window closed.':'You left the setup. No penalty.'}</p>${f.result==='active'?'<button data-fest="abandon">Leave setup</button>':''}</article>`:
     festOffer(run)?`<article class="fest-card"><strong>${fest.title}</strong><small>Routes available until ${clock(tuning.techFest.offerUntil)}</small><p>Block 1 needs an adapter and a poster roll. Choose a route to lock in its deadline. Early bonus before 13:00.</p><div class="fest-choices"><button data-fest="volunteer">Volunteer · lower attention · due ${clock(proposedFestDeadline(run,'volunteer'))}</button><button data-fest="fast">Fast · noisy service ramp · due ${clock(proposedFestDeadline(run,'fast'))}</button><button data-fest="social" ${allowSocial(run)?'':'disabled'}>Social · ${allowSocial(run)?`ask a friend · due ${clock(proposedFestDeadline(run,'social'))}`:'needs 10 Cred or Tech Club rep'}</button></div></article>`:'';
   const contacts=campusJobs.map(j=>`${j.track}: ${run.contacts?.[j.id]?'earned':'open'}`).join(' · ');
@@ -154,15 +163,18 @@ export function jobsScreen(run:Run) {
     const r=run.campusJobs?.[j.id],target=campusJobTarget(run,j.id);
     return `<article><strong>${j.title}</strong><small>${r?.outcome==='active'?target?.label:r?.outcome==='complete'?'Complete':r?.outcome==='expired'?'Expired':r?.outcome==='left'?'Left unfinished':offered(run,j.id)?'Talk at the marked campus spot':'Off shift'}</small><p>${j.brief}</p>${target?`<button data-campus-track="${j.id}">Track</button> <button data-campus-leave="${j.id}">Leave job</button>`:''}</article>`;
   }).join('');
-  return `<p class="eyebrow">JOBS · ${run.cred} CAMPUS CRED</p><h2>Crew noticeboard</h2><p>${contacts}</p><div class="jobs">${tech}${quests.map((q,i)=>`<article><strong>${q.title}</strong><small>${["Available","Find the item","Deliver the item","Complete"][run.quest[i]]} · ${q.reward} coins</small><p>${q.instruction}</p>${run.quest[i]===1||run.quest[i]===2?`<button data-track="${i}" ${run.trackedQuest===i?'disabled':''}>${run.trackedQuest===i?'Tracking':'Track on map'}</button>`:''}</article>`).join("")}${favours}</div><button class="primary" data-menu="close">Back to campus</button>`;
+  return `<p class="eyebrow">JOBS · ${run.cred} CAMPUS CRED</p><h2>Crew noticeboard</h2><p class="day-note" data-day="${run.eventDay??'ordinary'}">${day.label} · ${day.detail}</p><p>${contacts}</p><div class="jobs">${tech}${quests.map((q,i)=>`<article><strong>${q.title}</strong><small>${["Available","Find the item","Deliver the item","Complete"][run.quest[i]]} · ${q.reward} coins</small><p>${q.instruction}</p>${run.quest[i]===1||run.quest[i]===2?`<button data-track="${i}" ${run.trackedQuest===i?'disabled':''}>${run.trackedQuest===i?'Tracking':'Track on map'}</button>`:''}</article>`).join("")}${favours}</div><button class="primary" data-menu="close">Back to campus</button>`;
 }
 export function doneScreen(run:Run,result:ShiftResult,earned:UnlockId[],next:{id:UnlockId;name:string;detail:string}|null,lifetime:Progress) {
   const verdict=result.catches===0?'Not one confrontation. A clean shift.':result.catches===1?'One confrontation, and you carried on anyway.':`${result.catches} confrontations. The committee knows your face now.`;
   const gained=earned.map(id=>unlocks.find(unlock=>unlock.id===id)!).filter(Boolean);
+  const totalJobs=quests.length+campusJobs.length;
+  const day=dayModifiers(result.day);
   return `<p class="eyebrow">16:00 · LAST BELL</p><h2>Shift complete</h2>
   <div class="results"><strong>${result.score}</strong><span>Bunk Score · best ${lifetime.best}</span></div>
   <p class="results-note">${verdict}</p>
-  <dl class="shift-summary"><div><dt>Classes bunked</dt><dd>${result.windows}</dd></div><div><dt>Coins in pocket</dt><dd>${result.coins}</dd></div><div><dt>Jobs finished</dt><dd>${result.jobs}/6</dd></div><div><dt>Lost pages</dt><dd>${result.pages}/5</dd></div><div><dt>Campus Cred</dt><dd>${result.cred}</dd></div><div><dt>Places found</dt><dd>${result.places}</dd></div><div><dt>Confrontations</dt><dd>${result.catches}</dd></div><div><dt>Peak Heat</dt><dd>${result.bestHeat}</dd></div></dl>
+  <p class="day-note" data-day="${result.day}">${day.label} · ${day.detail}</p>
+  <dl class="shift-summary"><div><dt>Classes bunked</dt><dd>${result.windows}</dd></div><div><dt>Coins in pocket</dt><dd>${result.coins}</dd></div><div><dt>Jobs finished</dt><dd>${result.jobs}/${totalJobs}</dd></div><div><dt>Lost pages</dt><dd>${result.pages}/5</dd></div><div><dt>Campus Cred</dt><dd>${result.cred}</dd></div><div><dt>Places found</dt><dd>${result.places}</dd></div><div><dt>Confrontations</dt><dd>${result.catches}</dd></div><div><dt>Peak Heat</dt><dd>${result.bestHeat}</dd></div></dl>
   <p>Campus contacts: ${campusJobs.filter(j=>run.contacts?.[j.id]).map(j=>j.track).join(' · ')||'None yet'}</p>
   <section class="unlock-card"><small>${gained.length?'UNLOCKED THIS SHIFT':'NOTHING NEW THIS SHIFT'}</small>${gained.map(unlock=>`<div class="unlock"><strong>${unlock.name}</strong><span>${unlock.detail}</span></div>`).join('')||'<p>Finish three jobs, stay clean of confrontations, or collect the whole yearbook to open the next one.</p>'}${next?`<p class="next-unlock">Next up · <strong>${next.name}</strong> ${next.detail}</p>`:'<p class="next-unlock">Everything is unlocked. Go for a higher score.</p>'}</section>
   <p class="lifetime">Shift ${lifetime.shifts} · lifetime ${lifetime.totalScore} Bunk Score</p>

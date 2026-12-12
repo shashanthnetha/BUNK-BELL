@@ -118,3 +118,33 @@ Touch controls and an end-of-day sheet already existed in skeleton form: the HUD
 ### Not yet verified
 - Real-device feel and frame rate: captures are software WebGL, so the adaptive quality guard and the phone render scale are untested on actual hardware.
 - The Playwright e2e suite was not rerun, and its touch layout snapshot is now stale (the pad changed shape).
+
+## Phase 8 — Replayable days, wider jobs, a crowd that walks like people (Dec 12)
+
+A shift used to be the same shift every time: same light, same jobs, same crowd walking the same lines. Phase 8 changes what a run *is* before the player takes a step, then fills the campus out.
+
+### 1. Seeded event days (`src/event-day.ts`, `src/rain.ts`)
+- Every shift rolls a day from its seed: **ordinary**, **rain**, or **inspection** (roughly a third each, deterministic, so a reload plays the same day and an old save keeps its weather).
+- **Rain**: guard sight is 14% shorter, footsteps carry 40% less, the crowd moves 14% faster, and the sky goes overcast — the sun drops to a third of its intensity, the ambient light flattens and the haze thickens. A single 3000-particle streak system travels with the player, so it rains everywhere on campus without adding geometry. The HUD carries a `RAIN` chip and the shift opens with a line explaining what changed.
+- **Inspection**: the DC inspects corridors 12:10-12:50. Suspicion builds 26% faster, a fourth guard comes on duty for the window, standing outside a classroom/library/canteen adds Heat at 0.14/s, and finishing the window under 25 Heat pays **+25 coins and +10 Cred** once. The HUD chip counts down (`INSPECTION · 9m`), then reads `NOW`, then `DONE`.
+- The day is part of the save (`eventDay`, `eventStage`), validated on load and repaired from the seed if a save is tampered with. The summary sheet and the jobs board name the day.
+
+### 2. Two more odd jobs (`src/campus-jobs.ts`)
+- **AV Cart Haul** (Facilities, 36 coins): hitch the canteen terrace cart and wheel it to the sports hall. While you push it you move 18% slower, your footsteps carry 45% further, and the direct promenade route is 14% more conspicuous. The service cut is longer but quiet.
+- **Keys and Gate** (Grounds Crew, 40 coins): a 70-second window, the shortest contract on the board, with a covered route that is 12% less conspicuous than the open spine.
+- Contract windows are now per job (`windowFor`) instead of one shared number, pickup lines are per job, and delivery wording lives in one `deliveryLabel()` so the HUD and the world marker cannot drift. The noticeboard lists five favours, and the summary counts jobs out of the real total instead of a hardcoded six.
+
+### 3. Crowd movement (`src/steering.ts`, `src/actors.ts`)
+- Speed and turning are now rate limited: students accelerate at 7 m/s², brake at 14, turn at 3.1 rad/s and ease into their destination (`approachSpeed`) instead of snapping from still to full pace and pivoting on the spot. Measured over 20 sampled steps the largest per-step speed change is 1.05 m/s, which is exactly the acceleration cap.
+- Avoidance moved into a pure `crowdAvoidance()` with a wider scan (1.45 m ahead, 0.72 m to the side): walkers bend around people ahead, keep a gap behind slow ones, hold their line in a queue, and give the player more room than they give each other, sooner.
+- A student you brush past turns their head toward you (rate-limited, 0.9 rad/s) and then returns to their own route.
+
+### Verified
+- `npm run build` green; `npm test` 116/116 (17 new: event-day selection/validation/modifiers/overcast/inspection script, steering ramps/turns/avoidance).
+- WebGL captures on the dev build, no console errors: rain day renders with the `RAIN` chip and ~1,800 live rain particles; inspection day announces itself, the fourth guard joins (4 active), Heat creeps outdoors, and the window settles `Clean inspection · +25 coins · +10 Cred` with coins 20 -> 45.
+- Noticeboard read from the running game lists all five favours including AV Cart Haul and Keys and Gate, plus the day line.
+
+### Not yet verified
+- Real-device frame rate with rain on screen (captures are software WebGL; the rain system is one particle draw call but has not been profiled on hardware).
+- The inspection Heat creep and the clean-sheet bonus have not been played through by a human at real speed; the balance (0.14/s creep, 25 Heat line) is a first pass.
+- The Playwright e2e suite was not rerun (its touch snapshot was already stale after phase 7).

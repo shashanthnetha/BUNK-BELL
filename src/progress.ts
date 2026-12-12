@@ -1,4 +1,5 @@
 import type { Run } from './rules.ts';
+import type { EventDay } from './event-day.ts';
 
 // Between-shift progression: what a finished shift is worth, what it unlocks,
 // and what a later shift starts with. Pure functions over plain data so the
@@ -8,6 +9,7 @@ export type UnlockId = 'warm_start' | 'extra_pocket' | 'quiet_soles' | 'chai_cre
 
 export interface ShiftResult {
   pace: 'standard' | 'express';
+  day: EventDay;
   score: number; coins: number; cred: number; windows: number; catches: number;
   bestHeat: number; jobs: number; pages: number; places: number; contacts: number;
 }
@@ -37,7 +39,7 @@ export function shiftResult(run: Run, pages: number): ShiftResult {
   const jobs = run.quest.filter(step => step === 3).length +
     Object.values(run.campusJobs ?? {}).filter(job => job?.outcome === 'complete').length;
   return {
-    pace: run.pace, score: Math.floor(run.score), coins: run.coins, cred: run.cred,
+    pace: run.pace, day: run.eventDay ?? 'ordinary', score: Math.floor(run.score), coins: run.coins, cred: run.cred,
     windows: run.windows, catches: run.catches, bestHeat: Math.floor(run.bestHeat),
     jobs, pages, places: run.discovered?.length ?? 0, contacts: Object.keys(run.contacts ?? {}).length,
   };

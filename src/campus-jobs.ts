@@ -13,9 +13,17 @@ export const campusJobs=[
   {id:'attendance',title:'Attendance Rescue',color:'#e5d3a4',anchor:at('crossPath',-24.5,1.2),end:at('rearWalk',17.7,-.2),reward:38,track:'Faculty Trust',
     brief:'During class, pick up the spare sign-in slip and bring it to the rear-walk aide. A faculty referral is available through the Student Network.',
     choices:['Spare slip · quiet classroom route','Referral · public corridor and legitimate cover']},
+  {id:'avcart',title:'AV Cart Haul',color:'#cfc6ea',anchor:point(-16.4,17.4),end:point(26.2,16.6),reward:36,track:'Facilities',
+    brief:'Wheel the canteen terrace AV cart across to the sports hall before the session. The cart is slow and it rattles; the quiet service cut costs you a detour.',
+    choices:['Promenade · direct, loud wheels','Service cut · longer, quieter']},
+  {id:'keys',title:'Keys and Gate',color:'#d9e6b8',anchor:point(-22.4,8.9),end:point(31.2,43.6),reward:40,track:'Grounds Crew',
+    brief:'The caretaker needs the gate key ring before the ground closes. Short window, good pay. The spine is fast and open; the garden walk is covered but slow.',
+    choices:['Outdoor spine · fast, exposed','Garden walk · covered, slower']},
 ] as const;
 export type CampusJobId=typeof campusJobs[number]['id'];
 export type CampusJobState={stage:0|1|2; route:0|1; due:number; outcome:'active'|'complete'|'expired'|'left'; lunch:boolean; startedCatches:number; cargoDue?:number};
+/** Window in seconds for a fresh contract, so each favour keeps its own pressure. */
+const windowFor=(id:CampusJobId)=>id==='keys'?70:id==='avcart'?150:id==='rush'?95:120;
 export type CampusProfile=Partial<Record<CampusJobId,true>>;
 export const profileKey='bunk-bell.contacts.v1';
 export const cleanContacts=(input:unknown):CampusProfile=>{
@@ -37,15 +45,17 @@ export const canChoose=(run:Run,id:CampusJobId,route:number)=>route===0||route==
 export function beginCampusJob(run:Run,id:CampusJobId,route:0|1){
   const job=campusJobs.find(j=>j.id===id);
   if(!job||!offered(run,id)||!canChoose(run,id,route)||distance(run.player,job.anchor)>2.5)return false;
-  (run.campusJobs??={})[id]={stage:0,route,due:run.elapsed+(id==='rush'?95:120),outcome:'active',lunch:lunch(run.minute),startedCatches:run.catches};
+  (run.campusJobs??={})[id]={stage:0,route,due:run.elapsed+windowFor(id),outcome:'active',lunch:lunch(run.minute),startedCatches:run.catches};
   run.trackedCampus=id;return true;
 }
 const service=(s:CampusJobState)=>s.lunch?point(25.6,49.2):point(21.4,49.4);
 export function campusJobTarget(run:Run,id:CampusJobId):{p:Point;label:string}|undefined{
   const j=campusJobs.find(j=>j.id===id),s=run.campusJobs?.[id];
   if(!j||s?.outcome!=='active')return;
-  if(s.stage===2||s.stage===1&&id!=='relay')return {p:j.end,label:id==='rush'?'Deliver the warm order':id==='attendance'?'Give the slip to the rear-walk aide':'Hand off the checked packet'};
+  if(s.stage===2||s.stage===1&&id!=='relay')return {p:j.end,label:deliveryLabel(id)};
   if(s.stage===1)return {p:at('commons',.1,-.7),label:'Check the packet at Commons'};
+  if(id==='avcart')return s.route?{p:point(-6.4,16.6),label:'Wheel the cart down the service cut'}:{p:j.anchor,label:'Hitch the cart on the terrace'};
+  if(id==='keys')return s.route?{p:point(-8.5,10.2),label:'Cut through the garden walk'}:{p:j.anchor,label:'Take the key ring from the kiosk'};
   if(id==='relay')return s.route?{p:point(16,30),label:'Collect the annex packet'}:{p:at('library',-2.5,-2),label:'Collect the rear-stack packet'};
   if(id==='rush')return s.route?{p:at('dining',4,-4.7),label:'Pick up from the side counter'}:{p:service(s),label:s.lunch?'Queue pickup · stay with the lunch crowd':'Collect the advance order'};
   return s.route?{p:point(1.8,31),label:'Pick up your referred slip'}:{p:point(-5.8,31),label:'Collect the spare slip'};
@@ -74,7 +84,7 @@ export function campusJobAction(run:Run,id:CampusJobId,crowd=0){
   if(s.stage===0){
     s.stage=1;
     if(id==='rush')s.cargoDue=Math.min(s.due,run.elapsed+(s.route?33:s.lunch?44:39)+(run.contacts?.rush?6:0));
-    return {message:id==='rush'?`Order packed · ${Math.ceil(s.cargoDue!-run.elapsed)}s to the sports bench${s.lunch&&!s.route&&crowd>=2?' · crowd cover':''}`:`${j.title} · item collected`,cue:'tap',noise:id==='rush'&&s.route} as const;
+    return {message:id==='rush'?`Order packed · ${Math.ceil(s.cargoDue!-run.elapsed)}s to the sports bench${s.lunch&&!s.route&&crowd>=2?' · crowd cover':''}`:pickupMessage(id)??`${j.title} · item collected`,cue:'tap',noise:id==='rush'&&s.route} as const;
   }
   if(id==='relay'&&s.stage===1){s.stage=2;return {message:'Packet checked · take it to the court handoff.',cue:'tap'} as const;}
   s.outcome='complete';
@@ -85,6 +95,26 @@ export function campusJobAction(run:Run,id:CampusJobId,crowd=0){
   run.coins+=payment;run.cred+=10;run.lastActive=run.elapsed;
   return {message:`${j.title} complete · +${payment} coins · +10 Cred${first?` · ${j.track} unlocked`:''}${clean?' · clean handoff bonus':''}`,cue:'reward'} as const;
 }
+/** Pickup line for contracts that carry something with a character of its own. */
+const pickupMessage=(id:CampusJobId)=>id==='avcart'?'Cart hitched · it rolls slow and rattles':id==='keys'?'Key ring in hand · the gate closes soon':null;
+/** Delivery wording per contract, kept in one place so the HUD and the marker agree. */
+export function deliveryLabel(id:CampusJobId){
+  if(id==='rush')return 'Deliver the warm order';
+  if(id==='attendance')return 'Give the slip to the rear-walk aide';
+  if(id==='avcart')return 'Park the cart at the sports hall';
+  if(id==='keys')return 'Hand the keys to the garden gate';
+  return 'Hand off the checked packet';
+}
+/** Speed multiplier while a contract has you carrying something heavy. */
+export function campusCarry(run:Run){
+  const cart=run.campusJobs?.avcart;
+  return cart?.outcome==='active'&&cart.stage>0?.82:1;
+}
+/** Extra noise a carried object makes, as a multiplier on the footstep radius. */
+export function campusNoise(run:Run){
+  const cart=run.campusJobs?.avcart;
+  return cart?.outcome==='active'&&cart.stage>0?1.45:1;
+}
 export function trackedCampusJob(run:Run){
   const job=campusJobs.find(j=>j.id===run.trackedCampus&&run.campusJobs?.[j.id]?.outcome==='active')??campusJobs.find(j=>run.campusJobs?.[j.id]?.outcome==='active');
   return job&&{job,target:campusJobTarget(run,job.id)!,state:run.campusJobs![job.id]!};
@@ -92,6 +122,9 @@ export function trackedCampusJob(run:Run){
 export function campusJobExposure(run:Run,crowd:number){
   const active=(id:CampusJobId)=>{const s=run.campusJobs?.[id];return s?.outcome==='active'&&s.stage>0?s:null;};
   const area=zone(run.player),relay=active('relay'),rush=active('rush'),attendance=active('attendance');
+  // A cart in the open is the most conspicuous thing on campus; a covered route is not.
+  if(active('avcart')&&!run.campusJobs?.avcart?.route&&['Canteen','Sports','Courtyard','Inner Court'].includes(area))return 1.14;
+  if(active('keys')&&run.campusJobs?.keys?.route&&['Courtyard','Inner Court','Outdoor Walk'].includes(area))return .88;
   if(relay&&['Library','Inner Court'].includes(area))return .77;
   if(rush&&rush.lunch&&!rush.route&&crowd>=2&&area==='Canteen')return .80;
   if(attendance&&attendance.route&&['Academic','Inner Court'].includes(area))return run.contacts?.attendance?.72:.82;

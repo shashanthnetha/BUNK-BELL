@@ -32,11 +32,13 @@ import { tuning, type Item } from "./data/tuning.ts";
 import { contractScreen, doneScreen, itemName, jobsScreen, mountUI, nearby, pauseScreen, settingsScreen, shopScreen, startScreen, type Panel } from "./ui.ts";
 import { drive } from "./controller.ts";
 import { jumper, jumpNoise } from './jump.ts';
-import { beginCampusJob, campusJobAction, campusJobs, cleanContacts, expireCampusJobs, leaveCampusJob, profileKey, type CampusJobId } from './campus-jobs.ts';
+import { beginCampusJob, campusCarry, campusJobAction, campusJobs, campusNoise, cleanContacts, expireCampusJobs, leaveCampusJob, profileKey, type CampusJobId } from './campus-jobs.ts';
 import { keyboardCode, mappedAction, padActions, promptKey, rebind, type Device } from './input.ts';
 import { applyProgress, nextUnlock, progressKey, readProgress, recordShift, shiftResult, type Progress, type ShiftResult, type UnlockId } from './progress.ts';
 import { layoutFor, lookGain, renderScale, touchEnabled, type TouchSetting } from './touch-controls.ts';
 import { playerCamera } from './player-camera.ts';
+import { dayLabel, dayModifiers, eventTick, overcast } from './event-day.ts';
+import { rainfall } from './rain.ts';
 import type { Stimulus } from "./stealth.ts";
 import { visionCones, type SightCone } from './vision-cones.ts';
 import { spatialize } from './audio-spatial.ts';
@@ -98,7 +100,8 @@ async function boot() {
   scene.activeCamera=camera;
   const cinema=cinematicLook(scene,camera,{post:!search.has('nopost'),ssao:!search.has('nossao'),bloom:!search.has('nobloom'),sharpen:!search.has('nosharpen'),grade:!search.has('nograde'),ldr:search.has('ldr')});
   const applyDaylight=()=>{
-    const d=daylightAt(run.minute);
+    // A rain day is the same clock under an overcast sky, not a different palette.
+    const d=overcast(daylightAt(run.minute),run.eventDay==='rain');
     campus.sun.direction.set(d.sunDirection.x,d.sunDirection.y,d.sunDirection.z);
     campus.sun.diffuse.set(d.sunColor.r,d.sunColor.g,d.sunColor.b);
     campus.sun.intensity=d.sunIntensity;
@@ -110,6 +113,7 @@ async function boot() {
     campus.atmosphere.setDaylight(d);
   };
   const effects=campusEffects(scene);
+  const rain=rainfall(scene);
   let pages=createPages();
   const pageRig=pageProps(scene);
   let baseFov=1.09,fovKick=0,landDip=0;
@@ -278,6 +282,10 @@ async function boot() {
     ui.showHUD(); ui.select("perf").hidden=!profile; panel(null); audio.unlock();
     ui.caption("[ First bell · classes are in session ]");
     audio.cue("bell");
+    rain.set(run.eventDay==='rain');
+    rain.follow(run.player);
+    const day=dayModifiers(run.eventDay??'ordinary');
+    if((run.eventDay??'ordinary')!=='ordinary'){ui.tell(`${day.label} · ${day.detail}`,9);ui.caption(`[ ${day.label} ]`);}
     save(true);
   }
   function newRun(pace:Pace) { start(createRun(testMode?13571:Math.floor(Math.random()*0xffffffff),pace)); }
@@ -484,7 +492,7 @@ async function boot() {
     const sprinting=(pressed("sprint")||padInput.sprint)&&!crouched;
     const walking=pressed("walk");
     const maxSpeed=crouched?tuning.crouch:sprinting?tuning.sprint:walking?tuning.walk:tuning.run;
-    const max=maxSpeed*(effectOn(run,"chai")?1.15:1)*festSpeed(run,nearbyCrowd);
+    const max=maxSpeed*(effectOn(run,"chai")?1.15:1)*festSpeed(run,nearbyCrowd)*campusCarry(run);
     const previous=run.player;
     travelForward=forward;
     const motion=drive(previous,velocity,{x:side,z:forward},yaw,max,dt);
@@ -504,6 +512,9 @@ async function boot() {
     if(run.elapsed>=14)guideEvent(8,'Use the next bell to plan a detour. Lunch changes where students gather.');
     const expiry=expireCampusJobs(run);
     if(expiry.length){ui.tell(expiry.join(' '),7);audio.cue('fail');save();}
+    if(run.eventDay==='rain')rain.follow(run.player);
+    const dayNote=eventTick(run,dt);
+    if(dayNote){ui.tell(dayNote,8);audio.cue(dayNote.startsWith('Clean')?'reward':'notice');save();}
     const closing=festClock(run);
     if(closing){ui.tell(closing,7);save();}
     if(markShortcut(run)){
@@ -523,7 +534,7 @@ async function boot() {
     }
     if(jump.supported&&movingSpeed>.25 && run.elapsed>=nextFoot){
       effects.step(p,sprinting);
-      const radius=(crouched?tuning.hearing.crouch:sprinting?tuning.hearing.sprint:walking?tuning.hearing.walk:tuning.hearing.run)*(effectOn(run,"quiet")?.40:1)*(run.unlocks?.includes('quiet_soles')?.88:1)*(sprinting&&effectOn(run,"chai")?1.12:1);
+      const radius=(crouched?tuning.hearing.crouch:sprinting?tuning.hearing.sprint:walking?tuning.hearing.walk:tuning.hearing.run)*(effectOn(run,"quiet")?.40:1)*(run.unlocks?.includes('quiet_soles')?.88:1)*(sprinting&&effectOn(run,"chai")?1.12:1)*campusNoise(run)*dayModifiers(run.eventDay??'ordinary').hearing;
       if(!sound || sound.expires<run.elapsed || sound.strength<20)sound={id:++soundId,position:{...p},radius,expires:run.elapsed+.32,strength:sprinting?11:walking||crouched?2.1:5.3};
       nextFoot=run.elapsed+(sprinting?.35:.52);
     }
@@ -819,6 +830,7 @@ async function boot() {
       }
     }
     campus.showcase?.view(camera.position,options.quality,artView?.overhead);
+    if(run.eventDay==='rain')rain.follow(run.player);
     scene.render();
     if(!readyPreview&&scene.isReady()){
       readyPreview=true;

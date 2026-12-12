@@ -10,6 +10,8 @@ import { freshMemory, perceive, type Awareness, type Stimulus } from "./stealth.
 import { tuning } from './data/tuning.ts';
 import { arriveFestHelper, fest } from './tech-fest.ts';
 import { effectOn, exposure, phase, randomFrom, type Run } from "./rules.ts";
+import { dayModifiers, inspectionActive } from './event-day.ts';
+import { approachSpeed, crowdAvoidance, rampSpeed, turnToward } from './steering.ts';
 
 type Agent = {
   name:string; p:Point; heading:number; routeIndex:number; variant:number; path:Point[];
@@ -70,21 +72,11 @@ function walkStudent(npc:Agent,target:Point,dt:number,time:number,speed:number,c
   const next=npc.path[0];
   if(!next){npc.speed=0;return;}
   const gap=distance(npc.p,next), x=(next.x-npc.p.x)/Math.max(gap,.001), z=(next.z-npc.p.z)/Math.max(gap,.001);
-  let bend=0,limit=1;
-  for(const other of crowd){
-    if(other===npc)continue;
-    const ox=other.p.x-npc.p.x,oz=other.p.z-npc.p.z;
-    const ahead=ox*x+oz*z,side=ox*z-oz*x;
-    if(ahead<.03||ahead>1.27||Math.abs(side)>.63)continue;
-    const sameLane=npc.activity==='queue'&&other.activity==='queue';
-    const toward=other.speed>.3&&Math.sin(other.heading)*x+Math.cos(other.heading)*z<-.35;
-    if(!sameLane && (toward||other.speed<.17&&remaining>1.6))bend=Math.max(bend,Math.min(.55,(1.27-ahead)*.82));
-    if(Math.abs(side)<.53)limit=Math.min(limit,Math.max(.27,(ahead-.3)*1.05));
-  }
-  const pg=distance(npc.p,player);
-  if(pg<1.18&&(player.x-npc.p.x)*x+(player.z-npc.p.z)*z>0){bend=Math.max(bend,.37);limit=Math.min(limit,.62);}
-  const pace=Math.min(speed*limit,Math.sqrt(5*Math.max(0,remaining-.13)));
-  const stride=Math.min(gap,mix(npc.speed,pace,pace>npc.speed?9:14,dt)*dt);
+  const {bend,limit}=crowdAvoidance(npc,{x,z},crowd,player,remaining);
+  // Real people speed up and slow down; the walk never snaps from still to full pace.
+  const wanted=approachSpeed(remaining,speed*limit);
+  const pace=rampSpeed(npc.speed,wanted,dt,7,14);
+  const stride=Math.min(gap,pace*dt);
   const before=npc.p;
   const length=Math.hypot(1,bend);
   let after=move(before,(x+z*bend)*stride/length,(z-x*bend)*stride/length,.33);
@@ -93,7 +85,9 @@ function walkStudent(npc:Agent,target:Point,dt:number,time:number,speed:number,c
   npc.p=after;
   if(npc.speed<.09&&time>=npc.pathTime){npc.destination=null;return;}
   const dir=Math.atan2(after.x-before.x,after.z-before.z);
-  if(npc.speed>.12)npc.heading+=Math.max(-5.3*dt,Math.min(5.3*dt,angleDifference(npc.heading,dir)));
+  if(npc.speed>.12)npc.heading=turnToward(npc.heading,dir,dt,3.1);
+  // A student you brush past looks at you, then goes back to their own route.
+  if(distance(npc.p,player)<1.6)npc.heading=turnToward(npc.heading,Math.atan2(player.x-npc.p.x,player.z-npc.p.z),dt,.9);
 }
 export function population(scene:Scene,seed:number) {
   const random=randomFrom(seed);
@@ -125,6 +119,7 @@ export function population(scene:Scene,seed:number) {
 
   function tick(run:Run,dt:number,crouch:boolean,sprinting:boolean,sound:Stimulus|null,holdPatrol=false,airHeight=0) {
     const lunch=phase(run.minute)==="Lunch";
+    const day=dayModifiers(run.eventDay??'ordinary');
     const time=run.elapsed;
     if(time>=planAt){
       assignments=activityPlan.update(run.minute,time,crowd.map(n=>n.p));
@@ -147,7 +142,7 @@ export function population(scene:Scene,seed:number) {
       }
       if(npc.via&&distance(npc.p,npc.via)<.56)npc.via=undefined;
       const hurrying=order.activity==='lecture'&&i%4===2&&distance(npc.p,goal)>5;
-      const pace=helping?1.95:hurrying?2.55:lunch?2.1:profile.locomotionSet==='casual'?1.59:1.88;
+      const pace=(helping?1.95:hurrying?2.55:lunch?2.1:profile.locomotionSet==='casual'?1.59:1.88)*day.crowdPace;
       const before=npc.p;
       if(order.activity==='arrive'&&!helping){npc.speed=0;npc.destination=null;npc.path.length=0;}
       else walkStudent(npc,npc.via??goal,dt,time,pace,crowd,run.player);
@@ -185,7 +180,7 @@ export function population(scene:Scene,seed:number) {
     let danger=0;
     const perception:{id:string;p:Point;heading:number;state:Awareness;suspicion:number;range:number;liveSight:boolean;active:boolean}[]=[];
     for(const [i,npc] of guards.entries()) {
-      if(i===3 && !npc.active && run.heat>=50) {
+      if(i===3 && !npc.active && (run.heat>=50 || inspectionActive(run.minute))) {
         npc.active=true;
         npc.rig.root.setEnabled(true);
       }
@@ -194,10 +189,11 @@ export function population(scene:Scene,seed:number) {
       const canSense=time>=run.graceUntil;
       const indoor=zone(npc.p)==="Academic"||zone(npc.p)==="Classroom"||zone(npc.p)==="Library";
       const rangeBonus=i===1?3:0;
-      const range=(indoor?tuning.vision.indoor:tuning.vision.outdoor)+rangeBonus;
+      const baseRange=(indoor?tuning.vision.indoor:tuning.vision.outdoor)+rangeBonus;
+      const range=baseRange*day.sight;
       const visible=perceive(m,npc.p,npc.heading,run.player,time,dt,{
         crouched:crouch&&airHeight<.05,airHeight,indoor,
-        multiplier:canSense?exposure(run,near,sprinting):0,sound:canSense?sound:null,cool:effectOn(run,"cool"),rangeBonus
+        multiplier:canSense?exposure(run,near,sprinting):0,sound:canSense?sound:null,cool:effectOn(run,"cool"),rangeBonus:range-baseRange
       });
       perception.push({id:npc.name,p:{...npc.p},heading:npc.heading,state:m.state,suspicion:m.suspicion,range,liveSight:m.liveSight,active:true});
       if (!canSense) Object.assign(m,freshMemory());
