@@ -18,7 +18,11 @@ export function perceive(
   const outer = Math.cos(vision.peripheral*Math.PI/360);
   const direction = ((player.x-observer.x)*Math.sin(heading)+(player.z-observer.z)*Math.cos(heading))/Math.max(gap,0.001);
   const ray = segmentHit(atEye(observer),atEye(player,(options.crouched ? 0.83 : 1.43)+(options.airHeight??0)),occluders);
-  const visible = gap < ((options.indoor ? vision.indoor : vision.outdoor)+options.rangeBonus) && (direction >= outer || gap < 1.25) && ray >= 1;
+  const range = (options.indoor ? vision.indoor : vision.outdoor) + options.rangeBonus;
+  const visible = gap < range && (direction >= outer || gap < 1.25) && ray >= 1;
+  // Distance matters: a guard at the far rim of their cone takes longer to
+  // register you than one standing over you, so backing off buys real time.
+  const reach = 1 - .42 * Math.min(1, gap / Math.max(1, range));
   const sound = options.sound;
   const audible = sound && sound.expires >= time && sound.id !== memory.lastSound && distance(observer,sound.position) <= sound.radius *
     (segmentHit(atEye(observer),atEye(sound.position,0.75),occluders)<1 ? 0.55 : 1);
@@ -26,7 +30,7 @@ export function perceive(
   if (visible) {
     memory.sense='sight';
     memory.lastReactedAt={...observer};
-    const rate = (gap<5 ? vision.closeGain : vision.gain)*(direction>=inner || gap<1.25 ? 1 : vision.peripheralGain);
+    const rate = (gap<5 ? vision.closeGain : vision.gain)*reach*(direction>=inner || gap<1.25 ? 1 : vision.peripheralGain);
     memory.suspicion += rate*options.multiplier*(options.crouched ? 0.62 : 1)*dt;
     memory.lastSeen = {...player};
     memory.target = memory.lastSeen;

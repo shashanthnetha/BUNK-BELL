@@ -6,7 +6,8 @@ import { distance, floor, lunchRoutes, move, open, point, quests, routes, zone, 
 import { findPath } from "./navigation.ts";
 import { angleDifference, mix } from './controller.ts';
 import { academicAide, newCampusActivity, type CampusActivity } from './campus-activity.ts';
-import { freshMemory, perceive, type Stimulus } from "./stealth.ts";
+import { freshMemory, perceive, type Awareness, type Stimulus } from "./stealth.ts";
+import { tuning } from './data/tuning.ts';
 import { arriveFestHelper, fest } from './tech-fest.ts';
 import { effectOn, exposure, phase, randomFrom, type Run } from "./rules.ts";
 
@@ -182,6 +183,7 @@ export function population(scene:Scene,seed:number) {
     const near=crowd.filter(n=>distance(n.p,run.player)<4.5).length;
     let caught="";
     let danger=0;
+    const perception:{id:string;p:Point;heading:number;state:Awareness;suspicion:number;range:number;liveSight:boolean;active:boolean}[]=[];
     for(const [i,npc] of guards.entries()) {
       if(i===3 && !npc.active && run.heat>=50) {
         npc.active=true;
@@ -190,10 +192,14 @@ export function population(scene:Scene,seed:number) {
       if (!npc.active) continue;
       const m=npc.memory;
       const canSense=time>=run.graceUntil;
+      const indoor=zone(npc.p)==="Academic"||zone(npc.p)==="Classroom"||zone(npc.p)==="Library";
+      const rangeBonus=i===1?3:0;
+      const range=(indoor?tuning.vision.indoor:tuning.vision.outdoor)+rangeBonus;
       const visible=perceive(m,npc.p,npc.heading,run.player,time,dt,{
-        crouched:crouch&&airHeight<.05,airHeight,indoor:zone(npc.p)==="Academic"||zone(npc.p)==="Classroom"||zone(npc.p)==="Library",
-        multiplier:canSense?exposure(run,near,sprinting):0,sound:canSense?sound:null,cool:effectOn(run,"cool"),rangeBonus:i===1?3:0
+        crouched:crouch&&airHeight<.05,airHeight,indoor,
+        multiplier:canSense?exposure(run,near,sprinting):0,sound:canSense?sound:null,cool:effectOn(run,"cool"),rangeBonus
       });
+      perception.push({id:npc.name,p:{...npc.p},heading:npc.heading,state:m.state,suspicion:m.suspicion,range,liveSight:m.liveSight,active:true});
       if (!canSense) Object.assign(m,freshMemory());
       const route=(lunch?lunchRoutes:routes)[i];
       if (npc.routeIndex>=route.length || distance(npc.p,route[npc.routeIndex])<.7) npc.routeIndex=(npc.routeIndex+1)%route.length;
@@ -213,7 +219,7 @@ export function population(scene:Scene,seed:number) {
       npc.rig.pose(dt,npc.p,npc.heading,npc.speed,false,visible && m.suspicion>22 ? .55 : 0,distance(npc.p,run.player)<22,lod(npc.p,run.player),m.state==='SEARCH'?'look':m.state==='CONFRONT'||m.state==='APPROACH'?'question':i===1&&npc.speed<.1?'look':undefined);
       danger=Math.max(danger,m.suspicion);
     }
-    return {caught,danger,crowd:near,festMessage,heardOnly:guards.some(n=>n.active&&n.memory.suspicion>=20&&n.memory.sense==='hearing')&&!guards.some(n=>n.active&&n.memory.suspicion>=20&&n.memory.liveSight)};
+    return {caught,danger,crowd:near,festMessage,perception,heardOnly:guards.some(n=>n.active&&n.memory.suspicion>=20&&n.memory.sense==='hearing')&&!guards.some(n=>n.active&&n.memory.suspicion>=20&&n.memory.liveSight)};
   }
   for(const n of [...crowd,...guards,...questGivers]) n.rig.pose(1,n.p,n.heading,0,false,0,distance(n.p,point(0,-14))<11,lod(n.p,point(0,-14)));
   return {crowd,guards,support:questGivers,tick,dispose:()=>[...crowd,...guards,...questGivers].forEach(n=>n.rig.dispose())};

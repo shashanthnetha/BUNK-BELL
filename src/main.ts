@@ -36,6 +36,10 @@ import { beginCampusJob, campusJobAction, campusJobs, cleanContacts, expireCampu
 import { keyboardCode, mappedAction, padActions, promptKey, rebind, type Device } from './input.ts';
 import { playerCamera } from './player-camera.ts';
 import type { Stimulus } from "./stealth.ts";
+import { visionCones, type SightCone } from './vision-cones.ts';
+import { spatialize } from './audio-spatial.ts';
+import { escalations } from './alert-audio.ts';
+import { strideSteps } from './guard-audio.ts';
 import "./style.css";
 
 const ui=mountUI(document.querySelector<HTMLDivElement>("#app")!);
@@ -107,6 +111,11 @@ async function boot() {
   for(const m of runner.root.getChildMeshes()) if(m.name!=="contact shadow")campus.shadows.addShadowCaster(m);
   let people=population(scene,6627);
   let run=createRun(6627);
+  const cones=visionCones(scene,people.guards.length);
+  const guardStates=new Map<string,import('./stealth.ts').Awareness>();
+  const guardCues=new Map<string,number>();
+  const guardStride=new Map<string,number>();
+  let guardSight:SightCone[]=[];
   const cues=spatialHUD(ui.select('spatial-cues'));
   const cargoProps=festProps(scene);
   let lastCues:ReturnType<typeof cues.update>=[];
@@ -114,6 +123,7 @@ async function boot() {
     const jobs=questMarkers(run);
     const show=activeRun&&!ui.panel&&!artView?.overhead;
     lastCues=cues.update(camera,run.player,run.elapsed,people.guards.map(n=>({id:n.name,p:n.p,memory:n.memory,active:n.active})),jobs,options,show);
+    cones.update(guardSight,{x:camera.position.x,z:camera.position.z},run.elapsed);
     const localJobs=jobs.map(m=>m.distance<=(m.state==='AVAILABLE'?13:8)&&m.state!=='COMPLETED'&&m.state!=='FAILED'&&segmentHit(atEye(run.player,1.46),atEye(m.p,.55),cameraSolids)>=1);
     campus.animate(run.elapsed,run.quest,run.nodes.map(n=>n.stock),localJobs,options.reducedHudMotion||options.reducedMotion);
     pageRig.sync(pages,run.elapsed);
@@ -494,6 +504,22 @@ async function boot() {
     }
     const result=people.tick(run,dt,crouched,sprinting,sound,!!(testMode&&artView?.cueGuards),Math.max(0,jump.feet-floor(run.player)));
     nearbyCrowd=result.crowd;
+    guardSight=result.perception;
+    // Guard audio is positional: a patrol heard on the left is a patrol on the left.
+    const listener={p:run.player,yaw};
+    const alerting=people.guards.filter(n=>n.active);
+    for(const event of escalations(guardStates,guardCues,alerting.map(n=>({id:n.name,state:n.memory.state,suspicion:n.memory.suspicion})),run.elapsed)){
+      const guard=alerting.find(n=>n.name===event.id);
+      if(!guard)continue;
+      const space=spatialize(listener,guard.p);
+      if(space.gain<=0)continue;
+      audio.cue(event.cue,space.pan,space.gain);
+    }
+    for(const stepEvent of strideSteps(guardStride,alerting.map(n=>({id:n.name,p:n.p,speed:n.speed})),dt)){
+      const space=spatialize(listener,stepEvent.p);
+      if(space.gain<=0)continue;
+      audio.guardStep(stepEvent.level*space.gain,space.pan);
+    }
     if(result.festMessage){ui.tell(result.festMessage,7);audio.cue('reward');save();}
     if(result.danger>=22 && danger<22 && run.elapsed-noticeAt>3){
       noticeAt=run.elapsed;guideEvent(16,'The direction cue shows attention. Break sight before they approach.'); audio.cue("notice"); ui.caption(result.heardOnly?'[ A DC agent heard a sound ]':'[ A DC agent noticed something ]');
@@ -514,7 +540,7 @@ async function boot() {
       save();
     }
     runner.pose(dt,run.player,dir,movingSpeed,crouched,run.quest.includes(2)?.4:0,true,'near',undefined,jump);
-    audio.tick(run.elapsed,jump.supported?movingSpeed:0,options.ambience,phase(run.minute)==="Lunch",zone(run.player));
+    audio.tick(run.elapsed,jump.supported?movingSpeed:0,options.ambience,phase(run.minute)==="Lunch",zone(run.player),danger/100,nearbyCrowd);
     if(bell)ring();
     if(run.elapsed-lastAutoSave>=5){lastAutoSave=run.elapsed;save(true);}
   }
@@ -687,6 +713,7 @@ async function boot() {
     crowdAtCanteen:people.crowd.filter(n=>zone(n.p)==="Canteen").length, pulseModels:campus.pedestalCount, skinnedStudents:people.crowd.length+1,
     hero:runner.hero, productionStage:!!campus.showcase, roster:[...people.crowd,...people.guards,...people.support].filter(n=>n.rig.roster).length, rosterBodies:new Set(people.crowd.filter(n=>n.rig.roster).map(n=>n.profile.bodyVariant)).size, wardrobeCombinations:new Set(people.crowd.map(n=>`${n.profile.bodyVariant}:${n.profile.outfitSet}`)).size, crowdLOD:people.crowd.reduce((counts,n)=>{const d=distance(n.p,run.player);counts[d<21?'near':d<45?'mid':'far']++;return counts;},{near:0,mid:0,far:0}), awareness:lastCues, meshes:scene.meshes.length, drawCalls:metrics?.drawCallsCounter.current??0, activeFaces:Math.round(scene.getActiveIndices()/3),
     ...(profile?{students:people.crowd.map(n=>({p:n.p,heading:n.heading,speed:n.speed,goal:n.destination,path:n.path.length,activity:n.activity,reservation:n.reservation})),renderBatches:scene.getActiveMeshes().data.slice(0,scene.getActiveMeshes().length).map(m=>({name:m.name,triangles:Math.round(m.getTotalIndices()/3)})).filter(m=>m.triangles>0)}:{}),
+    perception:guardSight.map(cone=>({id:cone.id,state:cone.state,suspicion:Math.round(cone.suspicion),range:cone.range,liveSight:cone.liveSight})),
     agents:people.guards.filter(n=>n.active).map(n=>({name:n.name,state:n.memory.state,p:n.p,seen:n.memory.lastSeen,heading:n.heading,target:n.memory.target,suspicion:n.memory.suspicion,liveSight:n.memory.liveSight,reactedAt:n.memory.lastReactedAt,stimulusAt:n.memory.lastStimulus,heard:n.memory.lastHeard,lastSound:n.memory.lastSound,sense:n.memory.sense})),
     speed:Math.hypot(velocity.x,velocity.z),crouched,jump:{phase:jump.phase,feet:jump.feet,vy:jump.vy,supported:jump.supported,bumps},device,stimulus:sound
   });
