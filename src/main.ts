@@ -73,25 +73,43 @@ function capturePointer(element:HTMLElement,id:number) {
   }
 }
 
-// A browser refusing the first context request does not mean there is no 3D to
-// be had: power-saving GPU switching, a driver caveat or a stale WebGPU adapter
-// all fail once and succeed on the next shape of the request. Try the shapes,
-// then degrade, and only then tell the player anything.
+// A canvas is locked to the first context type it hands out: once it has
+// returned a "webgpu" context it can never return WebGL. So WebGPU is only ever
+// tried on a throwaway canvas, and only when it is asked for by name. WebGL2 on
+// a clean canvas is the default: it is the path measured at 60 FPS on the
+// hardware this is played on, and the one every browser check covers.
+type ContextKind='webgpu'|'webgl2'|'webgl1';
+type Booted={engine:any;kind:ContextKind;renderer:string;attempt:number;failures:string[]};
 let reducedGraphics=search.has("safe");
+let bootInfo:Booted|null=null;
 
-async function renderer() {
+function adoptCanvas(source:HTMLCanvasElement) {
+  source.id=canvas.id; source.className=canvas.className; source.tabIndex=canvas.tabIndex;
+  for(const attribute of Array.from(canvas.attributes)) if(attribute.name.startsWith("aria-")) source.setAttribute(attribute.name,attribute.value);
+  if(canvas.isConnected) canvas.replaceWith(source);
+  return source;
+}
+// Chrome keeps a canvas that refused a context in that refused state, so every
+// retry after the first gets a brand-new element.
+function cleanCanvas() { return adoptCanvas(document.createElement("canvas")); }
+
+async function renderer():Promise<Booted> {
   const failures:string[]=[];
-  if (search.get("renderer")!=="webgl" && !reducedGraphics) {
-    let gpu:import("@babylonjs/core/Engines/webgpuEngine.js").WebGPUEngine|undefined;
+  if (search.get("renderer")==="webgpu" && !reducedGraphics) {
+    const probe=document.createElement("canvas");
+    let gpu:any;
     try {
       const { WebGPUEngine } = await import("@babylonjs/core/Engines/webgpuEngine.js");
       if (await WebGPUEngine.IsSupportedAsync) {
-        gpu=new WebGPUEngine(canvas,{antialias:true,setMaximumLimits:true});
+        gpu=new WebGPUEngine(probe,{antialias:true});
         await gpu.initAsync();
-        return gpu;
+        // Adopt the probe only once WebGPU is fully up, so a WebGPU failure
+        // can never cost us the canvas WebGL needs.
+        canvas=adoptCanvas(probe);
+        return {engine:gpu,kind:'webgpu',renderer:'WebGPU',attempt:0,failures};
       }
       failures.push("webgpu: unsupported");
-    } catch(error) { console.info("Selecting WebGL after WebGPU initialization",error); failures.push("webgpu: "+String(error).slice(0,90)); gpu?.dispose(); }
+    } catch(error) { console.info("Selecting WebGL after WebGPU initialization",error); failures.push("webgpu: "+String(error).slice(0,90)); try{gpu?.dispose();}catch{/* the probe canvas is discarded either way */} }
   }
   const attempts:any[]=reducedGraphics
     ? [{antialias:false,options:{preserveDrawingBuffer:false,stencil:true,failIfMajorPerformanceCaveat:false,powerPreference:"low-power"}}]
@@ -101,34 +119,22 @@ async function renderer() {
       {antialias:false,options:{preserveDrawingBuffer:false,stencil:true,failIfMajorPerformanceCaveat:false,powerPreference:"low-power",disableWebGL2Support:true}},
     ];
   for(const [index,attempt] of attempts.entries()) {
+    if(index>0) canvas=cleanCanvas();
     try {
       const engine=new Engine(canvas,attempt.antialias,attempt.options,false);
       if (engine.webGLVersion<1) throw new Error("no WebGL context");
-      // A later attempt only succeeded because the earlier ones were refused:
-      // that is a machine running below its full 3D setup.
-      if (index>0) reducedGraphics=true;
-      return engine;
+      return {engine,kind:engine.webGLVersion>1?'webgl2':'webgl1',renderer:engine.getGlInfo?.().renderer??"",attempt:index,failures};
     } catch(error) {
       failures.push(`webgl${index+1}: ${String(error).slice(0,90)}`);
       console.info(`WebGL attempt ${index+1} failed`,error);
     }
   }
-  // Chrome marks a canvas as unusable after a failed context request, so a
-  // retry on the same element cannot succeed even when the GPU is fine. Give
-  // the last attempt a brand new canvas.
+  // Last resort on a canvas that has never been asked for anything.
+  canvas=cleanCanvas();
   try {
-    const fresh=document.createElement("canvas");
-    fresh.id="game";
-    fresh.className=canvas.className;
-    fresh.tabIndex=0;
-    fresh.setAttribute("aria-label",canvas.getAttribute("aria-label")??"Third-person campus gameplay");
-    canvas.id="game-failed";
-    canvas.replaceWith(fresh);
-    canvas=fresh;
-    reducedGraphics=true;
     const engine=new Engine(canvas,false,{preserveDrawingBuffer:false,stencil:true,failIfMajorPerformanceCaveat:false,powerPreference:"low-power"},false);
     if (engine.webGLVersion<1) throw new Error("no WebGL context");
-    return engine;
+    return {engine,kind:engine.webGLVersion>1?'webgl2':'webgl1',renderer:engine.getGlInfo?.().renderer??"",attempt:attempts.length,failures};
   } catch(error) {
     failures.push(`fresh canvas: ${String(error).slice(0,90)}`);
   }
@@ -137,21 +143,29 @@ async function renderer() {
 
 async function boot() {
   const bootAt=performance.now();
-  const engine=await renderer();
+  const booted=await renderer();
+  bootInfo=booted;
+  const engine=booted.engine;
   if (engine instanceof Engine && engine.webGLVersion<1) throw new Error("WebGL is unavailable.");
-  // A phone whose browser falls back to software WebGL (SwiftShader/llvmpipe)
-  // renders this campus at about one frame a second and breaks the depth-based
-  // passes: the ground goes black. Detect it and drop to a frame budget that
-  // software rasterisation can actually hit.
-  const softwareRenderer=engine instanceof Engine&&/swiftshader|llvmpipe|softpipe|software/i.test(engine.getGlInfo?.().renderer??"");
-  // Three named render paths. The choice is made from the context we actually
-  // got (software rasteriser, or a fallback attempt that only worked on a
-  // second try) plus the device class, never from the user agent string.
+  // A browser falling back to software WebGL (SwiftShader/llvmpipe) renders this
+  // campus at about one frame a second and breaks the depth-based passes: the
+  // ground goes black. Detect it and drop to a frame budget that software
+  // rasterisation can actually hit.
+  const softwareRenderer=engine instanceof Engine&&/swiftshader|llvmpipe|softpipe|software|basic render/i.test(booted.renderer);
+  // Three named render paths, chosen from the context we actually got and the
+  // device class, never from the user agent string.
   const touchDevice=touchEnabled(options.touch as TouchSetting,coarsePointer())||matchMedia('(any-pointer: coarse)').matches;
-  const renderPath:'desktop'|'mobile'|'software'=softwareRenderer||reducedGraphics?'software':touchDevice?'mobile':'desktop';
+  const naturalPath:'desktop'|'mobile'|'software'=softwareRenderer?'software':(touchDevice||booted.kind==='webgl1')?'mobile':'desktop';
+  const forced=search.get("path");
+  const renderPath:'desktop'|'mobile'|'software'=(forced==='desktop'||forced==='mobile'||forced==='software')?forced:naturalPath;
+  // A context that only worked on a retry is still this machine's own context.
+  // Keep the full pipeline and let the quality ceiling absorb the doubt instead
+  // of handing the player the stripped render for one refused request.
+  const recovered=booted.attempt>0;
   let reduced=renderPath==='software';
+  (window as any).__OHMYGAME_RENDER__={path:renderPath,context:booted.kind,renderer:booted.renderer,attempt:booted.attempt,recovered,failures:booted.failures};
   const scene=new Scene(engine);
-  const profile=import.meta.env.DEV && search.has("perf");
+  const profile=(import.meta.env.DEV && search.has("perf"))||search.has("debug");
   const metrics=testMode||profile ? new SceneInstrumentation(scene) : null;
   scene.skipPointerMovePicking=true;
   const camera=new FreeCamera("campus shoulder camera",new Vector3(.8,3.5,-20),scene);
@@ -190,7 +204,7 @@ async function boot() {
   let pages=createPages();
   const pageRig=pageProps(scene);
   let baseFov=1.09,fovKick=0,landDip=0;
-  const [campus]=await Promise.all([makeCampus(scene),prepareStudents(scene)]);
+  const [campus]=await Promise.all([makeCampus(scene,renderPath),prepareStudents(scene)]);
   let runner=person(scene,"student",options.outfit,false,true);
   for(const m of runner.root.getChildMeshes()) if(m.name!=="contact shadow")campus.shadows.addShadowCaster(m);
   let people=population(scene,6627);
@@ -279,7 +293,7 @@ async function boot() {
   let fps=0;
   let worstMs=0;
   // The preset the player chose is the ceiling for automatic adjustment.
-  const qualityCeiling=(renderPath==='software'?"low":renderPath==='mobile'&&(options.quality as Quality)==='high'?"medium":options.quality) as Quality;
+  const qualityCeiling=(renderPath==='software'?"low":renderPath==='mobile'&&(options.quality as Quality)==='high'?"medium":recovered&&options.quality==='high'?"medium":options.quality) as Quality;
   const touchHeld=(key:Action)=>{
     for(const action of touch.values())if(action===key)return true;
     return false;
@@ -331,7 +345,7 @@ async function boot() {
     }
     if(next==="start") ui.setPanel(next,startScreen(saved,options,device));
     else if(next==="pause") ui.setPanel(next,pauseScreen(run));
-    else if(next==="settings") ui.setPanel(next,settingsScreen(options,binding,ui.select("sheet").querySelector("details")?.open??false));
+    else if(next==="settings") { ui.setPanel(next,settingsScreen(options,binding,ui.select("sheet").querySelector("details")?.open??false)); const line=ui.select("gfx-path"); if(line&&bootInfo) line.textContent=`${renderPath.toUpperCase()} · ${bootInfo.kind.toUpperCase()}${bootInfo.attempt>0?" · recovered":""}`; }
     else if(next==="shop") ui.setPanel(next,shopScreen(run));
     else if(next==='contract')ui.setPanel(next,contractScreen(run,contract));
     else if(next==="jobs") ui.setPanel(next,jobsScreen(run));
@@ -360,6 +374,7 @@ async function boot() {
     const day=dayModifiers(run.eventDay??'ordinary');
     if((run.eventDay??'ordinary')!=='ordinary'){ui.tell(`${day.label} · ${day.detail}`,9);ui.caption(`[ ${day.label} ]`);}
     if(renderPath==='software')ui.tell(softwareRenderer?"No hardware 3D in this browser: software graphics, and it will stay slow.":"Software graphics path: this browser refused the full 3D setup.",9);
+    if(profile)ui.select("perf").hidden=false;
     save(true);
   }
   function newRun(pace:Pace) { start(createRun(testMode?13571:Math.floor(Math.random()*0xffffffff),pace)); }

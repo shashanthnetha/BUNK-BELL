@@ -38,13 +38,13 @@ import "@babylonjs/loaders/glTF/glTFFileLoader.js";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader.js";
 const col = Color3.FromHexString;
 
-export async function makeCampus(scene: Scene) {
+export async function makeCampus(scene: Scene, tier:'desktop'|'mobile'|'software'='desktop') {
   // Load prefiltered RGBD mips and baked irradiance. No float HDR filtering
   // pass at runtime (the old WebGPU conversion produced black PBR surfaces).
   const daylight=CubeTexture.CreateFromPrefilteredData(productionURL("campus-daylight.env"),scene);
   daylight.rotationY=.36;
   scene.environmentTexture=daylight;
-  scene.environmentIntensity=.48;
+  scene.environmentIntensity=tier==='desktop'?.6:.48;
   scene.clearColor=new Color4(0.55,0.72,0.86,1);
   scene.imageProcessingConfiguration.toneMappingEnabled=true;
   scene.imageProcessingConfiguration.toneMappingType=ImageProcessingConfiguration.TONEMAPPING_ACES;
@@ -67,18 +67,24 @@ export async function makeCampus(scene: Scene) {
   // Textured, shadowed PBR needs extra inter-stage slots. Stay on WebGPU
   // with one map on baseline-limit adapters rather than risking a blank frame.
   const cascades=CascadedShadowGenerator.IsSupported&&(!engine.isWebGPU||engine.getCaps().maxVaryingVectors>=18);
-  const shadows=cascades?new CascadedShadowGenerator(1024,sun):new ShadowGenerator(2048,sun);
+  // The desktop tier gets sharper, longer shadows: a 2048 map with three
+  // cascades and high-quality PCF is what makes the buildings read as solid
+  // instead of pasted on the sky. Phones keep the cheap map.
+  const highTier=tier==='desktop';
+  const shadowSize=highTier?2048:1024;
+  const shadows=cascades?new CascadedShadowGenerator(shadowSize,sun):new ShadowGenerator(shadowSize,sun);
   if(shadows instanceof CascadedShadowGenerator){
-    shadows.numCascades=2;
-    shadows.shadowMaxZ=54;
-    shadows.lambda=.65;
+    shadows.numCascades=highTier?3:2;
+    shadows.shadowMaxZ=highTier?64:54;
+    shadows.lambda=highTier?.55:.65;
     shadows.stabilizeCascades=true;
+    shadows.autoCalcDepthBounds=highTier;
   }
   shadows.usePercentageCloserFiltering=true;
-  shadows.filteringQuality=ShadowGenerator.QUALITY_LOW;
-  shadows.bias=0.0026;
-  shadows.normalBias=0.024;
-  shadows.darkness=0.13;
+  shadows.filteringQuality=highTier?ShadowGenerator.QUALITY_HIGH:ShadowGenerator.QUALITY_LOW;
+  shadows.bias=highTier?0.0018:0.0026;
+  shadows.normalBias=highTier?0.018:0.024;
+  shadows.darkness=highTier?0.2:0.13;
   const showcaseTask=libraryStage(scene,shadows);
 
   type Surface = StandardMaterial | PBRMetallicRoughnessMaterial | PBRMaterial;

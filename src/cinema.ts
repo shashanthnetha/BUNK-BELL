@@ -24,12 +24,16 @@ export function cinematicLook(scene: Scene, camera: Camera, flags: { post?: bool
   if (grade) {
     grade.toneMappingEnabled = true;
     grade.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-    grade.exposure = 1.16;
-    grade.contrast = 1.18;
+    grade.exposure = 1.12;
+    grade.contrast = 1.3;
     const curves = new ColorCurves();
-    curves.globalSaturation = 22;
-    curves.shadowsSaturation = 6;
-    curves.highlightsSaturation = -4;
+    curves.globalSaturation = 30;
+    curves.shadowsSaturation = 10;
+    curves.highlightsSaturation = -2;
+    curves.shadowsHue = 210;
+    curves.shadowsDensity = 18;
+    curves.highlightsHue = 40;
+    curves.highlightsDensity = 12;
     grade.colorCurvesEnabled = true;
     grade.colorCurves = curves;
     grade.vignetteEnabled = true;
@@ -53,15 +57,15 @@ export function cinematicLook(scene: Scene, camera: Camera, flags: { post?: bool
 
   // Only build SSAO when it will be used: constructing it compiles the AO
   // shaders, and a driver that rejects them can hang the first frame.
-  const ssao = useSSAO ? new SSAO2RenderingPipeline("campus ambient occlusion", scene, { ssaoRatio: 0.5, blurRatio: 0.5 }, [camera], true) : null;
-  if (ssao) { ssao.radius = 2.1;
-  ssao.totalStrength = 1.05;
+  const ssao = useSSAO ? new SSAO2RenderingPipeline("campus ambient occlusion", scene, { ssaoRatio: 0.6, blurRatio: 0.5 }, [camera], true) : null;
+  if (ssao) { ssao.radius = 2.35;
+  ssao.totalStrength = 1.15;
   ssao.base = 0.14;
-  ssao.samples = 8;
+  ssao.samples = 16;
   ssao.maxZ = 115;
   ssao.minZAspect = 0.2;
   ssao.expensiveBlur = false;
-  ssao.epsilon = 0.02; }
+  ssao.epsilon = 0.016; }
 
   const manager = scene.postProcessRenderPipelineManager;
   let ssaoAttached = useSSAO;
@@ -71,10 +75,10 @@ export function cinematicLook(scene: Scene, camera: Camera, flags: { post?: bool
   function setQuality(quality: string) {
     const high = quality === "high";
     const med = (high || quality === "medium") && usePost;
-    pipeline.samples = high ? 4 : 1;
+    pipeline.samples = high ? 4 : med ? 2 : 1;
     pipeline.bloomEnabled = med && allowBloom;
     pipeline.bloomWeight = high ? 0.3 : 0.22;
-    if (ssao) { ssao.samples = high ? 16 : 8; ssao.totalStrength = high ? 1.25 : 1.05; }
+    if (ssao) { ssao.samples = high ? 32 : 16; ssao.totalStrength = high ? 1.3 : 1.15; }
     const wantSSAO = med && useSSAO && !!ssao;
     if (wantSSAO && !ssaoAttached) { manager.attachCamerasToRenderPipeline("campus ambient occlusion", camera); ssaoAttached = true; }
     else if (!wantSSAO && ssaoAttached) { manager.detachCamerasFromRenderPipeline("campus ambient occlusion", camera); ssaoAttached = false; }
