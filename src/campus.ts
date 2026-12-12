@@ -12,6 +12,8 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import { CubeTexture } from "@babylonjs/core/Materials/Textures/cubeTexture.js";
 import "@babylonjs/core/Materials/Textures/Loaders/envTextureLoader.js";
+import { cloudBanks, cloudSeed, cloudTint, cloudX } from './atmosphere.ts';
+import type { Daylight } from './daylight.ts';
 import { leafMass, turfFinish } from './campus-finish.ts';
 import { libraryStage, productionURL } from "./production-stage.ts";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
@@ -902,26 +904,61 @@ export async function makeCampus(scene: Scene) {
     return add(mesh,m,"signal",false);
   }));
 
-  // --- Living sky: drifting cloud banks, kite flocks, waving campus flags ---
-  const cloudMat=new StandardMaterial("cloud puffs",scene);
-  cloudMat.diffuseColor=col("#f6f9fc");cloudMat.emissiveColor=col("#fdfdfd");
-  cloudMat.alpha=.78;cloudMat.disableLighting=true;cloudMat.fogEnabled=false;cloudMat.backFaceCulling=false;
-  const clouds:{node:TransformNode;baseX:number;speed:number}[]=[];
-  [[-26,27,6,1],[-4,30,44,1.2],[22,26,-10,.8],[42,29,34,1.05],[-44,31,58,.9],[10,28,66,1.15]].forEach(([x,y,z,speed],i)=>{
-    const node=new TransformNode("cloud bank "+i,scene);
-    node.position.set(x,y,z);
-    const puffs=3+(i%3);
-    const parts:Mesh[]=[];
-    for(let p=0;p<puffs;p++){
-      const puff=CreateSphere("cloud puff",{diameter:5.5+((i+p)%3)*2.2,segments:8},scene);
-      puff.scaling.y=.34;
-      puff.position.set((p-(puffs-1)/2)*3.6,((i+p)%2)*.8,(p%2)*1.6);
-      parts.push(puff);
+  // --- Living sky: gradient dome, soft cloud banks, kite flocks, waving campus flags ---
+  // Soft cloud sprite: overlapping radial gradients read as a ragged cumulus
+  // edge instead of the hard rim a lit sphere gives.
+  const cloudSprite=(()=>{
+    const size=128;
+    const tex=new DynamicTexture("cloud sprite",{width:size,height:size},scene,false);
+    const ctx=tex.getContext() as unknown as CanvasRenderingContext2D;
+    ctx.clearRect(0,0,size,size);
+    const rnd=cloudSeed(23);
+    for(let i=0;i<8;i++){
+      const r=20+rnd()*24,cx=size/2+(rnd()-.5)*40,cy=size/2+(rnd()-.5)*26;
+      const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+      g.addColorStop(0,"rgba(255,255,255,0.92)");
+      g.addColorStop(.55,"rgba(255,255,255,0.52)");
+      g.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
     }
-    const merged=Mesh.MergeMeshes(parts,true,true,undefined,false,false)!;
-    merged.material=cloudMat;merged.isPickable=false;merged.parent=node;
-    clouds.push({node,baseX:x,speed});
-  });
+    tex.hasAlpha=true;tex.update(false);
+    return tex;
+  })();
+  const cloudMat=new StandardMaterial("cloud puffs",scene);
+  // Unlit: the sprite carries the colour through emissive so the banks stay
+  // bright against the sky; the diffuse copy supplies the alpha mask.
+  cloudSprite.hasAlpha=true;
+  cloudMat.emissiveTexture=cloudSprite;
+  cloudMat.diffuseTexture=cloudSprite;
+  cloudMat.useAlphaFromDiffuseTexture=true;
+  cloudMat.diffuseColor=Color3.Black();
+  cloudMat.disableLighting=true;
+  cloudMat.fogEnabled=false;cloudMat.backFaceCulling=false;cloudMat.disableDepthWrite=true;
+  cloudMat.specularColor=Color3.Black();
+  const clouds:{node:TransformNode;baseX:number;speed:number}[]=[];
+  for(const [i,bank] of cloudBanks(7,7).entries()){
+    const node=new TransformNode("cloud bank "+i,scene);
+    node.position.set(bank.x,bank.y,bank.z);
+    for(const puff of bank.puffs){
+      const plane=CreatePlane("cloud puff",{size:1},scene);
+      plane.scaling.set(puff.scale,puff.scale*.62,puff.scale);
+      plane.position.set(puff.dx,puff.dy,puff.dz);
+      plane.rotation.z=puff.spin;
+      plane.billboardMode=Mesh.BILLBOARDMODE_ALL;
+      plane.material=cloudMat;plane.isPickable=false;plane.parent=node;
+      plane.applyFog=false;
+    }
+    clouds.push({node,baseX:bank.x,speed:bank.speed});
+  }
+  // The sky itself stays the graded clear colour (a dome mesh fights the SSAO
+  // pre-pass); the cloud banks carry the daylight tint instead.
+  let skyKey="";
+  const setDaylight=(day:Daylight)=>{
+    const tint=cloudTint(day),key=`${tint.r.toFixed(3)}|${tint.g.toFixed(3)}|${tint.b.toFixed(3)}`;
+    if(key===skyKey)return;
+    skyKey=key;
+    cloudMat.emissiveColor.set(tint.r,tint.g,tint.b);
+  };
   const birdMat=new StandardMaterial("kite birds",scene);
   birdMat.emissiveColor=col("#26241f");birdMat.disableLighting=true;birdMat.fogEnabled=false;
   const flocks:{node:TransformNode;wings:Mesh[];phase:number;speed:number;z:number;y:number}[]=[];
@@ -1011,7 +1048,7 @@ export async function makeCampus(scene: Scene) {
       m.position.y=floor(p)+(i===1?.13+(still?0:Math.sin(elapsed*2+q)*.04):.026);
     }));
     if(!still){
-      clouds.forEach(c=>{c.node.position.x=((c.baseX+elapsed*c.speed+70)%140)-70;});
+      clouds.forEach(c=>{c.node.position.x=cloudX(c.baseX,elapsed,c.speed);});
       flocks.forEach((f,fi)=>{
         f.node.position.set(((elapsed*f.speed+f.phase)%170)-85,f.y+Math.sin(elapsed*.7+fi)*1.2,f.z+Math.sin(elapsed*.31+fi*2)*3);
         f.wings.forEach((w,wi)=>{const side=w.position.x<0?1:-1;w.rotation.z=side*(.34+.36*Math.sin(elapsed*8+wi));});
@@ -1027,5 +1064,5 @@ export async function makeCampus(scene: Scene) {
       });
     }
   }
-  return {shadows,animate,showcase,sun,ambient,pedestalCount:pedestals.filter(Boolean).length};
+  return {shadows,animate,showcase,sun,ambient,atmosphere:{setDaylight},pedestalCount:pedestals.filter(Boolean).length};
 }

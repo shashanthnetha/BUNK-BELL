@@ -65,3 +65,16 @@ Built on top of the cloned repo at commit state of 2026-12-08. All changes are l
 - **Throwable paper-ball decoy** (src/decoy.ts): the F key now tosses a paper ball toward your aim anywhere on campus (wall-clamped via segment raycast, 24s cooldown shared with the tin). On landing it emits a hearing stimulus guards investigate. Arc/flight/cooldown math unit-tested; landing dust puff reuses the effects layer.
 - Dev tooling: playtest `&clock=<minute>` art-view param for time-of-day captures; scripts/phase4-capture.mjs.
 - Build green, 51/51 unit tests pass (added daylight + decoy suites).
+## Phase 5 — Sky, atmosphere and smooth play (Dec 12)
+- **Soft cloud banks** (src/atmosphere.ts + campus.ts): the merged-sphere puffs are gone. Each bank is a cluster of billboarded planes using a procedural canvas puff sprite (overlapping radial gradients), scaled into a mound so it reads as one cumulus body instead of separate balls. Banks drift and wrap across the sky, and their colour follows the daylight sun/sky tint, so morning is cooler and late afternoon warms. Reduced motion still freezes the drift.
+- **Adaptive quality** (src/perf-guard.ts + main.ts): the render loop samples frame rate every two seconds. Below 42 FPS the preset steps down one notch (high -> medium -> low), above 58 FPS it steps back up, never above the preset the player chose. A short toast says what happened. Automatic changes are session-only and never overwrite the saved setting.
+- Test coverage: new `tests/unit/atmosphere.test.ts` (cloud layout determinism, drift wrap, sky gradient warmth, colour stops) and `tests/unit/perf-guard.test.ts` (step down/up, ceiling, short samples, hidden tab). Suite is now 63/63.
+- **Evaluated and rejected**: a gradient sky dome mesh. It rendered as a black upper hemisphere through the SSAO2 pre-pass and slowed the software-rendered captures; removed and kept the graded clear colour, with the cloud banks carrying the daylight tint instead.
+
+### Verified
+- `npm run build` green, `npm test` 63/63.
+- WebGL capture at 09:12 (`/downloads/shots/phase5-sky-morning.png`): soft cloud bank, clean sky, no console errors.
+
+### Not yet verified
+- Adaptive quality on a real device under load (the capture harness runs software WebGL, so its FPS is not representative).
+- Real-GPU cost of 8 cloud banks (about 50 billboard planes) and the high preset.

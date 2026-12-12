@@ -27,6 +27,7 @@ import { abandonFest, actFest, beginFest, fest, festClock, festSpeed, festTarget
 import { festProps } from './fest-props.ts';
 import { buy, checkIn, clock, collect, confront, createRun, effectOn, loadRun, nextBell, phase, runKey, tickRun, useItem, workQuest, type Pace, type Run } from "./rules.ts";
 import { views } from "./data/views.ts";
+import { stepQuality, type Quality } from './perf-guard.ts';
 import { tuning, type Item } from "./data/tuning.ts";
 import { contractScreen, doneScreen, itemName, jobsScreen, mountUI, nearby, pauseScreen, settingsScreen, shopScreen, startScreen, type Panel } from "./ui.ts";
 import { drive } from "./controller.ts";
@@ -95,6 +96,7 @@ async function boot() {
     campus.ambient.intensity=d.ambientIntensity;
     scene.fogColor.set(d.fog.r,d.fog.g,d.fog.b);
     scene.clearColor.set(d.sky.r,d.sky.g,d.sky.b,1);
+    campus.atmosphere.setDaylight(d);
   };
   const effects=campusEffects(scene);
   let pages=createPages();
@@ -168,6 +170,8 @@ async function boot() {
   let perfSeconds=0;
   let fps=0;
   let worstMs=0;
+  // The preset the player chose is the ceiling for automatic adjustment.
+  const qualityCeiling=options.quality as Quality;
   const touchHeld=(key:Action)=>{
     for(const action of touch.values())if(action===key)return true;
     return false;
@@ -689,6 +693,7 @@ async function boot() {
   // Read-only live observation: do not use the fixed seed or clock controls of playtest mode.
   if(import.meta.env.DEV&&search.has('observe')&&!testMode&&!artView) Object.assign(globalThis,{__OHMYGAME_PLAYTEST__:{snapshot:()=>structuredClone(snapshot())}});
   if(testMode) Object.assign(globalThis,{
+    __OHMYGAME_SCENE__:scene,
     __OHMYGAME_PLAYTEST__:{
       snapshot,reset:()=>{start(createRun(13571,"express"));return snapshot();},
       setSeed:(seed:number)=>{start(createRun(seed,"express"));return snapshot();},
@@ -707,7 +712,16 @@ async function boot() {
     perfFrames++;
     perfSeconds+=raw;
     if(perfFrames>5 && raw<1)worstMs=Math.max(worstMs,raw*1000);
-    if(perfSeconds>=2){fps=perfFrames/perfSeconds;perfFrames=0;perfSeconds=0;}
+    if(perfSeconds>=2){
+      fps=perfFrames/perfSeconds;perfFrames=0;perfSeconds=0;
+      if(!artView&&document.visibilityState==='visible'){
+        const next=stepQuality(options.quality as Quality,qualityCeiling,fps,2);
+        if(next){
+          options.quality=next;applySettings();
+          ui.tell(next===qualityCeiling?'Graphics restored to your chosen quality.':'Graphics lowered to keep the frame rate smooth.',4);
+        }
+      }
+    }
     if(!ui.panel){
       stepAccumulator=manualTest?0:Math.min(.11,stepAccumulator+dt);
       while(stepAccumulator>=1/60){

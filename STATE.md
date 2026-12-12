@@ -1,13 +1,14 @@
-# BUNK-BELL — AAA upgrade snapshot (phases 1-4)
+# BUNK-BELL — AAA upgrade snapshot (phases 1-5)
 
-Local-only working tree. Nothing here has been committed or pushed to GitHub.
+Working tree committed to release/rc1 and deployed to GitHub Pages (gh-pages branch).
 
 - Base: shashanthnetha/BUNK-BELL @ f316380 (2026-12-08)
 - Phase 1: cinematic post stack (ACES grade, bloom, SSAO2, vignette, FXAA), warmer sun, frosted-glass UI
 - Phase 2: particle feel layer (footstep/sprint dust, takeoff/landing bursts, reward sparkles), sprint FOV kick, landing camera dip, "Lost Pages" collectibles (5 pages, 4 coins each, +15 set bonus)
 - Phase 3: Lost Pages wayfinding (HUD "Pages n/5" chip, atlas map layer + legend toggle, minimap dots), larger sparkle burst
 - Phase 4: dynamic time-of-day lighting (sun/sky/fog/ambient follow the game clock), living sky (drifting cloud banks, kite flocks, waving campus flags), throwable paper-ball decoy (F key, wall-clamped arc, guards investigate)
-- Verified at snapshot time: `npm run build` green, `npm test` 51/51 passing.
+- Phase 5: soft billboarded cloud banks tinted by the daylight palette, adaptive quality guard (steps down below 42 FPS, back up above 58 FPS, never past the player's preset)
+- Verified at snapshot time: `npm run build` green, `npm test` 63/63 passing.
 - Not verified: real-GPU performance (all captures were software-rendered), animated cloth/bird motion in motion, Playwright e2e suite.
 - Run it: `npm ci && npm run dev` (or `npm run build` for dist/).
 - Full changelog: AAA_UPGRADE.md
